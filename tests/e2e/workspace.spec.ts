@@ -89,14 +89,14 @@ test('shared figure workspace exposes scalable project and settings navigation',
   ).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Generate map', exact: true }),
-  ).toHaveCount(1)
+  ).toHaveCount(0)
 
   await page.getByRole('tab', { name: /layers/i }).click()
   await expect(
     page.getByText('Add zipped shapefiles', { exact: false }),
   ).toBeVisible()
 
-  await page.getByRole('tab', { name: /map/i }).click()
+  await page.getByRole('tab', { name: 'Calculation', exact: true }).click()
   await expect(page.getByText('Dry-depth threshold')).toBeVisible()
   await page.getByRole('tab', { name: /export/i }).click()
   await expect(
@@ -164,7 +164,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await page.goto('.')
   await continueWithoutProject(page)
 
-  await page.getByRole('tab', { name: /map/i }).click()
+  await page.getByRole('tab', { name: 'Calculation', exact: true }).click()
   await page.getByLabel('Dry-depth threshold').fill('0.27')
 
   await page.getByLabel('Workspace', { exact: true }).selectOption(
@@ -175,6 +175,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'fra-cross-section-comparison',
   )
+  await page.getByRole('tab', { name: 'Section', exact: true }).click()
   await page.getByLabel('Section name').fill('Retained section draft')
 
   await page.getByLabel('Workspace', { exact: true }).selectOption(
@@ -187,7 +188,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'fra-wse-difference',
   )
-  await page.getByRole('tab', { name: /map/i }).click()
+  await page.getByRole('tab', { name: 'Calculation', exact: true }).click()
   await expect(page.getByLabel('Dry-depth threshold')).toHaveValue('0.27')
 
   await page.getByLabel('Workspace', { exact: true }).selectOption(
@@ -200,6 +201,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'fra-cross-section-comparison',
   )
+  await page.getByRole('tab', { name: 'Section', exact: true }).click()
   await expect(page.getByLabel('Section name')).toHaveValue(
     'Retained section draft',
   )
@@ -284,6 +286,7 @@ test('folder project saves and restores profiles with the Export Collection', as
   await expect(page.getByRole('heading', { name: 'Choose a workspace' })).toBeVisible()
   await page.getByRole('button', { name: 'Open WSE Difference' }).click()
 
+  await page.getByRole('tab', { name: 'Calculation', exact: true }).click()
   await page.getByLabel('Dry-depth threshold').fill('0.12')
   await page.getByRole('button', { name: 'Save project' }).click()
   await page.getByLabel('Dry-depth threshold').fill('0.34')
@@ -292,6 +295,7 @@ test('folder project saves and restores profiles with the Export Collection', as
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(
     'fra-wse-difference',
   )
+  await page.getByRole('tab', { name: 'Calculation', exact: true }).click()
   await expect(page.getByLabel('Dry-depth threshold')).toHaveValue('0.12')
   await expect(page.getByLabel('Site 6 FRA: Saved')).toBeVisible()
 
@@ -349,9 +353,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(
     'hydraulic-profiles-sections',
   )
-  await expect(
-    page.getByRole('button', { name: 'Generate cross sections', exact: true }),
-  ).toHaveCount(1)
+  await expect(page.getByTestId('generate-hydraulic-profile')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Proposed', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByPlaceholder('Auto')).toHaveCount(0)
   await expect(page.getByLabel('WSE extent')).toHaveValue('clip')
@@ -376,9 +378,16 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await page.getByLabel('Station-order ground').selectOption('0')
   await expect(page.getByLabel('Profile station')).toContainText('10+47')
 
-  await page.getByTestId('generate-hydraulic-profile').click()
   const canvas = page.getByLabel('Generated SMS hydraulic profile')
   await expect(canvas).toHaveClass(/is-visible/)
+  const initialProfileImage = await canvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  )
+  await page.getByRole('tab', { name: 'Layout', exact: true }).click()
+  await page.getByLabel('Figure title').fill('Live hydraulic cross section')
+  await expect.poll(() => canvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  )).not.toBe(initialProfileImage)
   await expect(page.getByRole('navigation', { name: 'Generated cross sections' })).toBeVisible()
   await expect(page.getByText('1 of 1')).toBeVisible()
   const fit = await canvas.evaluate((element) => {
@@ -427,7 +436,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
 
   await page.getByRole('button', { name: 'Export Collection (1)' }).click()
   await expect(page.getByRole('heading', { name: 'Hydraulic Profiles & Sections' })).toBeVisible()
-  await page.getByRole('button', { name: /Preview Hydraulic Cross Section/ }).click()
+  await page.getByRole('button', { name: /^Preview / }).click()
   await page.getByLabel('Caption').fill('Reviewed profile caption.')
   await expect(page.getByLabel('Caption')).toHaveValue('Reviewed profile caption.')
   await page.getByRole('button', { name: 'Close preview' }).click()
@@ -435,7 +444,9 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await page.getByRole('button', { name: 'Export Word' }).click()
   expect((await wordPromise).suggestedFilename()).toBe('Hydraulic_Figure_Report.docx')
 
-  await page.getByRole('button', { name: /Preview Hydraulic Cross Section/ }).click()
+  await page.getByRole('button', {
+    name: /Preview Live hydraulic cross section/,
+  }).click()
   await page.getByRole('button', { name: 'Use as starting point' }).click()
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(
     'hydraulic-profiles-sections',
@@ -481,7 +492,7 @@ test('SMS Summary and Profile Values text files feed the profile parser', async 
   })
   await expect(page.getByLabel('SMS Profile Values')).toHaveValue(PROFILE_VALUES)
   await expect(page.getByText('5 series parsed · 1 cross sections detected')).toBeVisible()
-  await expect(page.getByTestId('generate-hydraulic-profile')).toBeEnabled()
+  await expect(page.getByLabel('Generated SMS hydraulic profile')).toHaveClass(/is-visible/)
 })
 
 test('longitudinal SMS values render with culvert and grid controls', async ({ page }) => {
@@ -494,7 +505,6 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   await page.getByRole('tab', { name: 'Longitudinal', exact: true }).click()
   await page.getByLabel('Longitudinal SMS Profile Values').fill(PROFILE_VALUES)
   await page.getByRole('tab', { name: 'Longitudinal profile', exact: true }).click()
-  await page.getByTestId('generate-hydraulic-profile').click()
 
   const canvas = page.getByLabel('Generated SMS hydraulic profile')
   await expect(canvas).toHaveClass(/is-visible/)
@@ -553,18 +563,13 @@ test('one profile generation exposes every detected station and batch export', a
   await page.getByLabel('SMS Summary Table').fill(TWO_SECTION_PROFILE_SUMMARY)
   await page.getByRole('tab', { name: 'Profile', exact: true }).click()
   await page.getByLabel('SMS Profile Values').fill(TWO_SECTION_PROFILE_VALUES)
-  await expect(page.getByTestId('generate-hydraulic-profile')).toHaveText(
-    /^(Re)?generate 2 cross sections$/,
-  )
-
-  await page.getByTestId('generate-hydraulic-profile').click()
   await expect(page.getByRole('tab', { name: '1+00' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('1 of 2')).toBeVisible()
 
   await page.getByRole('tab', { name: '2+00' }).click()
   await expect(page.getByRole('tab', { name: '2+00' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('2 of 2')).toBeVisible()
-  await expect(page.getByTestId('generate-hydraulic-profile')).toHaveText('Regenerate 2 cross sections')
+  await expect(page.getByTestId('generate-hydraulic-profile')).toHaveCount(0)
 
   await page.getByRole('tab', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Add all 2 stations to export' })).toBeVisible()
@@ -582,9 +587,8 @@ test('profile generation waits for review when the detected ground is in another
   await page.getByRole('tab', { name: 'Profile', exact: true }).click()
   await page.getByLabel('SMS Profile Values').fill(SHUFFLED_GROUND_PROFILE_VALUES)
 
-  const generate = page.getByTestId('generate-hydraulic-profile')
-  await expect(generate).toBeDisabled()
-  await expect(page.getByText('Review the dataset mapping before generating')).toBeVisible()
+  const profileCanvas = page.getByLabel('Generated SMS hydraulic profile')
+  await expect(profileCanvas).not.toHaveClass(/is-visible/)
 
   await page.getByRole('tab', { name: 'Review', exact: true }).click()
   await expect(page.getByText(/Dataset 2 is lowest in/)).toBeVisible()
@@ -597,10 +601,7 @@ test('profile generation waits for review when the detected ground is in another
   await expect(page.getByLabel('Dataset 2 type')).toHaveValue('ground')
   await expect(page.getByLabel('Dataset 3 legend name')).toHaveValue('2-year')
   await expect(page.getByLabel('Dataset 4 legend name')).toHaveValue('100-year')
-  await expect(generate).toBeEnabled()
-
-  await generate.click()
-  await expect(page.getByLabel('Generated SMS hydraulic profile')).toHaveClass(/is-visible/)
+  await expect(profileCanvas).toHaveClass(/is-visible/)
 })
 
 test('synthetic SMS files upload and render a nonblank figure', async ({
@@ -622,7 +623,8 @@ test('synthetic SMS files upload and render a nonblank figure', async ({
 
   await expect(page.getByLabel('EX scenario name')).toBeVisible()
   await expect(page.getByLabel('PR scenario name')).toBeVisible()
-  await expect(page.getByTestId('generate-map')).toBeEnabled()
+  const canvas = page.getByLabel('Generated WSE difference figure')
+  await expect(canvas).toHaveClass(/is-visible/)
 
   await page.getByRole('tab', { name: 'Layers', exact: true }).click()
   const wseCenterlineArchive = await readFile(
@@ -653,15 +655,18 @@ test('synthetic SMS files upload and render a nonblank figure', async ({
   await expect(page.getByLabel('Edit stationing for')).toBeEnabled()
 
   await page.getByRole('tab', { name: 'View', exact: true }).click()
+  const beforeOpacityChange = await canvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  )
   await page
     .locator('label.range-field')
     .filter({ hasText: 'Aerial opacity' })
     .locator('input')
     .fill('0')
-  await page.getByTestId('generate-map').click()
-
-  const canvas = page.getByLabel('Generated WSE difference figure')
   await expect(canvas).toHaveClass(/is-visible/)
+  await expect.poll(() => canvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  )).not.toBe(beforeOpacityChange)
   await expect
     .poll(() =>
       canvas.evaluate((element) => {
@@ -758,7 +763,7 @@ test('loaded scenarios carry into the cross-section map-to-chart workflow', asyn
   )
   await expect(
     page.getByRole('button', { name: 'Generate cross section', exact: true }),
-  ).toHaveCount(1)
+  ).toHaveCount(0)
   await expect(page.getByLabel('EX scenario name')).toBeVisible()
   await expect(page.getByLabel('PR scenario name')).toBeVisible()
 
@@ -785,6 +790,7 @@ test('loaded scenarios carry into the cross-section map-to-chart workflow', asyn
   expect(mapFit.centerDeltaX).toBeLessThan(2)
   expect(mapFit.centerDeltaY).toBeLessThan(2)
 
+  await page.getByRole('tab', { name: 'Section', exact: true }).click()
   await page.getByRole('button', { name: 'Draw manual section' }).click()
   await expect(page.getByText('Click endpoint A · Esc to cancel')).toBeVisible()
   await page.keyboard.press('Escape')
@@ -831,14 +837,18 @@ test('loaded scenarios carry into the cross-section map-to-chart workflow', asyn
     page.getByRole('button', { name: 'Flip look arrow' }),
   ).toHaveCount(0)
 
-  const generate = page.getByTestId('generate-cross-section')
-  await expect(generate).toBeEnabled()
-  await generate.click()
-
   const chart = page.getByLabel(
     'Generated hydraulic cross-section comparison',
   )
   await expect(chart).toHaveClass(/is-visible/)
+  const beforeTitleChange = await chart.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  )
+  await page.getByRole('tab', { name: 'Display', exact: true }).click()
+  await page.getByLabel('Figure title').fill('Live section comparison')
+  await expect.poll(() => chart.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  )).not.toBe(beforeTitleChange)
   const chartFit = await chart.evaluate((element) => {
     const canvas = element.getBoundingClientRect()
     const frame = element.parentElement!.getBoundingClientRect()
@@ -883,11 +893,12 @@ test('loaded scenarios carry into the cross-section map-to-chart workflow', asyn
     .toBeGreaterThan(100)
 
   await page.getByRole('tab', { name: 'Select line' }).click()
+  await page.getByRole('tab', { name: 'Section', exact: true }).click()
   await page
     .getByRole('button', { name: 'Remove selected section' })
     .click()
   await expect(page.getByTestId('selected-section-card')).not.toBeVisible()
-  await expect(generate).toBeDisabled()
+  await expect(page.getByRole('tab', { name: 'Cross section' })).toBeDisabled()
 })
 
 test('one SMS scenario renders a fitted plan-view scalar result map', async ({

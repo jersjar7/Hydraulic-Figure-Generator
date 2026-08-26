@@ -2,6 +2,7 @@ import type {
   Dispatch,
   SetStateAction,
 } from 'react'
+import { useEffect, useRef } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import type {
   ConditionKey,
@@ -15,41 +16,97 @@ import { wseDifferenceFigure } from './wseDifferenceFigure'
 
 type WseGenerationControllerOptions = {
   engine: HydraulicEngine
+  ready: boolean
   baselineId: ConditionKey
   baselineRun: number
-  baselineLabel: string
   comparisonId: ConditionKey
   comparisonRun: number
   assessmentId: ConditionKey
   assessmentRun: number
   assessmentLabel: string
   settings: FigureSettings
+  scene: WseDifferenceScene | null
   setScene: Dispatch<SetStateAction<WseDifferenceScene | null>>
   setAssessmentCollection: (
     collection: WseAssessmentLineCollection,
   ) => void
   setBusy: (busy: boolean) => void
   appendNotices: (notices: IngestNotice[]) => void
-  closePanels: () => void
 }
 
 export function useWseGenerationController({
   engine,
+  ready,
   baselineId,
   baselineRun,
-  baselineLabel,
   comparisonId,
   comparisonRun,
   assessmentId,
   assessmentRun,
   assessmentLabel,
   settings,
+  scene,
   setScene,
   setAssessmentCollection,
   setBusy,
   appendNotices,
-  closePanels,
 }: WseGenerationControllerOptions) {
+  const mapErrorRef = useRef('')
+
+  useEffect(() => {
+    setScene(null)
+  }, [
+    baselineId,
+    baselineRun,
+    comparisonId,
+    comparisonRun,
+    engine,
+    setScene,
+    settings.dryDepth,
+  ])
+
+  useEffect(() => {
+    if (!ready) {
+      setScene(null)
+      mapErrorRef.current = ''
+      return
+    }
+    if (scene) return
+
+    const timeout = window.setTimeout(() => {
+      try {
+        setScene(wseDifferenceFigure.buildScene({
+          engine,
+          baselineId,
+          baselineRun,
+          comparisonId,
+          comparisonRun,
+          dryDepth: settings.dryDepth,
+        }))
+        mapErrorRef.current = ''
+      } catch (error) {
+        const text = error instanceof Error ? error.message : String(error)
+        if (mapErrorRef.current !== text) {
+          mapErrorRef.current = text
+          appendNotices([{ level: 'error', text }])
+        }
+      }
+    }, 75)
+
+    return () => window.clearTimeout(timeout)
+  }, [
+    appendNotices,
+    baselineId,
+    baselineRun,
+    comparisonId,
+    comparisonRun,
+    engine,
+    ready,
+    scene,
+    setScene,
+    settings.dryDepth,
+  ])
+
   const generateAssessmentLines = () => {
     setBusy(true)
     try {
@@ -85,36 +142,5 @@ export function useWseGenerationController({
     }
   }
 
-  const generateMap = () => {
-    setBusy(true)
-    try {
-      const nextScene = wseDifferenceFigure.buildScene({
-        engine,
-        baselineId,
-        baselineRun,
-        comparisonId,
-        comparisonRun,
-        dryDepth: settings.dryDepth,
-      })
-      setScene(nextScene)
-      appendNotices([
-        {
-          level: 'success',
-          text: `WSE difference ready from ${nextScene.validDifferenceNodes.toLocaleString()} comparable ${baselineLabel} nodes.`,
-        },
-      ])
-      closePanels()
-    } catch (error) {
-      appendNotices([
-        {
-          level: 'error',
-          text: error instanceof Error ? error.message : String(error),
-        },
-      ])
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return { generateAssessmentLines, generateMap }
+  return { generateAssessmentLines }
 }

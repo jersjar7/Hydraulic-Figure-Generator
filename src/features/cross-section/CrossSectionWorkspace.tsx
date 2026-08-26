@@ -1,4 +1,3 @@
-import { LineChart } from 'lucide-react'
 import {
   useCallback,
   useMemo,
@@ -8,7 +7,6 @@ import {
 import '../../App.css'
 import { HydraulicProjectPanel } from '../../components/project-data/HydraulicProjectPanel'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
-import { WorkspaceActionBar } from '../../components/settings/WorkspaceActionBar'
 import { formatStation } from '../../core/centerlineStationing'
 import type { WseAssessmentLine } from '../../core/types'
 import { useAssessmentWorkflow } from '../assessment-lines/useAssessmentWorkflow'
@@ -208,6 +206,7 @@ export function CrossSectionWorkspace() {
       }}
       onCloseSettingsPanel={() => setRightOpen(false)}
       onSettingsSectionChange={setActiveSection}
+      settingsNavigationLayout="labeled-grid"
       onZoomOut={() =>
         setMapSettings((current) => ({
           ...current,
@@ -261,14 +260,12 @@ export function CrossSectionWorkspace() {
           view={view}
           mapScene={mapScene}
           chartScene={chartScene}
-          ready={ready}
           drawing={drawing}
           drawingStartSet={Boolean(drawingStart)}
           draggingEndpoint={selection.draggingEndpoint}
           orientation={settings.orientation}
           canvasRef={canvasRef}
           onViewChange={selection.setView}
-          onGenerateMap={generation.generateSelectionMap}
           onPointerDown={selection.handleCanvasPointerDown}
           onPointerMove={selection.handleCanvasPointerMove}
           onPointerUp={selection.handleCanvasPointerUp}
@@ -294,7 +291,6 @@ export function CrossSectionWorkspace() {
               downstreamSide:
                 current.downstreamSide === 'right' ? 'left' : 'right',
             }))
-            generation.invalidateChart()
           }}
           onClearLine={selection.clearSelectedLine}
           onShowMap={() => selection.setView('map')}
@@ -307,16 +303,6 @@ export function CrossSectionWorkspace() {
             />
           }
           onDownload={output.download}
-        />
-      }
-      settingsFooter={
-        <WorkspaceActionBar
-          icon={<LineChart size={18} aria-hidden="true" />}
-          label={chartScene ? 'Regenerate cross section' : 'Generate cross section'}
-          disabled={!ready || !selectedLine || busy}
-          testId="generate-cross-section"
-          hint={!selectedLine ? 'Select or draw one cross-section line first' : undefined}
-          onClick={generation.generateChart}
         />
       }
     />

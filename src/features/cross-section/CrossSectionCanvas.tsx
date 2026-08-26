@@ -19,14 +19,12 @@ type Props = {
   view: 'map' | 'chart'
   mapScene: WseDifferenceScene | null
   chartScene: HydraulicCrossSectionScene | null
-  ready: boolean
   drawing: boolean
   drawingStartSet: boolean
   draggingEndpoint: boolean
   orientation: 'landscape' | 'portrait'
   canvasRef: RefObject<HTMLCanvasElement | null>
   onViewChange(view: 'map' | 'chart'): void
-  onGenerateMap(): void
   onPointerDown: PointerEventHandler<HTMLCanvasElement>
   onPointerMove: PointerEventHandler<HTMLCanvasElement>
   onPointerUp: PointerEventHandler<HTMLCanvasElement>
@@ -37,14 +35,12 @@ export function CrossSectionCanvas({
   view,
   mapScene,
   chartScene,
-  ready,
   drawing,
   drawingStartSet,
   draggingEndpoint,
   orientation,
   canvasRef,
   onViewChange,
-  onGenerateMap,
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -92,24 +88,13 @@ export function CrossSectionCanvas({
             {view === 'map' ? <Map size={28} /> : <LineChart size={28} />}
           </div>
           <h2>
-            {view === 'map' ? 'Select a cross-section line' : 'Generate a cross section'}
+            {view === 'map' ? 'Select a cross-section line' : 'Select a cross section'}
           </h2>
           <p>
             {view === 'map'
               ? 'Add Baseline and Comparison model files, then use an assessment line or draw a two-point section.'
-              : 'Choose a line on the map and generate its hydraulic comparison.'}
+              : 'Choose a line on the map to build its hydraulic comparison.'}
           </p>
-          {view === 'map' ? (
-            <button
-              className="button primary"
-              type="button"
-              disabled={!ready}
-              onClick={onGenerateMap}
-            >
-              <Map size={17} aria-hidden="true" />
-              Build selection map
-            </button>
-          ) : null}
         </div>
       ) : null}
       <div className="map-canvas-frame" ref={canvasFrameRef}>

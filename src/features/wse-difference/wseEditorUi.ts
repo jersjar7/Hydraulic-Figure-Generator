@@ -65,7 +65,7 @@ export function createWseEditorUiState(): WseEditorUiState {
     leftOpen: false,
     leftCollapsed: false,
     rightOpen: false,
-    activeSettingsSection: 'calculation',
+    activeSettingsSection: 'frame',
     activeElement: 'title',
     selectedStationLabelId: null,
     hoveredElement: null,

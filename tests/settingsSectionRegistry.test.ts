@@ -14,11 +14,11 @@ describe('settings section module registry', () => {
     assert.deepEqual(
       WSE_SETTINGS_SECTIONS.map((section) => section.key),
       [
-        'calculation',
-        'assessmentLines',
-        'cartography',
         'frame',
+        'cartography',
+        'calculation',
         'elements',
+        'assessmentLines',
         'stationing',
         'annotations',
         'export',

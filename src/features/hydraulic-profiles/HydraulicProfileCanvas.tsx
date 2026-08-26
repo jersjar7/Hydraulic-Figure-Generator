@@ -65,14 +65,14 @@ export function HydraulicProfileCanvas({
         <div className="map-empty">
           <div className="empty-symbol"><LineChart size={28} /></div>
           <h2>Build a hydraulic profile</h2>
-          <p>Paste the SMS Summary Table and Profile Values, review the detected mapping, then generate every detected station.</p>
+          <p>Paste the SMS Summary Table and Profile Values, then review and confirm the detected dataset mapping.</p>
         </div>
       ) : null}
       {view === 'longitudinal' && !longitudinalScene ? (
         <div className="map-empty">
           <div className="empty-symbol"><LineChart size={28} /></div>
           <h2>Build a longitudinal profile</h2>
-          <p>Add Longitudinal SMS Profile Values, then generate the profile.</p>
+          <p>Add Longitudinal SMS Profile Values matching the dataset definitions.</p>
         </div>
       ) : null}
       {view === 'cross-sections' && scenes.length > 0 ? <HydraulicProfileStationNavigator scenes={scenes} selectedSectionId={selectedSectionId} onSelect={onStationSelect} /> : null}

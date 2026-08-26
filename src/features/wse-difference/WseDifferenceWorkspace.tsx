@@ -1,9 +1,7 @@
-import { Map } from 'lucide-react'
 import { useRef, useState } from 'react'
 import '../../App.css'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
 import { HydraulicProjectPanel } from '../../components/project-data/HydraulicProjectPanel'
-import { WorkspaceActionBar } from '../../components/settings/WorkspaceActionBar'
 import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicProjectWorkspace'
 import { wseDifferenceFigure } from './wseDifferenceFigure'
 import type { WseDifferenceScene } from '../../core/types'
@@ -51,6 +49,7 @@ export function WseDifferenceWorkspace() {
   const { overlays } = projectDocument
   const {
     engine,
+    ready,
     baselineId: baselineScenarioId,
     comparisonId: comparisonScenarioId,
     assessmentId: assessmentScenarioId,
@@ -61,7 +60,6 @@ export function WseDifferenceWorkspace() {
     baselineLabel,
     comparisonLabel,
     assessmentLabel,
-    ready,
   } = createWseScenarioContext(projectSession, settings)
   const {
     annotationTool,
@@ -160,23 +158,20 @@ export function WseDifferenceWorkspace() {
 
   const generation = useWseGenerationController({
     engine,
+    ready,
     baselineId: baselineScenarioId,
     baselineRun,
-    baselineLabel,
     comparisonId: comparisonScenarioId,
     comparisonRun,
     assessmentId: assessmentScenarioId,
     assessmentRun,
     assessmentLabel,
     settings,
+    scene,
     setScene,
     setAssessmentCollection: assessment.workflow.setCollection,
     setBusy,
     appendNotices,
-    closePanels: () => {
-      setLeftOpen(false)
-      setRightOpen(false)
-    },
   })
 
   const elementBoundsRef = useWseMapRendering({
@@ -260,6 +255,7 @@ export function WseDifferenceWorkspace() {
       }}
       onCloseSettingsPanel={() => setRightOpen(false)}
       onSettingsSectionChange={setActiveSettingsSection}
+      settingsNavigationLayout="labeled-grid"
       onZoomOut={() =>
         updateSetting('zoom', Math.max(0.35, settings.zoom - 0.1))
       }
@@ -375,16 +371,6 @@ export function WseDifferenceWorkspace() {
             />
           }
           onDownload={output.downloadMap}
-        />
-      }
-      settingsFooter={
-        <WorkspaceActionBar
-          icon={<Map size={18} aria-hidden="true" />}
-          label={scene ? 'Regenerate map' : 'Generate map'}
-          disabled={!ready || busy}
-          testId="generate-map"
-          hint={!ready ? 'Add Baseline and Comparison scenarios first' : undefined}
-          onClick={generation.generateMap}
         />
       }
     />

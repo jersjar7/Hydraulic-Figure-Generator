@@ -1,23 +1,27 @@
 export const CROSS_SECTION_SETTINGS_SECTIONS = [
   {
-    key: 'section',
-    label: 'Section',
-    title: 'Cross-section source',
-  },
-  {
     key: 'display',
     label: 'Display',
     title: 'Profiles and averages',
+    description: 'Set the page layout, profile display, and comparison labels.',
   },
   {
     key: 'styles',
     label: 'Styles',
     title: 'Line styles',
+    description: 'Control profile colors, line weights, and chart appearance.',
+  },
+  {
+    key: 'section',
+    label: 'Section',
+    title: 'Cross-section source',
+    description: 'Select, draw, edit, or clear the sampled cross-section line.',
   },
   {
     key: 'export',
     label: 'Export',
-    title: 'Export',
+    title: 'Export figure',
+    description: 'Add the figure to the collection or download a PNG.',
   },
 ] as const
 

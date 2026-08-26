@@ -34,7 +34,7 @@ export function createCrossSectionWorkspaceUiState(): CrossSectionWorkspaceUiSta
     leftOpen: false,
     leftCollapsed: false,
     rightOpen: false,
-    activeSection: 'section',
+    activeSection: 'display',
   }
 }
 

@@ -1,8 +1,6 @@
-import { LineChart } from 'lucide-react'
 import { useMemo, useRef } from 'react'
 import '../../App.css'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
-import { WorkspaceActionBar } from '../../components/settings/WorkspaceActionBar'
 import type { HydraulicProfileView } from '../../core/types'
 import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicProjectWorkspace'
 import { useWorkspaceDraftRetention } from '../project-workspace/useWorkspaceDraftRetention'
@@ -41,7 +39,6 @@ export function HydraulicProfilesWorkspace() {
       longitudinalCulverts,
       settings,
     },
-    hydrationRevision,
     setConditionLabel,
     setSummaryText,
     setProfileText,
@@ -102,21 +99,11 @@ export function HydraulicProfilesWorkspace() {
     setSelectedSectionId,
     currentCrossSectionCulvert,
     longitudinalCandidate,
-    longitudinalProfileText,
-    datasetConfiguration,
-    hydrationRevision,
-    view,
-    appendNotices,
   })
   const {
     scenes,
     scene,
     longitudinalScene,
-    ready,
-    generationLabel,
-    generationHint,
-    generate,
-    resetGenerated,
   } = generation
   useHydraulicProfileRendering({
     canvasRef,
@@ -155,7 +142,6 @@ export function HydraulicProfilesWorkspace() {
   const reset = () => {
     projectCommands.confirmWorkspaceReset(() => {
       resetDocument()
-      resetGenerated()
       resetForProject()
     })
   }
@@ -198,6 +184,7 @@ export function HydraulicProfilesWorkspace() {
       onCloseMobilePanels={() => { setLeftOpen(false); setRightOpen(false) }}
       onCloseSettingsPanel={() => setRightOpen(false)}
       onSettingsSectionChange={setActiveSection}
+      settingsNavigationLayout="labeled-grid"
       onZoomOut={() => undefined}
       onZoomIn={() => undefined}
       onFitFrame={() => undefined}
@@ -254,16 +241,6 @@ export function HydraulicProfilesWorkspace() {
           generatedCount={view === 'cross-sections' ? scenes.length : 0}
           onAddAllToExport={output.addAllToExport}
           onDownload={output.download}
-        />
-      }
-      settingsFooter={
-        <WorkspaceActionBar
-          icon={<LineChart size={18} aria-hidden="true" />}
-          label={generationLabel}
-          disabled={!ready}
-          testId="generate-hydraulic-profile"
-          hint={generationHint}
-          onClick={generate}
         />
       }
       />
