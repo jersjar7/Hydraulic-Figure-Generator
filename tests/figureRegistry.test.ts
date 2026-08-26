@@ -67,7 +67,6 @@ describe('figure module registry', () => {
         (section) => section.key,
       ),
       [
-        'result',
         'frame',
         'cartography',
         'elements',

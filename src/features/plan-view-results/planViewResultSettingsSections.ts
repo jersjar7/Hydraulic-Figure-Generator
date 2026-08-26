@@ -2,7 +2,6 @@ import {
   Frame,
   ImageDown,
   LayoutTemplate,
-  Layers3,
   MessageSquareText,
   Milestone,
   Navigation2,
@@ -11,7 +10,6 @@ import {
 import { PLAN_VIEW_RESULT_SETTINGS_SECTIONS } from './planViewResultDefinition'
 
 const ICONS = {
-  result: Layers3,
   cartography: Palette,
   vectors: Navigation2,
   frame: Frame,

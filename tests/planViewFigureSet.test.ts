@@ -18,6 +18,7 @@ import {
   figureDocumentFileName,
   movePlanViewFigureSetItem,
 } from '../src/features/plan-view-results/planViewFigureDocument'
+import { capturePlanViewParameterStyle } from '../src/features/plan-view-results/planViewParameterStyles'
 
 const catalog = {
   condition: (key: string) => ({ key, label: key === 'EX' ? 'Existing' : key }),
@@ -72,6 +73,42 @@ describe('Plan-View figure set recipe', () => {
     )
     assert.equal(items[2].settings.ramp, 'froude')
     assert.equal(items[2].settings.elementStyles.diffLegend.units, '')
+  })
+
+  it('applies one saved visual preset to every figure of that parameter', () => {
+    const depth = {
+      ...createDefaultPlanViewResultSettings(),
+      resultParameter: 'Water_Depth_ft',
+      ramp: 'velocity' as const,
+      legendMin: 1,
+      legendMax: 8,
+      contourColor: '#cc0000',
+    }
+    const items = expandPlanViewFigureSet(
+      catalog,
+      {
+        scenarioIds: ['EX'],
+        runIndicesByScenario: { EX: [0, 1] },
+        resultParametersByScenario: {
+          EX: ['Water_Depth_ft', 'Froude'],
+        },
+      },
+      createDefaultPlanViewResultSettings(),
+      { Water_Depth_ft: capturePlanViewParameterStyle(depth) },
+    )
+
+    const depthItems = items.filter(
+      (item) => item.selection.resultParameter === 'Water_Depth_ft',
+    )
+    assert.equal(depthItems.length, 2)
+    assert.ok(depthItems.every((item) => item.settings.ramp === 'velocity'))
+    assert.ok(depthItems.every((item) => item.settings.legendMin === 1))
+    assert.ok(depthItems.every((item) => item.settings.contourColor === '#cc0000'))
+    const froude = items.find(
+      (item) => item.selection.resultParameter === 'Froude',
+    )
+    assert.equal(froude?.settings.ramp, 'froude')
+    assert.equal(froude?.settings.legendMin, null)
   })
 
   it('creates an empty portable document without runtime previews', () => {

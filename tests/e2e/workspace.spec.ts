@@ -1171,7 +1171,6 @@ test('Plan-View renders topography, mesh, and combined geometry outputs', async 
     '__mesh_elements__',
     '__topography_mesh_elements__',
   ]) {
-    await page.getByRole('tab', { name: 'Content', exact: true }).click()
     await mapContent.selectOption(value)
     await expect(page.getByTestId('generate-plan-view')).toBeEnabled()
     await page.getByTestId('generate-plan-view').click()
@@ -1206,37 +1205,37 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
   await page.getByRole('tab', { name: 'Batch Figures', exact: true }).click()
 
   const figureSetPanel = page.locator('.right-sidebar')
-  await expect(figureSetPanel.getByText('1 figure selected')).toBeVisible()
+  await expect(figureSetPanel.getByText('5 figures selected')).toBeVisible()
   await page.getByRole('checkbox', { name: /Water Surface Elevation/ }).check()
   await page.getByRole('checkbox', {
     name: 'Topography geometry output',
     exact: true,
   }).check()
-  await expect(figureSetPanel.getByText('3 figures selected')).toBeVisible()
+  await expect(figureSetPanel.getByText('5 figures selected')).toBeVisible()
   await page.getByTestId('generate-figure-set').click()
 
-  await expect(page.locator('.figure-set-status.ready')).toHaveCount(3, {
+  await expect(page.locator('.figure-set-status.ready')).toHaveCount(5, {
     timeout: 15_000,
   })
-  await expect(page.getByText('3 ready · 3 included · 3 total')).toBeVisible()
+  await expect(page.getByText('5 ready · 5 included · 5 total')).toBeVisible()
 
   const batchFooter = page.locator('.batch-action-footer')
   await expect(batchFooter.getByRole('button', {
-    name: 'Add included to Export Collection (3)',
+    name: 'Add included to Export Collection (5)',
   })).toBeVisible()
   await expect(batchFooter.getByRole('button', {
     name: 'Quick Word Export',
   })).toBeVisible()
   await batchFooter.getByRole('button', {
-    name: 'Add included to Export Collection (3)',
+    name: 'Add included to Export Collection (5)',
   }).click()
   await expect(page.getByRole('button', {
-    name: 'Export Collection (3)',
+    name: 'Export Collection (5)',
     exact: true,
   })).toBeVisible({ timeout: 15_000 })
 
   await page.getByRole('button', { name: 'Quick Word Export' }).click()
-  await expect(page.getByText('3 pages · one figure per page')).toBeVisible()
+  await expect(page.getByText('5 pages · one figure per page')).toBeVisible()
   await page.getByRole('spinbutton', { name: 'Start number' }).fill('10')
   await expect(page.getByText(/^Figure 10\./)).toBeVisible()
   await page.getByRole('textbox', { name: 'Caption', exact: true }).fill(

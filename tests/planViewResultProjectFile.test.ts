@@ -9,6 +9,7 @@ import { createPlanViewFigureSetDocument } from '../src/features/plan-view-resul
 import { createDefaultFigureDocumentSettings } from '../src/core/types'
 import { PLAN_VIEW_TOPOGRAPHY_ID } from '../src/core/types'
 import { createDefaultAnnotationSettings } from '../src/core/defaults'
+import { capturePlanViewParameterStyle } from '../src/features/plan-view-results/planViewParameterStyles'
 
 describe('plan-view result project files', () => {
   it('round-trips settings, scenario selection, and shared overlays', () => {
@@ -47,6 +48,14 @@ describe('plan-view result project files', () => {
             },
           },
         },
+      },
+      parameterStyles: {
+        Froude: capturePlanViewParameterStyle({
+          ...createDefaultPlanViewResultSettings(),
+          resultParameter: 'Froude',
+          ramp: 'froude',
+          legendMax: 2,
+        }),
       },
       scenarioSelection: {
         baselineId: 'NA',
@@ -106,6 +115,7 @@ describe('plan-view result project files', () => {
     }
     const state = {
       settings,
+      parameterStyles: {},
       scenarioSelection: {
         baselineId: 'EX',
         comparisonId: 'PR',
@@ -248,6 +258,7 @@ describe('plan-view result project files', () => {
         ...createDefaultPlanViewResultSettings(),
         zoom: 0,
       },
+      parameterStyles: {},
       scenarioSelection: {
         baselineId: 'EX',
         comparisonId: 'PR',

@@ -11,6 +11,7 @@ import type {
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import {
   createPlanViewFigureSetDocument,
+  expandPlanViewFigureSet,
   type PlanViewFigureSetDocument,
   type PlanViewFigureSetItem,
   type PlanViewFigureSetScope,
@@ -19,24 +20,42 @@ import { planViewFigureSetRecipe } from './planViewFigureSetRecipe'
 import { movePlanViewFigureSetItem } from './planViewFigureDocument'
 import { planViewGeometryOutputOptions } from '../../core/hydraulics/planViewGeometryResults'
 import type { CenterlineStationingSource } from '../stationing/centerlineStationingSource'
+import {
+  withPlanViewParameterStyle,
+  type PlanViewParameterStyle,
+  type PlanViewParameterStyleRegistry,
+} from './planViewParameterStyles'
 
 type Options = {
   engine: HydraulicEngine
   scenarios: ConditionData[]
   baselineId: string
-  runByScenario: Record<string, number>
   overlays: MapOverlay[]
   stationingSource?: CenterlineStationingSource
   baseSettings: PlanViewResultSettings
+  parameterStyles: PlanViewParameterStyleRegistry
   appendNotices(notices: IngestNotice[]): void
 }
 
-function defaultResult(engine: HydraulicEngine, scenarioId: string, runIndex: number) {
-  const options = engine.scalarResultOptions(scenarioId, runIndex)
-  return (
-    options.find((option) => /Water_?Depth/i.test(option.paramName)) ??
-    options[0]
-  )?.paramName
+function allRuns(engine: HydraulicEngine, scenarioId: string) {
+  return engine.runOptions(scenarioId).map((_, index) => index)
+}
+
+function allResults(
+  engine: HydraulicEngine,
+  scenarioId: string,
+  runIndices: number[],
+) {
+  return [...new Set([
+    ...planViewGeometryOutputOptions(engine.condition(scenarioId)).map(
+      (result) => result.paramName,
+    ),
+    ...runIndices.flatMap((runIndex) =>
+      engine.scalarResultOptions(scenarioId, runIndex).map(
+        (result) => result.paramName,
+      ),
+    ),
+  ])]
 }
 
 function scopeFromItems(items: PlanViewFigureSetItem[]): PlanViewFigureSetScope {
@@ -66,10 +85,10 @@ export function usePlanViewFigureSet({
   engine,
   scenarios,
   baselineId,
-  runByScenario,
   overlays,
   stationingSource,
   baseSettings,
+  parameterStyles,
   appendNotices,
 }: Options) {
   const [scope, setScope] = useState<PlanViewFigureSetScope>({
@@ -101,17 +120,15 @@ export function usePlanViewFigureSet({
         const selectedRuns = (runIndicesByScenario[scenarioId] ?? []).filter(
           (index) => index >= 0 && index < runCount,
         )
-        const runIndex = Math.min(runByScenario[scenarioId] ?? 0, runCount - 1)
         runIndicesByScenario[scenarioId] = selectedRuns.length > 0
           ? selectedRuns
-          : runCount > 0 ? [Math.max(0, runIndex)] : []
+          : allRuns(engine, scenarioId)
         if ((resultParametersByScenario[scenarioId] ?? []).length === 0) {
-          const result = defaultResult(
+          resultParametersByScenario[scenarioId] = allResults(
             engine,
             scenarioId,
-            runIndicesByScenario[scenarioId][0] ?? 0,
+            runIndicesByScenario[scenarioId],
           )
-          resultParametersByScenario[scenarioId] = result ? [result] : []
         }
       }
       return { scenarioIds, runIndicesByScenario, resultParametersByScenario }
@@ -121,14 +138,16 @@ export function usePlanViewFigureSet({
         ? current
         : validIds.includes(baselineId) ? baselineId : validIds[0],
     )
-  }, [baselineId, engine, runByScenario, scenarios])
+  }, [baselineId, engine, scenarios])
 
   const draftItems = useMemo(
-    () => planViewFigureSetRecipe.expand(
-      { engine, ...scope },
+    () => expandPlanViewFigureSet(
+      engine,
+      scope,
       baseSettings,
+      parameterStyles,
     ),
-    [baseSettings, engine, scope],
+    [baseSettings, engine, parameterStyles, scope],
   )
 
   const updateScope = useCallback(
@@ -150,15 +169,14 @@ export function usePlanViewFigureSet({
         resultParametersByScenario: { ...current.resultParametersByScenario },
       }
       if (selected && !(scenarioId in next.runIndicesByScenario)) {
-        next.runIndicesByScenario[scenarioId] = [runByScenario[scenarioId] ?? 0]
+        next.runIndicesByScenario[scenarioId] = allRuns(engine, scenarioId)
       }
       if (selected && !(scenarioId in next.resultParametersByScenario)) {
-        const result = defaultResult(
+        next.resultParametersByScenario[scenarioId] = allResults(
           engine,
           scenarioId,
-          next.runIndicesByScenario[scenarioId][0] ?? 0,
+          next.runIndicesByScenario[scenarioId],
         )
-        next.resultParametersByScenario[scenarioId] = result ? [result] : []
       }
       return next
     })
@@ -171,7 +189,6 @@ export function usePlanViewFigureSet({
   }, [
     activeScenarioId,
     engine,
-    runByScenario,
     scope.scenarioIds,
     updateScope,
   ])
@@ -383,6 +400,33 @@ export function usePlanViewFigureSet({
     updateItemSettings: (id: string, settings: PlanViewResultSettings) => {
       updateItem(id, (item) => ({ ...item, settings }))
       updateRuntime(id, { status: 'stale' })
+    },
+    updateParameterStyle: (
+      resultParameter: string,
+      style: PlanViewParameterStyle,
+    ) => {
+      setFigureSet((current) => ({
+        ...current,
+        items: current.items.map((item) =>
+          item.selection.resultParameter === resultParameter
+            ? {
+                ...item,
+                settings: withPlanViewParameterStyle(item.settings, style),
+              }
+            : item,
+        ),
+      }))
+      setRuntime((current) => Object.fromEntries(
+        Object.entries(current).map(([id, item]) => {
+          const figure = figureSet.items.find((entry) => entry.id === id)
+          return [
+            id,
+            figure?.selection.resultParameter === resultParameter
+              ? { ...item, status: 'stale' as const }
+              : item,
+          ]
+        }),
+      ))
     },
     sceneFor: (id: string) => scenesRef.current.get(id),
     generate,

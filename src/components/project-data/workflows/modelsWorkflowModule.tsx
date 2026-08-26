@@ -45,6 +45,7 @@ export const modelsWorkflowModule: ProjectWorkflowModule<ProjectWorkflowContext>
         onRoleChange={context.onRoleChange}
         onRunChange={context.onRunChange}
         runsFor={context.runsFor}
+        footer={context.modelsFooter}
       />
     ),
   }

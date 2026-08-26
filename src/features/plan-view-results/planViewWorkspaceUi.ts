@@ -37,7 +37,7 @@ export function createPlanViewWorkspaceUiState(): PlanViewWorkspaceUiState {
     leftCollapsed: false,
     rightOpen: false,
     productionMode: 'figure',
-    activeSection: 'result',
+    activeSection: 'frame',
     activeElement: 'title',
   }
 }
@@ -53,7 +53,7 @@ export function planViewWorkspaceUiReducer(
       busy: false,
       leftCollapsed: false,
       productionMode: 'figure',
-      activeSection: 'result',
+      activeSection: 'frame',
     }
   }
 

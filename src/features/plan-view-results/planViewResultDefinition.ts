@@ -1,11 +1,5 @@
 export const PLAN_VIEW_RESULT_SETTINGS_SECTIONS = [
   {
-    key: 'result',
-    label: 'Content',
-    title: 'Map content',
-    description: 'Choose the mapped result and shapefile overlays.',
-  },
-  {
     key: 'frame',
     label: 'View',
     title: 'Page and map view',

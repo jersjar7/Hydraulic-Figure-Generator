@@ -12,10 +12,13 @@ import { useWorkspaceDraftRetention } from '../project-workspace/useWorkspaceDra
 import type { useCenterlineStationingSource } from '../stationing/useCenterlineStationingSource'
 import type { useMapElementController } from '../figures/useMapElementController'
 import { planViewResultWorkspaceDraft } from './planViewResultWorkspaceDraft'
+import type { PlanViewParameterStyleRegistry } from './planViewParameterStyles'
 
 type Options = {
   settings: PlanViewResultSettings
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
+  parameterStyles: PlanViewParameterStyleRegistry
+  setParameterStyles: Dispatch<SetStateAction<PlanViewParameterStyleRegistry>>
   scenarios: ReturnType<typeof useHydraulicProjectWorkspace>['projectSession']['scenarios']
   projectSession: ReturnType<typeof useHydraulicProjectWorkspace>['projectSession']
   projectDocument: ReturnType<typeof useHydraulicProjectWorkspace>['projectDocument']
@@ -31,6 +34,7 @@ type Options = {
 export function usePlanViewWorkspacePersistence(options: Options) {
   const snapshot = {
     settings: options.settings,
+    parameterStyles: options.parameterStyles,
     scenarioSelection: {
       baselineId: options.projectSession.baselineId,
       comparisonId: options.projectSession.comparisonId,
@@ -52,6 +56,7 @@ export function usePlanViewWorkspacePersistence(options: Options) {
     loaded: ReturnType<typeof planViewResultWorkspaceDraft.parseDraft>,
   ) => {
     options.setSettings(loaded.settings)
+    options.setParameterStyles(loaded.parameterStyles)
     options.projectDocument.loadDocument(loaded.project)
     options.projectSession.loadSelection(loaded.scenarioSelection)
     options.figureSet.load(loaded.figureSet ?? options.figureSet.figureSet)

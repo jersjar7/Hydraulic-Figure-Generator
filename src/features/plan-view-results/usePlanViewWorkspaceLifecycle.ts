@@ -20,12 +20,15 @@ import type { usePlanViewSingleFigure } from './usePlanViewSingleFigure'
 import type { usePlanViewStationing } from './usePlanViewStationing'
 import { usePlanViewWorkspacePersistence } from './usePlanViewWorkspacePersistence'
 import type { usePlanViewWorkspaceUi } from './usePlanViewWorkspaceUi'
+import type { PlanViewParameterStyleRegistry } from './planViewParameterStyles'
 
 type Options = {
   projectSession: HydraulicProjectWorkspaceValue['projectSession']
   projectDocument: HydraulicProjectWorkspaceValue['projectDocument']
   settings: PlanViewResultSettings
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
+  parameterStyles: PlanViewParameterStyleRegistry
+  setParameterStyles: Dispatch<SetStateAction<PlanViewParameterStyleRegistry>>
   setScene: Dispatch<SetStateAction<PlanViewResultScene | null>>
   figureSet: ReturnType<typeof usePlanViewFigureSet>
   figureDocument: ReturnType<typeof usePlanViewFigureDocument>
@@ -44,6 +47,8 @@ export function usePlanViewWorkspaceLifecycle(options: Options) {
   const { draftRetention } = usePlanViewWorkspacePersistence({
     settings: options.settings,
     setSettings: options.setSettings,
+    parameterStyles: options.parameterStyles,
+    setParameterStyles: options.setParameterStyles,
     scenarios: options.projectSession.scenarios,
     projectSession: options.projectSession,
     projectDocument: options.projectDocument,
@@ -82,6 +87,7 @@ export function usePlanViewWorkspaceLifecycle(options: Options) {
     options.elements.clearHistory()
     options.elementBoundsRef.current = []
     options.singleFigure.reset()
+    options.setParameterStyles({})
     options.figureSet.reset()
     options.figureDocument.reset()
     options.ui.resetForProject()

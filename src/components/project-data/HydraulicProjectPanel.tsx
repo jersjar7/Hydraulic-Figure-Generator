@@ -1,4 +1,5 @@
 import type { WorkspaceInputCapability } from '../../core/contracts/workspace'
+import type { ReactNode } from 'react'
 import type {
   CenterlineCandidate,
   MapOverlay,
@@ -24,6 +25,7 @@ type Props = {
   stationedAssessmentLines?: StationedAssessmentLineCollection | null
   overlays: MapOverlay[]
   showOverlays: boolean
+  modelsFooter?: ReactNode
   projectInputs: ReturnType<typeof createHydraulicProjectInputActions>
   toggleReviewSelection?: boolean
   onCollapse(): void
@@ -49,6 +51,7 @@ export function HydraulicProjectPanel({
   stationedAssessmentLines = null,
   overlays,
   showOverlays,
+  modelsFooter,
   projectInputs,
   toggleReviewSelection = false,
   onCollapse,
@@ -109,6 +112,7 @@ export function HydraulicProjectPanel({
       }}
       overlays={overlays}
       showOverlays={showOverlays}
+      modelsFooter={modelsFooter}
       onCollapse={onCollapse}
       onExpand={onExpand}
       onMobileClose={onMobileClose}

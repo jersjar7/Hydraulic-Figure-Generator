@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react'
 import '../../App.css'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
-import { HydraulicProjectPanel } from '../../components/project-data/HydraulicProjectPanel'
-import type { ScenarioRoleOption } from '../../components/project-data/projectWorkflowTypes'
 import type { MapElementBounds, PlanViewResultScene } from '../../core/types'
 import { FigureProductionModeSwitcher } from '../figure-sets/FigureProductionModeSwitcher'
 import { useFittedCanvasAspect } from '../figures/useFittedCanvasAspect'
@@ -39,15 +37,12 @@ import { usePlanViewSingleFigure } from './usePlanViewSingleFigure'
 import { usePlanViewWorkspaceLifecycle } from './usePlanViewWorkspaceLifecycle'
 import { createPlanViewWorkspaceOutputController } from './planViewWorkspaceOutputController'
 import { usePlanViewBatchProduction } from './usePlanViewBatchProduction'
-const SCENARIO_ROLES: readonly ScenarioRoleOption[] = [
-  { role: 'baseline', label: 'Scenario', required: true },
-]
-
+import type { PlanViewParameterStyleRegistry } from './planViewParameterStyles'
+import { PlanViewProjectWorkflowPanel } from './PlanViewProjectWorkflowPanel'
 type WorkspaceSettingsSectionKey =
   | PlanViewResultSettingsSectionKey
   | PlanViewFigureSetSettingsSectionKey
   | PlanViewFigureDocumentSettingsSectionKey
-
 export function PlanViewResultWorkspace() {
   const {
     projectSession,
@@ -59,6 +54,8 @@ export function PlanViewResultWorkspace() {
   const { overlays } = projectDocument
   const runIndex = runByScenario[baselineId] ?? 0
   const [settings, setSettings] = useState(createDefaultPlanViewResultSettings)
+  const [parameterStyles, setParameterStyles] =
+    useState<PlanViewParameterStyleRegistry>({})
   const [scene, setScene] = useState<PlanViewResultScene | null>(null)
   const ui = usePlanViewWorkspaceUi()
   const {
@@ -95,6 +92,7 @@ export function PlanViewResultWorkspace() {
     runIndex,
     scenarioRevision: scenarios,
     settings,
+    parameterStyles,
     setSettings,
   })
   const scenarioLabel = engine.condition(baselineId)?.label ?? 'Scenario'
@@ -150,10 +148,10 @@ export function PlanViewResultWorkspace() {
     engine,
     scenarios,
     baselineId,
-    runByScenario,
     overlays,
     stationingSource: stationing.source,
     baseSettings: settings,
+    parameterStyles,
     appendNotices,
   })
   const figureDocument = usePlanViewFigureDocument({
@@ -163,7 +161,6 @@ export function PlanViewResultWorkspace() {
     figureSet,
     appendNotices,
   })
-
   const singleFigure = usePlanViewSingleFigure({
     engine,
     scenarioId: baselineId,
@@ -173,6 +170,8 @@ export function PlanViewResultWorkspace() {
     resultOptions,
     settings,
     setSettings,
+    parameterStyles,
+    setParameterStyles,
     setScene,
     figureSet,
     changeRole: projectSession.changeRole,
@@ -180,7 +179,7 @@ export function PlanViewResultWorkspace() {
     clearElementHistory: elements.clearHistory,
     showFigure: () => {
       setProductionMode('figure')
-      setActiveSection('result')
+      setActiveSection('frame')
     },
     appendNotices,
   })
@@ -201,12 +200,13 @@ export function PlanViewResultWorkspace() {
     appendNotices,
     interacting: mapInteractions.dragging,
   })
-
   const lifecycle = usePlanViewWorkspaceLifecycle({
     projectSession,
     projectDocument,
     settings,
     setSettings,
+    parameterStyles,
+    setParameterStyles,
     setScene,
     figureSet,
     figureDocument,
@@ -229,6 +229,7 @@ export function PlanViewResultWorkspace() {
     stationingSource,
     renderStationingSource: stationing.source,
     annotations,
+    parameterStyles,
     appendNotices,
   })
   const output = createPlanViewWorkspaceOutputController({
@@ -242,7 +243,6 @@ export function PlanViewResultWorkspace() {
     captureDraft: lifecycle.draftRetention.capture,
     appendNotices,
   })
-
   return (
     <FigureWorkspaceScaffold<WorkspaceSettingsSectionKey>
       figureLabel={productionMode === 'figure'
@@ -294,20 +294,22 @@ export function PlanViewResultWorkspace() {
         : productionMode === 'set' ? 'Batch figures' : 'Quick Word Export'}
       settingsNavigationLayout={productionMode === 'figure' ? 'labeled-grid' : 'compact'}
       projectPanel={
-        <HydraulicProjectPanel
-          inputCapabilities={planViewResultFigure.editor.inputs}
-          scenarioRoles={SCENARIO_ROLES}
+        <PlanViewProjectWorkflowPanel
           mobileOpen={leftOpen}
           collapsed={leftCollapsed}
           busy={busy}
           projectSession={projectSession}
           overlays={overlays}
-          showOverlays={settings.showOverlays}
+          settings={settings}
+          resultOptions={resultOptions}
           projectInputs={lifecycle.projectInputs}
           onCollapse={() => setLeftCollapsed(true)}
           onExpand={() => setLeftCollapsed(false)}
           onMobileClose={() => setLeftOpen(false)}
-          onShowOverlaysChange={(visible) => singleFigure.updateSetting('showOverlays', visible)}
+          onResultParameterChange={singleFigure.changeResult}
+          onShowOverlaysChange={(visible) =>
+            singleFigure.updateSetting('showOverlays', visible)
+          }
           onReset={() =>
             projectCommands.confirmWorkspaceReset(lifecycle.resetProject)
           }
@@ -349,7 +351,6 @@ export function PlanViewResultWorkspace() {
             canDownload={Boolean(scene)}
             onSettingsChange={singleFigure.updateSetting}
             onCartographyChange={singleFigure.updateCartography}
-            onResultParameterChange={singleFigure.changeResult}
             onActiveElementChange={setActiveElement}
             exportActions={
               <ReportFigureExportActions

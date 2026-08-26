@@ -38,7 +38,7 @@ describe('Plan-View workspace UI state', () => {
     assert.equal(next.busy, false)
     assert.equal(next.leftCollapsed, false)
     assert.equal(next.productionMode, 'figure')
-    assert.equal(next.activeSection, 'result')
+    assert.equal(next.activeSection, 'frame')
     assert.equal(next.leftOpen, true)
     assert.equal(next.rightOpen, true)
     assert.equal(next.activeElement, 'legend')

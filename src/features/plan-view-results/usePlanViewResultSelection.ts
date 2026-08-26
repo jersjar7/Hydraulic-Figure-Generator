@@ -1,7 +1,10 @@
 import { useEffect, useMemo, type Dispatch, type SetStateAction } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import type { PlanViewResultSettings } from '../../core/types'
-import { withPlanViewOutputSettings } from './planViewOutputSettings'
+import {
+  settingsForPlanViewOutput,
+  type PlanViewParameterStyleRegistry,
+} from './planViewParameterStyles'
 
 type Options = {
   engine: HydraulicEngine
@@ -9,6 +12,7 @@ type Options = {
   runIndex: number
   scenarioRevision: readonly unknown[]
   settings: PlanViewResultSettings
+  parameterStyles: PlanViewParameterStyleRegistry
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
 }
 
@@ -18,6 +22,7 @@ export function usePlanViewResultSelection({
   runIndex,
   scenarioRevision,
   settings,
+  parameterStyles,
   setSettings,
 }: Options) {
   const resultOptions = useMemo(() => {
@@ -33,8 +38,12 @@ export function usePlanViewResultSelection({
     const next =
       resultOptions.find((option) => /Water_?Depth/i.test(option.paramName)) ??
       resultOptions[0]
-    setSettings((current) => withPlanViewOutputSettings(current, next))
-  }, [resultOptions, selectedResult, setSettings])
+    setSettings((current) => settingsForPlanViewOutput(
+      current,
+      next,
+      parameterStyles,
+    ))
+  }, [parameterStyles, resultOptions, selectedResult, setSettings])
 
   return {
     resultOptions,

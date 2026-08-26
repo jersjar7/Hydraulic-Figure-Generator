@@ -6,7 +6,10 @@ import {
   isPlanViewGeometryOutput,
   planViewGeometryOutputOptions,
 } from '../../core/hydraulics/planViewGeometryResults'
-import { withPlanViewOutputSettings } from './planViewOutputSettings'
+import {
+  settingsForPlanViewOutput,
+  type PlanViewParameterStyleRegistry,
+} from './planViewParameterStyles'
 
 export const PLAN_VIEW_FIGURE_SET_RECIPE_ID = 'plan-view-scalar-results'
 
@@ -60,14 +63,16 @@ function itemSettings(
     units: string
     defaultRamp: PlanViewResultSettings['ramp']
   },
+  parameterStyles: PlanViewParameterStyleRegistry,
 ) {
-  return withPlanViewOutputSettings(structuredClone(baseSettings), result)
+  return settingsForPlanViewOutput(baseSettings, result, parameterStyles)
 }
 
 export function expandPlanViewFigureSet(
   catalog: PlanViewFigureSetCatalog,
   scope: PlanViewFigureSetScope,
   baseSettings: PlanViewResultSettings,
+  parameterStyles: PlanViewParameterStyleRegistry = {},
 ): PlanViewFigureSetItem[] {
   const items: PlanViewFigureSetItem[] = []
   for (const scenarioId of scope.scenarioIds) {
@@ -92,7 +97,7 @@ export function expandPlanViewFigureSet(
         caption: title,
         included: true,
         selection,
-        settings: itemSettings(baseSettings, result),
+        settings: itemSettings(baseSettings, result, parameterStyles),
       })
     }
     for (const runIndex of runIndices) {
@@ -124,7 +129,7 @@ export function expandPlanViewFigureSet(
           caption: title,
           included: true,
           selection,
-          settings: itemSettings(baseSettings, result),
+          settings: itemSettings(baseSettings, result, parameterStyles),
         })
       }
     }

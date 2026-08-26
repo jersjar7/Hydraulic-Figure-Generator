@@ -1,4 +1,5 @@
 import type { WorkspaceInputCapability } from '../../core/contracts/workspace'
+import type { ReactNode } from 'react'
 import type {
   ConditionData,
   ConditionKey,
@@ -48,6 +49,7 @@ export type ProjectDataPanelProps = {
   assessmentReview: AssessmentReviewProps
   overlays: MapOverlay[]
   showOverlays: boolean
+  modelsFooter?: ReactNode
   onCollapse(): void
   onExpand(): void
   onMobileClose(): void

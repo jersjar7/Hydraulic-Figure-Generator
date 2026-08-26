@@ -14,7 +14,6 @@ import { CenterlineStationingToolPanel } from '../stationing/CenterlineStationin
 import { AnnotationSettingsPanel } from '../annotations/components/AnnotationSettingsPanel'
 import type { usePlanViewAnnotations } from './usePlanViewAnnotations'
 import { FrameSettingsPanel } from '../wse-difference/components/FrameSettingsPanel'
-import { Toggle } from '../../components/settings/Toggle'
 import { CartographyPanel } from '../cartography/CartographyPanel'
 import type { FigureSettingsChange } from '../wse-difference/settingsPanelTypes'
 import type { PlanViewResultSettingsSectionKey } from './planViewResultDefinition'
@@ -36,7 +35,6 @@ type Props = {
     key: Key,
     value: PlanViewResultSettings[Key],
   ): void
-  onResultParameterChange(paramName: string): void
   onCartographyChange(value: CartographySettings): void
   onActiveElementChange(element: FigureElementPanelKey): void
   onDownload(): void
@@ -55,7 +53,6 @@ export function PlanViewResultSettingsPanel(props: Props) {
     canDownload,
     exportActions,
     onSettingsChange,
-    onResultParameterChange,
     onCartographyChange,
     onActiveElementChange,
     onDownload,
@@ -63,48 +60,6 @@ export function PlanViewResultSettingsPanel(props: Props) {
   const selectedOutput = resultOptions.find(
     (option) => option.paramName === settings.resultParameter,
   )
-  if (section === 'result') {
-    return (
-      <ControlSection>
-        <label className="field">
-          <span>Map content</span>
-          <select
-            value={settings.resultParameter}
-            disabled={resultOptions.length === 0}
-            onChange={(event) =>
-              onResultParameterChange(event.currentTarget.value)
-            }
-          >
-            {resultOptions.length === 0 ? (
-              <option value="">Add scenario geometry</option>
-            ) : (
-              <>
-                <optgroup label="Geometry">
-                  {resultOptions.filter((option) => !option.runDependent).map((option) => (
-                    <option value={option.paramName} key={option.paramName}>
-                      {option.label}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Hydraulic results">
-                  {resultOptions.filter((option) => option.runDependent).map((option) => (
-                    <option value={option.paramName} key={option.paramName}>
-                      {option.label}{option.units ? ` (${option.units})` : ''}
-                    </option>
-                  ))}
-                </optgroup>
-              </>
-            )}
-          </select>
-        </label>
-        <Toggle
-          label="Shapefile overlays"
-          checked={settings.showOverlays}
-          onChange={(checked) => onSettingsChange('showOverlays', checked)}
-        />
-      </ControlSection>
-    )
-  }
   if (section === 'cartography') {
     const showsClassification = selectedOutput?.kind !== 'mesh-elements'
     const showsMesh =

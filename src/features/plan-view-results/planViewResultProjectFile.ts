@@ -26,11 +26,16 @@ import type { PersistedCenterlineStationingSource } from '../stationing/useCente
 import { parseStationLabelOverrides } from '../../core/projectFiles/settingsValidation'
 import { assertValidCartographySettings } from '../../core/cartography'
 import { planViewCartographySettings } from './planViewCartography'
+import {
+  capturePlanViewParameterStyle,
+  type PlanViewParameterStyleRegistry,
+} from './planViewParameterStyles'
 
-export const PLAN_VIEW_RESULT_PROJECT_VERSION = 10
+export const PLAN_VIEW_RESULT_PROJECT_VERSION = 11
 
 export type PlanViewResultProjectState = {
   settings: PlanViewResultSettings
+  parameterStyles: PlanViewParameterStyleRegistry
   scenarioSelection: ScenarioSelection
   project: HydraulicProjectDocument
   figureSet?: PlanViewFigureSetDocument
@@ -153,7 +158,7 @@ function hydrateFigureSet(value: unknown): PlanViewFigureSetDocument {
       caption: typeof item.caption === 'string' ? item.caption : '',
       included: item.included !== false,
       selection,
-      settings: hydrateSettings(item.settings),
+      settings: hydratePlanViewResultSettings(item.settings),
     }
   })
   return {
@@ -165,7 +170,9 @@ function hydrateFigureSet(value: unknown): PlanViewFigureSetDocument {
   }
 }
 
-function hydrateSettings(value: unknown): PlanViewResultSettings {
+export function hydratePlanViewResultSettings(
+  value: unknown,
+): PlanViewResultSettings {
   if (!value || typeof value !== 'object') {
     throw new Error('Plan-view result settings are missing.')
   }
@@ -226,6 +233,28 @@ function hydrateSettings(value: unknown): PlanViewResultSettings {
     'Plan-view result settings',
   )
   return settings
+}
+
+function hydrateParameterStyles(
+  value: unknown,
+): PlanViewParameterStyleRegistry {
+  if (value === undefined) return {}
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Plan-view parameter styles are malformed.')
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([resultParameter, style]) => {
+      if (!resultParameter || !style || typeof style !== 'object') {
+        throw new Error('A plan-view parameter style is malformed.')
+      }
+      const hydrated = hydratePlanViewResultSettings({
+        ...createDefaultPlanViewResultSettings(),
+        ...(style as object),
+        resultParameter,
+      })
+      return [resultParameter, capturePlanViewParameterStyle(hydrated)]
+    }),
+  )
 }
 
 function hydrateAnnotations(value: unknown) {
@@ -311,6 +340,7 @@ export function parsePlanViewResultProject(
     parsed.version !== 7 &&
     parsed.version !== 8 &&
     parsed.version !== 9 &&
+    parsed.version !== 10 &&
     parsed.version !== PLAN_VIEW_RESULT_PROJECT_VERSION
   ) {
     throw new Error(
@@ -326,7 +356,8 @@ export function parsePlanViewResultProject(
     throw new Error('The saved hydraulic project state is malformed.')
   }
   return {
-    settings: hydrateSettings(parsed.settings),
+    settings: hydratePlanViewResultSettings(parsed.settings),
+    parameterStyles: hydrateParameterStyles(parsed.parameterStyles),
     scenarioSelection: parsed.scenarioSelection as ScenarioSelection,
     project: parsed.project,
     figureSet: hydrateFigureSet(parsed.figureSet),

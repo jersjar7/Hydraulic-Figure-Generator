@@ -17,8 +17,14 @@ import { withPlanViewCartographySettings } from './planViewCartography'
 import type { PlanViewFigureSetItem } from './planViewFigureSet'
 import { planViewResultFigure } from './planViewResultFigure'
 import { createDefaultPlanViewResultSettings } from './planViewResultSettings'
-import { withPlanViewOutputSettings } from './planViewOutputSettings'
 import type { usePlanViewFigureSet } from './usePlanViewFigureSet'
+import {
+  capturePlanViewParameterStyle,
+  isPlanViewParameterStyleKey,
+  settingsForPlanViewOutput,
+  updatePlanViewParameterStyle,
+  type PlanViewParameterStyleRegistry,
+} from './planViewParameterStyles'
 
 type Options = {
   engine: HydraulicEngine
@@ -29,6 +35,8 @@ type Options = {
   resultOptions: PlanViewOutputOption[]
   settings: PlanViewResultSettings
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
+  parameterStyles: PlanViewParameterStyleRegistry
+  setParameterStyles: Dispatch<SetStateAction<PlanViewParameterStyleRegistry>>
   setScene: Dispatch<SetStateAction<PlanViewResultScene | null>>
   figureSet: ReturnType<typeof usePlanViewFigureSet>
   changeRole(role: ScenarioRole, scenarioId: string): void
@@ -47,6 +55,8 @@ export function usePlanViewSingleFigure({
   resultOptions,
   settings,
   setSettings,
+  parameterStyles,
+  setParameterStyles,
   setScene,
   figureSet,
   changeRole,
@@ -94,24 +104,42 @@ export function usePlanViewSingleFigure({
     settings.resultParameter,
   ])
 
-  const replaceSettings = useCallback((next: PlanViewResultSettings) => {
+  const replaceSettings = useCallback((
+    next: PlanViewResultSettings,
+    parameterSpecific = false,
+  ) => {
     setSettings(next)
-    if (editingFigureSetItemId) {
+    if (parameterSpecific) {
+      const style = capturePlanViewParameterStyle(next)
+      setParameterStyles((current) =>
+        updatePlanViewParameterStyle(current, next),
+      )
+      figureSet.updateParameterStyle(next.resultParameter, style)
+    } else if (editingFigureSetItemId) {
       figureSet.updateItemSettings(editingFigureSetItemId, next)
     }
-  }, [editingFigureSetItemId, figureSet, setSettings])
+  }, [
+    editingFigureSetItemId,
+    figureSet,
+    setParameterStyles,
+    setSettings,
+  ])
 
   const updateSetting = useCallback(
     <Key extends keyof PlanViewResultSettings>(
       key: Key,
       value: PlanViewResultSettings[Key],
-    ) => replaceSettings({ ...settings, [key]: value }),
+    ) => replaceSettings(
+      { ...settings, [key]: value },
+      isPlanViewParameterStyleKey(key),
+    ),
     [replaceSettings, settings],
   )
 
   const updateCartography = useCallback(
     (cartography: CartographySettings) => replaceSettings(
       withPlanViewCartographySettings(settings, cartography),
+      true,
     ),
     [replaceSettings, settings],
   )
@@ -119,10 +147,14 @@ export function usePlanViewSingleFigure({
   const changeResult = useCallback((paramName: string) => {
     const option = resultOptions.find((item) => item.paramName === paramName)
     if (!option) return
-    setSettings((current) => withPlanViewOutputSettings(current, option))
+    setSettings((current) => settingsForPlanViewOutput(
+      current,
+      option,
+      parameterStyles,
+    ))
     setScene(null)
     setEditingFigureSetItemId(null)
-  }, [resultOptions, setScene, setSettings])
+  }, [parameterStyles, resultOptions, setScene, setSettings])
 
   const openFigureSetItem = useCallback((item: PlanViewFigureSetItem) => {
     changeRole('baseline', item.selection.scenarioId)

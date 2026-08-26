@@ -18,6 +18,7 @@ export const planViewResultWorkspaceDraft = defineWorkspaceDraftModule({
   schemaVersion: PLAN_VIEW_RESULT_PROJECT_VERSION,
   createInitialDraft: (): PlanViewResultProjectState => ({
     settings: createDefaultPlanViewResultSettings(),
+    parameterStyles: {},
     scenarioSelection: createInitialScenarioSelection(),
     project: createHydraulicProjectDocument(),
     figureSet: createPlanViewFigureSetDocument(),

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import {
   AlertTriangle,
   MapPinned,
@@ -33,6 +34,7 @@ type ModelsWorkspaceProps = {
   onRoleChange(role: ScenarioRole, key: ConditionKey): void
   onRunChange(key: ConditionKey, index: number): void
   runsFor(key: ConditionKey): RunSelection[]
+  footer?: ReactNode
 }
 
 const DEFAULT_SCENARIO_ROLES: readonly ScenarioRoleOption[] = [
@@ -285,6 +287,7 @@ export function ModelsWorkspace({
   onRoleChange,
   onRunChange,
   runsFor,
+  footer,
 }: ModelsWorkspaceProps) {
   const roles = scenarioRoles ?? DEFAULT_SCENARIO_ROLES
   const roleKey = (role: ScenarioRole) => {
@@ -389,6 +392,7 @@ export function ModelsWorkspace({
           )
         })}
       </section>
+      {footer}
     </>
   )
 }
