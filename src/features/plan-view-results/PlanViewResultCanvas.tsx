@@ -46,8 +46,9 @@ export function PlanViewResultCanvas({
           <div className="empty-symbol"><Layers3 size={28} /></div>
           <h2>Build a plan-view result map</h2>
           <p>
-            Add SMS geometry, choose the scenario and map content, then
-            generate the map. Hydraulic results also require a datasets file.
+            Add SMS geometry, then choose the scenario and map content.
+            The preview updates automatically. Hydraulic results also require
+            a datasets file.
           </p>
         </div>
       ) : null}

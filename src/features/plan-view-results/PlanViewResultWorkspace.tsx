@@ -165,7 +165,7 @@ export function PlanViewResultWorkspace() {
     engine,
     scenarioId: baselineId,
     runIndex,
-    scenarioLabel,
+    scenarioRevision: scenarios,
     ready,
     resultOptions,
     settings,
@@ -378,12 +378,8 @@ export function PlanViewResultWorkspace() {
       settingsFooter={
         <PlanViewWorkspaceFooter
           mode={productionMode}
-          ready={ready}
-          busy={busy}
-          scene={scene}
           figureSet={figureSet}
           figureDocument={figureDocument}
-          onGenerateFigure={singleFigure.generate}
           batchExport={{
             includedCount: batchReportExport.includedCount,
             adding: batchReportExport.adding,

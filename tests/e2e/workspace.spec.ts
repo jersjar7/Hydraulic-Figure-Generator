@@ -902,9 +902,7 @@ test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(
     'plan-view-hydraulic-results',
   )
-  await expect(
-    page.getByRole('button', { name: 'Generate map', exact: true }),
-  ).toHaveCount(1)
+  await expect(page.getByTestId('generate-plan-view')).toHaveCount(0)
   await page
     .getByTestId('h5-file-drop')
     .locator('input[type="file"]')
@@ -919,16 +917,12 @@ test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(
     'plan-view-hydraulic-results',
   )
-  await expect(page.getByTestId('generate-plan-view')).toBeEnabled()
-
   await page.getByRole('tab', { name: 'View', exact: true }).click()
   await page
     .locator('label.range-field')
     .filter({ hasText: 'Aerial opacity' })
     .locator('input')
     .fill('0')
-  await page.getByTestId('generate-plan-view').click()
-
   const canvas = page.getByLabel(
     'Generated plan-view hydraulic result figure',
   )
@@ -1072,8 +1066,6 @@ test('Plan-View loads a zipped centerline and renders station ticks', async ({
   await settingsPanel.getByText('Show on figure', { exact: true }).click()
   await settingsPanel.locator('input[type="color"]').first().fill('#ff00ff')
   await settingsPanel.getByRole('button', { name: '25 / 100' }).click()
-  await page.getByTestId('generate-plan-view').click()
-
   const canvas = page.getByLabel(
     'Generated plan-view hydraulic result figure',
   )
@@ -1172,8 +1164,6 @@ test('Plan-View renders topography, mesh, and combined geometry outputs', async 
     '__topography_mesh_elements__',
   ]) {
     await mapContent.selectOption(value)
-    await expect(page.getByTestId('generate-plan-view')).toBeEnabled()
-    await page.getByTestId('generate-plan-view').click()
     await expect(
       page.getByLabel('Generated plan-view hydraulic result figure'),
     ).toHaveClass(/is-visible/)
@@ -1194,8 +1184,6 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
       h5Fixture('Existing-Geometry.h5'),
       h5Fixture('Existing-Datasets.h5'),
     ])
-  await expect(page.getByTestId('generate-plan-view')).toBeEnabled()
-
   await page.getByRole('tab', { name: 'View', exact: true }).click()
   await page
     .locator('label.range-field')

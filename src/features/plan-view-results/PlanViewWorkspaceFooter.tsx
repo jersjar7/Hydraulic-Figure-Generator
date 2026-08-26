@@ -3,23 +3,17 @@ import {
   FileOutput,
   Images,
   LayoutGrid,
-  Map,
   X,
 } from 'lucide-react'
 import { WorkspaceActionBar } from '../../components/settings/WorkspaceActionBar'
-import type { PlanViewResultScene } from '../../core/types'
 import type { FigureProductionMode } from '../figure-sets/FigureProductionModeSwitcher'
 import type { usePlanViewFigureSet } from './usePlanViewFigureSet'
 import type { usePlanViewFigureDocument } from './usePlanViewFigureDocument'
 
 type Props = {
   mode: FigureProductionMode
-  ready: boolean
-  busy: boolean
-  scene: PlanViewResultScene | null
   figureSet: ReturnType<typeof usePlanViewFigureSet>
   figureDocument: ReturnType<typeof usePlanViewFigureDocument>
-  onGenerateFigure(): void
   batchExport: {
     includedCount: number
     adding: boolean
@@ -32,12 +26,8 @@ type Props = {
 
 export function PlanViewWorkspaceFooter({
   mode,
-  ready,
-  busy,
-  scene,
   figureSet,
   figureDocument,
-  onGenerateFigure,
   batchExport,
 }: Props) {
   if (mode === 'document') {
@@ -116,14 +106,5 @@ export function PlanViewWorkspaceFooter({
       </div>
     )
   }
-  return (
-    <WorkspaceActionBar
-      icon={<Map size={18} aria-hidden="true" />}
-      label={scene ? 'Regenerate map' : 'Generate map'}
-      disabled={!ready || busy}
-      testId="generate-plan-view"
-      hint={!ready ? 'Add one complete SMS scenario first' : undefined}
-      onClick={onGenerateFigure}
-    />
-  )
+  return null
 }

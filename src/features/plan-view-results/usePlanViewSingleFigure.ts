@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -30,7 +31,7 @@ type Options = {
   engine: HydraulicEngine
   scenarioId: string
   runIndex: number
-  scenarioLabel: string
+  scenarioRevision: readonly unknown[]
   ready: boolean
   resultOptions: PlanViewOutputOption[]
   settings: PlanViewResultSettings
@@ -50,7 +51,7 @@ export function usePlanViewSingleFigure({
   engine,
   scenarioId,
   runIndex,
-  scenarioLabel,
+  scenarioRevision,
   ready,
   resultOptions,
   settings,
@@ -83,10 +84,6 @@ export function usePlanViewSingleFigure({
         resultParameter: settings.resultParameter,
       })
       setScene(next)
-      appendNotices([{
-        level: 'success',
-        text: `Generated ${next.result.label} from ${scenarioLabel}; ${next.validNodes.toLocaleString()} valid nodes.`,
-      }])
     } catch (error) {
       appendNotices([{
         level: 'error',
@@ -99,10 +96,16 @@ export function usePlanViewSingleFigure({
     ready,
     runIndex,
     scenarioId,
-    scenarioLabel,
     setScene,
     settings.resultParameter,
   ])
+
+  useEffect(() => {
+    if (!ready) return
+    void scenarioRevision
+    const timeout = window.setTimeout(generate, 75)
+    return () => window.clearTimeout(timeout)
+  }, [generate, ready, scenarioRevision])
 
   const replaceSettings = useCallback((
     next: PlanViewResultSettings,
@@ -145,6 +148,7 @@ export function usePlanViewSingleFigure({
   )
 
   const changeResult = useCallback((paramName: string) => {
+    if (settings.resultParameter === paramName) return
     const option = resultOptions.find((item) => item.paramName === paramName)
     if (!option) return
     setSettings((current) => settingsForPlanViewOutput(
@@ -154,7 +158,13 @@ export function usePlanViewSingleFigure({
     ))
     setScene(null)
     setEditingFigureSetItemId(null)
-  }, [parameterStyles, resultOptions, setScene, setSettings])
+  }, [
+    parameterStyles,
+    resultOptions,
+    setScene,
+    setSettings,
+    settings.resultParameter,
+  ])
 
   const openFigureSetItem = useCallback((item: PlanViewFigureSetItem) => {
     changeRole('baseline', item.selection.scenarioId)
@@ -191,7 +201,6 @@ export function usePlanViewSingleFigure({
   return {
     stopEditingFigureSetItem: () => setEditingFigureSetItemId(null),
     invalidate,
-    generate,
     updateSetting,
     updateCartography,
     changeResult,
