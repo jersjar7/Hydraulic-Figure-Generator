@@ -1,12 +1,12 @@
 import {
   Frame,
   ImageDown,
+  LayoutTemplate,
   Layers3,
-  MapPin,
   MessageSquareText,
   Milestone,
-  Palette,
   Navigation2,
+  Palette,
 } from 'lucide-react'
 import { PLAN_VIEW_RESULT_SETTINGS_SECTIONS } from './planViewResultDefinition'
 
@@ -15,7 +15,7 @@ const ICONS = {
   cartography: Palette,
   vectors: Navigation2,
   frame: Frame,
-  elements: MapPin,
+  elements: LayoutTemplate,
   stationing: Milestone,
   annotations: MessageSquareText,
   export: ImageDown,

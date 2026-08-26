@@ -68,10 +68,10 @@ describe('figure module registry', () => {
       ),
       [
         'result',
-        'cartography',
-        'vectors',
         'frame',
+        'cartography',
         'elements',
+        'vectors',
         'stationing',
         'annotations',
         'export',

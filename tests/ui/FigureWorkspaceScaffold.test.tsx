@@ -59,6 +59,52 @@ function Harness() {
   )
 }
 
+function GridHarness() {
+  const gridSections = [
+    ...sections,
+    { key: 'frame', label: 'View', title: 'Page and map view', icon: SlidersHorizontal },
+    { key: 'elements', label: 'Elements', title: 'Figure elements', icon: Palette },
+    { key: 'vectors', label: 'Vectors', title: 'Velocity vectors', icon: SlidersHorizontal },
+    { key: 'stationing', label: 'Stationing', title: 'Centerline stationing', icon: Palette },
+    { key: 'callouts', label: 'Callouts', title: 'Annotations and callouts', icon: SlidersHorizontal },
+    { key: 'export', label: 'Export', title: 'Export figure', icon: Palette },
+  ] as const
+  const [active, setActive] = useState<(typeof gridSections)[number]['key']>(
+    'calculation',
+  )
+
+  return (
+    <EditorHeaderNavigationProvider
+      workspacePicker={<span>Workspace</span>}
+      actions={<span>Actions</span>}
+    >
+      <FigureWorkspaceScaffold
+        figureLabel="Test figure"
+        comparisonDescription="Comparison minus Baseline"
+        inputsCollapsed={false}
+        leftPanelOpen={false}
+        rightPanelOpen={false}
+        busy={false}
+        notices={[]}
+        settingsSections={gridSections}
+        settingsNavigationLayout="labeled-grid"
+        activeSettingsSection={active}
+        projectPanel={<aside>Project panel</aside>}
+        mapContent={<canvas aria-label="Test map" />}
+        settingsContent={<div>{active} controls</div>}
+        onOpenLeftPanel={() => undefined}
+        onOpenRightPanel={() => undefined}
+        onCloseMobilePanels={() => undefined}
+        onCloseSettingsPanel={() => undefined}
+        onSettingsSectionChange={setActive}
+        onZoomOut={() => undefined}
+        onZoomIn={() => undefined}
+        onFitFrame={() => undefined}
+      />
+    </EditorHeaderNavigationProvider>
+  )
+}
+
 describe('FigureWorkspaceScaffold', () => {
   it('composes project, canvas, and settings regions', () => {
     render(<Harness />)
@@ -85,5 +131,16 @@ describe('FigureWorkspaceScaffold', () => {
 
     expect(screen.getByRole('tab', { name: 'Legend' })).toHaveFocus()
     expect(screen.getByText('legend controls')).toBeInTheDocument()
+  })
+
+  it('supports two-dimensional keyboard navigation for labeled tool grids', () => {
+    render(<GridHarness />)
+
+    const calculation = screen.getByRole('tab', { name: 'Calculation' })
+    calculation.focus()
+    fireEvent.keyDown(calculation, { key: 'ArrowDown' })
+
+    expect(screen.getByRole('tab', { name: 'Vectors' })).toHaveFocus()
+    expect(screen.getByText('vectors controls')).toBeInTheDocument()
   })
 })

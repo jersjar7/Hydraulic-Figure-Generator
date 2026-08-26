@@ -180,7 +180,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'plan-view-hydraulic-results',
   )
-  await page.getByRole('tab', { name: /frame/i }).click()
+  await page.getByRole('tab', { name: /view/i }).click()
   await page.getByRole('button', { name: 'Portrait' }).click()
 
   await page.getByRole('button', { name: /Export Collection/ }).click()
@@ -207,7 +207,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'plan-view-hydraulic-results',
   )
-  await page.getByRole('tab', { name: /frame/i }).click()
+  await page.getByRole('tab', { name: /view/i }).click()
   await expect(page.getByRole('button', { name: 'Portrait' })).toHaveClass(
     /active/,
   )
@@ -921,7 +921,7 @@ test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   )
   await expect(page.getByTestId('generate-plan-view')).toBeEnabled()
 
-  await page.getByRole('tab', { name: 'Frame', exact: true }).click()
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
   await page
     .locator('label.range-field')
     .filter({ hasText: 'Aerial opacity' })
@@ -1159,7 +1159,7 @@ test('Plan-View renders topography, mesh, and combined geometry outputs', async 
   await expect(mapContent).toContainText('Mesh Elements')
   await expect(mapContent).toContainText('Topography + Mesh Elements')
 
-  await page.getByRole('tab', { name: 'Frame', exact: true }).click()
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
   await page
     .locator('label.range-field')
     .filter({ hasText: 'Aerial opacity' })
@@ -1171,7 +1171,7 @@ test('Plan-View renders topography, mesh, and combined geometry outputs', async 
     '__mesh_elements__',
     '__topography_mesh_elements__',
   ]) {
-    await page.getByRole('tab', { name: 'Result', exact: true }).click()
+    await page.getByRole('tab', { name: 'Content', exact: true }).click()
     await mapContent.selectOption(value)
     await expect(page.getByTestId('generate-plan-view')).toBeEnabled()
     await page.getByTestId('generate-plan-view').click()
@@ -1197,7 +1197,7 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
     ])
   await expect(page.getByTestId('generate-plan-view')).toBeEnabled()
 
-  await page.getByRole('tab', { name: 'Frame', exact: true }).click()
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
   await page
     .locator('label.range-field')
     .filter({ hasText: 'Aerial opacity' })

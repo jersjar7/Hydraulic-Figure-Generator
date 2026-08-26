@@ -292,6 +292,7 @@ export function PlanViewResultWorkspace() {
       settingsHeading={productionMode === 'figure'
         ? 'Figure settings'
         : productionMode === 'set' ? 'Batch figures' : 'Quick Word Export'}
+      settingsNavigationLayout={productionMode === 'figure' ? 'labeled-grid' : 'compact'}
       projectPanel={
         <HydraulicProjectPanel
           inputCapabilities={planViewResultFigure.editor.inputs}

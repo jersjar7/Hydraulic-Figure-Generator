@@ -8,8 +8,11 @@ export type FigureSettingsSection<Key extends string = string> = {
   key: Key
   label: string
   title: string
+  description?: string
   icon: LucideIcon
 }
+
+export type FigureSettingsNavigationLayout = 'compact' | 'labeled-grid'
 
 type Props<Key extends string> = {
   mobileOpen: boolean
@@ -24,6 +27,7 @@ type Props<Key extends string> = {
   children: ReactNode
   footer?: ReactNode
   heading?: string
+  navigationLayout?: FigureSettingsNavigationLayout
 }
 
 export function FigureSettingsSidebar<Key extends string>({
@@ -36,6 +40,7 @@ export function FigureSettingsSidebar<Key extends string>({
   children,
   footer,
   heading = 'Figure settings',
+  navigationLayout = 'compact',
 }: Props<Key>) {
   return (
     <aside
@@ -58,7 +63,7 @@ export function FigureSettingsSidebar<Key extends string>({
       </div>
 
       <nav
-        className="settings-switcher"
+        className={`settings-switcher settings-switcher-${navigationLayout}`}
         aria-label="Figure settings sections"
         role="tablist"
       >
@@ -74,7 +79,8 @@ export function FigureSettingsSidebar<Key extends string>({
               aria-controls={`settings-panel-${section.key}`}
               aria-selected={active}
               tabIndex={active ? 0 : -1}
-              title={section.title}
+              title={section.description ?? section.title}
+              aria-label={section.label}
               key={section.key}
               onClick={() => onSectionChange(section.key)}
               onKeyDown={(event) => onSectionKeyDown(event, index)}
