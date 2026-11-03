@@ -1,6 +1,44 @@
 import { expect, test } from '@playwright/test'
 import { join } from 'node:path'
 
+test('project setup floats over a persistent canvas and the dropdown replaces the chooser', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await page.goto('.')
+  const dialog = page.getByRole('dialog', { name: 'Project setup' })
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('.map-stage')).toBeVisible()
+  await expect(page.locator('.project-editor-surface')).toHaveAttribute('inert', '')
+  const continueButton = dialog.getByRole('button', { name: 'Continue without a project' })
+  await expect(continueButton).toBeFocused()
+  await continueButton.press('Tab')
+  await expect(dialog.getByRole('button', { name: 'Close project window' })).toBeFocused()
+  await dialog.getByRole('button', { name: 'Close project window' }).press('Shift+Tab')
+  await expect(continueButton).toBeFocused()
+  await page.screenshot({ path: testInfo.outputPath('project-window-over-canvas.png') })
+  await continueButton.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue('plan-view-hydraulic-results')
+  await expect(page.getByRole('heading', { name: 'Choose a figure' })).toHaveCount(0)
+  await page.getByTestId('h5-file-drop').locator('input[type="file"]').setInputFiles([
+    join(process.cwd(), 'tests/fixtures/h5/Existing-Geometry.h5'),
+    join(process.cwd(), 'tests/fixtures/h5/Existing-Datasets.h5'),
+  ])
+  const canvas = page.getByLabel('Generated plan-view hydraulic result figure')
+  await expect(canvas).toHaveClass(/is-visible/)
+  const originalCanvas = await canvas.elementHandle()
+  if (!originalCanvas) throw new Error('Missing canvas')
+  page.once('dialog', (confirmation) => confirmation.accept())
+  await page.getByRole('button', { name: 'New project', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Create project' })).toBeVisible()
+  await expect(page.getByLabel('Project name')).toBeFocused()
+  await page.getByRole('button', { name: 'Close project window' }).click()
+  expect(await originalCanvas.evaluate((node) => node.isConnected)).toBe(true)
+  await expect(canvas).toHaveClass(/is-visible/)
+  await expect(page.locator('.project-editor-surface')).not.toHaveAttribute('inert')
+  await page.getByLabel('Workspace', { exact: true }).selectOption('hydraulic-profiles-sections')
+  await expect(page.getByRole('tab', { name: 'Layout', exact: true })).toBeVisible()
+})
+
 test('laptop editor keeps tools discoverable and supports precise undoable markup', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1366, height: 900 })
   await page.goto('.')

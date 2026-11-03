@@ -60,8 +60,9 @@ test('shared figure workspace exposes scalable project and settings navigation',
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.goto('.')
-  await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible()
-  await expect(page.getByLabel('Workspace', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Project setup' })).toBeVisible()
+  await expect(page.locator('.map-workspace')).toBeVisible()
+  await expect(page.locator('.project-editor-surface')).toHaveAttribute('inert', '')
   await page.getByRole('button', { name: 'Continue without a project' }).click()
   await expect(page.getByLabel('Workspace', { exact: true }).locator('option')).toHaveText([
     'Choose a workspace…',
@@ -75,12 +76,9 @@ test('shared figure workspace exposes scalable project and settings navigation',
   await expect(
     page.getByRole('heading', { name: 'Hydraulic Figure Generator' }),
   ).toBeVisible()
-  await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue('')
-  await expect(
-    page.getByRole('heading', { name: 'Choose a figure' }),
-  ).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Open WSE Difference' })).toBeVisible()
-  await page.getByRole('button', { name: 'Open WSE Difference' }).click()
+  await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue('plan-view-hydraulic-results')
+  await expect(page.getByRole('heading', { name: 'Choose a figure' })).toHaveCount(0)
+  await page.getByLabel('Workspace', { exact: true }).selectOption('fra-wse-difference')
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(
     'fra-wse-difference',
   )
@@ -278,13 +276,13 @@ test('folder project saves and restores profiles with the Export Collection', as
 
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
-  await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Project setup' })).toBeVisible()
   await page.getByRole('button', { name: 'New project' }).click()
   await page.getByLabel('Project name').fill('Site 6 FRA')
   await page.getByRole('button', { name: 'Choose location' }).click()
-  await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue('')
-  await expect(page.getByRole('heading', { name: 'Choose a figure' })).toBeVisible()
-  await page.getByRole('button', { name: 'Open WSE Difference' }).click()
+  await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue('plan-view-hydraulic-results')
+  await expect(page.getByRole('heading', { name: 'Choose a figure' })).toHaveCount(0)
+  await page.getByLabel('Workspace', { exact: true }).selectOption('fra-wse-difference')
 
   await page.getByRole('tab', { name: 'Calculation', exact: true }).click()
   await page.getByLabel('Dry-depth threshold').fill('0.12')

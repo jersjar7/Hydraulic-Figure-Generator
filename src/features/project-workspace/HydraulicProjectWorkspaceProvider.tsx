@@ -18,7 +18,7 @@ import {
 import type { AppWorkspaceId } from './hydraulicProjectWorkspaceContext'
 import { HydraulicProjectWorkspaceContext } from './hydraulicProjectWorkspaceContext'
 import { useWorkspaceEditingSession } from './useWorkspaceEditingSession'
-import { PROJECT_START_WORKSPACE_ID } from './projectStartWorkspaceId'
+import { INITIAL_EDITOR_WORKSPACE_ID } from './initialEditorWorkspace'
 
 export function HydraulicProjectWorkspaceProvider({
   children,
@@ -26,7 +26,7 @@ export function HydraulicProjectWorkspaceProvider({
   children: ReactNode
 }) {
   const [activeFigureId, setActiveFigureId] = useState<AppWorkspaceId>(
-    PROJECT_START_WORKSPACE_ID,
+    INITIAL_EDITOR_WORKSPACE_ID,
   )
   const projectSession = useProjectSession()
   const projectDocument = useHydraulicProjectDocument()
@@ -61,11 +61,11 @@ export function HydraulicProjectWorkspaceProvider({
   const projectLifecycle = useHydraulicProjectLifecycle({
     workspaces: persistedWorkspaces,
     availableWorkspaceIds: [
-      PROJECT_START_WORKSPACE_ID,
-      ...FIGURE_WORKSPACES.map((workspace) => workspace.id),
+      INITIAL_EDITOR_WORKSPACE_ID,
+      ...FIGURE_WORKSPACES.filter((workspace) => workspace.id !== INITIAL_EDITOR_WORKSPACE_ID).map((workspace) => workspace.id),
       'report-assembly',
     ],
-    newProjectWorkspaceId: PROJECT_START_WORKSPACE_ID,
+    newProjectWorkspaceId: INITIAL_EDITOR_WORKSPACE_ID,
     activeWorkspaceId: activeFigureId,
     setActiveWorkspace: setActiveFigureId,
   })

@@ -68,7 +68,8 @@ export function useHydraulicProjectLifecycle({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [hydrationRevision, setHydrationRevision] = useState(0)
-  const isDirty = fingerprint !== savedFingerprint
+  const [initialSetup, setInitialSetup] = useState(true)
+  const isDirty = !initialSetup && fingerprint !== savedFingerprint
 
   useEffect(() => {
     if (!isDirty) return undefined
@@ -112,6 +113,7 @@ export function useHydraulicProjectLifecycle({
         timestamp: now(),
       })
       setProject(opened)
+      setInitialSetup(false)
       setSavedFingerprint(projectFingerprint(workspaces, initialWorkspaceId))
       setActiveWorkspace(initialWorkspaceId as AppWorkspaceId)
       setDialog(null)
@@ -138,6 +140,7 @@ export function useHydraulicProjectLifecycle({
       opened.hydrations.forEach((hydration) => hydration.apply())
       setHydrationRevision((revision) => revision + 1)
       setProject({ directory: opened.directory, manifest: opened.manifest })
+      setInitialSetup(false)
       const workspaceId = persistedActiveWorkspace(
         availableWorkspaceIds,
         opened.manifest.activeWorkspaceId,
@@ -198,7 +201,14 @@ export function useHydraulicProjectLifecycle({
     openProject,
     createProject,
     saveProject,
-    dismissDialog: () => { setError(''); setDialog(null) },
+    dismissDialog: () => {
+      // Mounting the initial canvas records its default draft. It is the
+      // starting baseline, rather than an unsaved edit made by the engineer.
+      if (initialSetup) setSavedFingerprint(fingerprint)
+      setInitialSetup(false)
+      setError('')
+      setDialog(null)
+    },
     showWelcome: () => { setError(''); setDialog('welcome') },
     backToWelcome: () => { setError(''); setDialog('welcome') },
     confirmDiscard,

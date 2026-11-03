@@ -4,7 +4,6 @@ import {
 } from './workspaceRegistry'
 import type { AppWorkspaceId } from '../project-workspace/hydraulicProjectWorkspaceContext'
 import { REPORT_ASSEMBLY_WORKSPACE_ID } from '../report-assembly/reportAssemblyWorkspaceId'
-import { PROJECT_START_WORKSPACE_ID } from '../project-workspace/projectStartWorkspaceId'
 
 export function FigurePicker() {
   const { activeFigureId, setActiveFigureId } =
@@ -14,7 +13,6 @@ export function FigurePicker() {
       label: workspace.figure.label,
     })).sort((left, right) => left.label.localeCompare(right.label))
   const selectedValue = activeFigureId === REPORT_ASSEMBLY_WORKSPACE_ID
-    || activeFigureId === PROJECT_START_WORKSPACE_ID
     ? ''
     : activeFigureId
   return (

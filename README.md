@@ -72,8 +72,11 @@ The FRA WSE Difference workspace:
 All four editors share a compact project header, input panel, central figure,
 and labeled vertical tool rail with properties for the active section. Desktop
 panels stay visible on laptop screens; smaller screens use explicit panel
-buttons. Figure selection explains the expected SMS inputs before opening an
-editor. Coverage and export help stays beside each input.
+buttons. The application opens on the Plan-View canvas with a project window
+over the editor. New/Open project and continuing without a folder use that
+window; figure workspaces are selected from the top dropdown. Opening or
+dismissing the window retains the mounted canvas and confines keyboard input
+to the dialog. Coverage and export help stays beside each input.
 
 Plan-View and WSE maps have a canvas markup toolbar with selection, drawing,
 history, and layer access. Selecting an annotation exposes duplication, deletion,

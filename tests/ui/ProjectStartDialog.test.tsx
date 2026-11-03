@@ -20,6 +20,28 @@ function renderDialog(overrides: Partial<Parameters<typeof ProjectStartDialog>[0
 }
 
 describe('ProjectStartDialog', () => {
+  it('contains focus and blocks editor shortcuts while the project window is open', () => {
+    const props = renderDialog()
+    const windowKey = vi.fn()
+    window.addEventListener('keydown', windowKey)
+    try {
+      const dialog = screen.getByRole('dialog')
+      const close = screen.getByRole('button', { name: 'Close project window' })
+      const continueButton = screen.getByRole('button', { name: 'Continue without a project' })
+      expect(continueButton).toHaveFocus()
+      fireEvent.keyDown(continueButton, { key: 'Tab' })
+      expect(close).toHaveFocus()
+      fireEvent.keyDown(close, { key: 'Tab', shiftKey: true })
+      expect(continueButton).toHaveFocus()
+      fireEvent.keyDown(dialog, { key: 'z', ctrlKey: true })
+      expect(windowKey).not.toHaveBeenCalled()
+      fireEvent.keyDown(dialog, { key: 'Escape' })
+      expect(props.onContinue).toHaveBeenCalledOnce()
+    } finally {
+      window.removeEventListener('keydown', windowKey)
+    }
+  })
+
   it('offers folder creation, project opening, and a nonblocking continuation', () => {
     const props = renderDialog()
 

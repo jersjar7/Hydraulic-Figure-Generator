@@ -56,111 +56,14 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: #edf2f6;
+  background: rgba(15, 30, 48, .28);
+  backdrop-filter: blur(1px);
 }
 
-.project-start-surface {
-  min-height: 100vh;
-  background: #edf2f6;
-}
-
-.workspace.project-workspace-start {
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-  overflow-y: auto;
-  padding: 28px;
-  background: #edf2f6;
-}
-
-.workspace-start-content {
-  width: min(920px, 100%);
-  color: #14283d;
-}
-
-.workspace-start-content > header {
-  margin-bottom: 18px;
-}
-
-.workspace-start-content h2 {
-  margin: 5px 0 4px;
-  font-size: 22px;
-  letter-spacing: 0;
-}
-
-.workspace-start-content p {
-  margin: 0;
-  color: #5b6f84;
-  font-size: 12px;
-}
-
-.workspace-start-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.workspace-start-option {
-  min-width: 0;
-  min-height: 150px;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 20px;
-  align-items: center;
-  gap: 11px;
-  padding: 14px;
-  color: #16324d;
-  text-align: left;
-  background: #ffffff;
-  border: 1px solid #bdcad6;
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-.workspace-start-option:hover,
-.workspace-start-option:focus-visible {
-  color: #0b5688;
-  background: #f7fbfd;
-  border-color: #63a0c6;
-}
-
-.workspace-start-option:focus-visible {
-  outline: 2px solid #1682cf;
-  outline-offset: 2px;
-}
-
-.workspace-start-option > span:nth-child(2) {
-  min-width: 0;
-  display: grid;
-  gap: 5px;
-}
-
-.workspace-start-option strong {
-  font-size: 13px;
-}
-
-.workspace-start-option small {
-  color: #607489;
-  font-size: 10px;
-  font-weight: 400;
-  line-height: 1.4;
-}
-
-.workspace-start-purpose { font-size: 10px; font-weight: 600; color: #1268a9; }
-.workspace-start-inputs { margin-top: 5px; padding-top: 8px; border-top: 1px solid #e5eaf0; font-size: 10px; color: #52687a; }
-.workspace-start-content .workspace-start-note { margin-top: 18px; font-size: 10px; color: #718193; }
-
-.workspace-start-icon {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  color: #155f92;
-  background: #eaf4fa;
-  border: 1px solid #b9d3e3;
-  border-radius: 6px;
-}
+.project-editor-surface { height: 100%; }
 
 .project-start-dialog {
-  width: min(500px, 100%);
+  width: min(440px, 100%);
   padding: 22px;
   color: #14283d;
   background: #ffffff;
@@ -186,7 +89,7 @@
 
 .project-start-dialog h2 {
   margin: 4px 0 0;
-  font-size: 21px;
+  font-size: 17px;
   letter-spacing: 0;
 }
 
@@ -197,7 +100,7 @@
 }
 
 .project-start-action {
-  min-height: 96px;
+  min-height: 64px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -207,7 +110,7 @@
   background: #f7fbfd;
   border: 1px solid #aec5d8;
   border-radius: 7px;
-  font: 700 13px Arial, sans-serif;
+  font: 600 11px "Segoe UI", sans-serif;
   cursor: pointer;
 }
 
@@ -290,12 +193,6 @@
     grid-template-columns: 1fr;
   }
 
-  .workspace.project-workspace-start {
-    align-content: start;
-    padding: 24px 14px;
-  }
-
-  .workspace-start-options {
-    grid-template-columns: 1fr;
-  }
 }
+
+.project-continue-canvas { margin-top: 16px; }
