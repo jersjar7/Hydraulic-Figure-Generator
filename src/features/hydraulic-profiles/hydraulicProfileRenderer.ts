@@ -184,6 +184,7 @@ export function renderHydraulicProfileDocument(
     { minimum: yMinimum, maximum: yMaximum },
     axes,
     portrait ? 6 : 10,
+    { reverseX: settings.reverseCrossSectionAxis },
   )
 
   const earthFillGround = scene.section.grounds.find(

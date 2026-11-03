@@ -50,6 +50,7 @@ export type ProjectDataPanelProps = {
   overlays: MapOverlay[]
   showOverlays: boolean
   modelsFooter?: ReactNode
+  modelsNavigationRevision?: number
   onCollapse(): void
   onExpand(): void
   onMobileClose(): void

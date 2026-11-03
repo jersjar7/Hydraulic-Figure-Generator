@@ -6,6 +6,39 @@ import {
 } from '../src/features/plan-view-results/planViewWorkspaceUi'
 
 describe('Plan-View workspace UI state', () => {
+  it('guides inputs, markup, and export through the existing panels without resetting selections', () => {
+    const initial = { ...createPlanViewWorkspaceUiState(), activeElement: 'north' as const }
+    const review = planViewWorkspaceUiReducer(initial, { type: 'guide/navigate', step: 'review' })
+    assert.equal(review.activeSection, 'annotations')
+    assert.equal(review.rightOpen, true)
+    assert.equal(review.leftOpen, false)
+    assert.equal(review.leftCollapsed, true)
+    const exported = planViewWorkspaceUiReducer(review, { type: 'guide/navigate', step: 'export' })
+    assert.equal(exported.activeSection, 'export')
+    assert.equal(exported.guideStep, 'export')
+    const inputs = planViewWorkspaceUiReducer(exported, { type: 'guide/navigate', step: 'inputs' })
+    assert.equal(inputs.leftOpen, true)
+    assert.equal(inputs.leftCollapsed, false)
+    assert.equal(inputs.rightOpen, false)
+    assert.equal(inputs.activeElement, 'north')
+    assert.equal(inputs.productionMode, 'figure')
+    assert.equal(inputs.modelsNavigationRevision, 1)
+    const reopened = planViewWorkspaceUiReducer(inputs, { type: 'guide/navigate', step: 'inputs' })
+    assert.equal(reopened.modelsNavigationRevision, 2)
+  })
+
+  it('keeps the guide aligned when an engineer uses the detailed settings tabs', () => {
+    const initial = createPlanViewWorkspaceUiState()
+    const exported = planViewWorkspaceUiReducer(initial, {
+      type: 'field/set', field: 'activeSection', value: 'export',
+    })
+    assert.equal(exported.guideStep, 'export')
+    const styling = planViewWorkspaceUiReducer(exported, {
+      type: 'field/set', field: 'activeSection', value: 'elements',
+    })
+    assert.equal(styling.guideStep, 'review')
+  })
+
   it('updates one transient field without changing the others', () => {
     const initial = createPlanViewWorkspaceUiState()
     const next = planViewWorkspaceUiReducer(initial, {

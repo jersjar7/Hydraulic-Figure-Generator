@@ -238,6 +238,7 @@ export function HydraulicProfileInputPanel({
         {active === 'summary' ? (
           <HydraulicProfileTextField
             label="SMS Summary Table"
+            inputKind="summary"
             value={summaryText}
             dropTitle="Add Summary Table .txt"
             dropTestId="summary-text-file-drop"
@@ -248,6 +249,7 @@ export function HydraulicProfileInputPanel({
         {active === 'profile' ? (
           <HydraulicProfileTextField
             label="SMS Profile Values"
+            inputKind="cross-section-profiles"
             value={profileText}
             large
             dropTitle="Add Profile Values .txt"
@@ -259,6 +261,7 @@ export function HydraulicProfileInputPanel({
         {active === 'longitudinal' ? (
           <HydraulicProfileTextField
             label="Longitudinal SMS Profile Values"
+            inputKind="longitudinal-profile"
             value={longitudinalProfileText}
             large
             dropTitle="Add Longitudinal Profile Values .txt"

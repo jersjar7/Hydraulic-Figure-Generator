@@ -27,6 +27,7 @@ export function ProjectDataPanel({
   overlays,
   showOverlays,
   modelsFooter,
+  modelsNavigationRevision,
   onCollapse,
   onExpand,
   onMobileClose,
@@ -55,6 +56,10 @@ export function ProjectDataPanel({
   const [activeSection, setActiveSection] =
     useState<ProjectWorkflowSection>(firstSection)
   const stationed = assessmentReview.stationed
+
+  useEffect(() => {
+    if (modelsNavigationRevision !== undefined) setActiveSection('models')
+  }, [modelsNavigationRevision])
 
   useEffect(() => {
     if (

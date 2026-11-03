@@ -18,6 +18,9 @@ The application currently provides four independently registered workspaces:
   and results into a bounded preview queue for batch review. Its Document view
   assembles included figures into ordered, captioned Letter pages, previews
   portrait or landscape output, and exports a client-side Word document.
+  Guided setup provides an explicit Add SMS files action and compact SMS inputs,
+  Review & markup, and Export steps. Review opens the existing annotation tools;
+  the full styling, stationing, figure-element, and batch controls remain available.
 - **Hydraulic Profiles & Sections** converts SMS Summary Table and Profile
   Values exports into report-ready cross sections and longitudinal profiles.
   Inputs may be pasted or loaded from local `.txt` files. Existing and
@@ -28,6 +31,10 @@ The application currently provides four independently registered workspaces:
   shading. Cross sections support configurable culvert geometry, while
   longitudinal profiles support positioned box culverts and station markers.
   Shared chart controls include explicit horizontal and vertical grid spacing.
+  Cross sections and longitudinal profiles have independent, reversible
+  horizontal-axis controls. Curves, structures, shading, and station anchors
+  flip together while retaining the original SMS distances and station values;
+  the cross-section looking-direction caption remains independently editable.
   Station labels are paired by thalweg order; Summary Z-min values are
   retained as an independent diagnostic rather than used as a greedy join key.
   This workspace also supports folder-backed projects: New Project creates a

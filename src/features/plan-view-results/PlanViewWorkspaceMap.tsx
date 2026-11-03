@@ -16,6 +16,7 @@ import type { usePlanViewFigureSet } from './usePlanViewFigureSet'
 type Props = {
   mode: FigureProductionMode
   scene: PlanViewResultScene | null
+  onOpenInputs(): void
   canvasRef: RefObject<HTMLCanvasElement | null>
   canvasFrameRef: RefObject<HTMLDivElement | null>
   displaySize: CanvasDisplaySize
@@ -39,6 +40,7 @@ type Props = {
 export function PlanViewWorkspaceMap({
   mode,
   scene,
+  onOpenInputs,
   canvasRef,
   canvasFrameRef,
   displaySize,
@@ -82,6 +84,7 @@ export function PlanViewWorkspaceMap({
   return (
     <PlanViewResultCanvas
       scene={scene}
+      onOpenInputs={onOpenInputs}
       canvasRef={canvasRef}
       canvasFrameRef={canvasFrameRef}
       displaySize={displaySize}

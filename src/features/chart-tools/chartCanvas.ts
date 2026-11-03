@@ -59,13 +59,16 @@ export function drawChartAxes(
   yDomain: ChartNumericDomain,
   axes: ChartAxesSettings,
   targetXTicks: number,
-  formatters: {
+  options: {
     xTick?(value: number): string
     yTick?(value: number): string
+    reverseX?: boolean
   } = {},
 ) {
-  const x = (value: number) => plot.left
-    + ((value - xDomain.minimum) / (xDomain.maximum - xDomain.minimum)) * plot.width
+  const x = (value: number) => {
+    const fraction = (value - xDomain.minimum) / (xDomain.maximum - xDomain.minimum)
+    return plot.left + (options.reverseX ? 1 - fraction : fraction) * plot.width
+  }
   const y = (value: number) => plot.top
     + ((yDomain.maximum - value) / (yDomain.maximum - yDomain.minimum)) * plot.height
   const xStep = axes.xGridSpacing ?? niceStep(xDomain.maximum - xDomain.minimum, targetXTicks)
@@ -90,7 +93,7 @@ export function drawChartAxes(
     }
     context.fillStyle = axes.textColor
     context.fillText(
-      formatters.xTick?.(value) ?? value.toFixed(xStep < 1 ? 1 : 0),
+      options.xTick?.(value) ?? value.toFixed(xStep < 1 ? 1 : 0),
       location,
       plot.top + plot.height + 12,
     )
@@ -109,7 +112,7 @@ export function drawChartAxes(
     }
     context.fillStyle = axes.textColor
     context.fillText(
-      formatters.yTick?.(value) ?? value.toFixed(yStep < 1 ? 1 : 0),
+      options.yTick?.(value) ?? value.toFixed(yStep < 1 ? 1 : 0),
       plot.left - 12,
       location,
     )

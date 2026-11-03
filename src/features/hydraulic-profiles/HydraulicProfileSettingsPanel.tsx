@@ -105,6 +105,17 @@ export function HydraulicProfileSettingsPanel({
             onLayoutChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartLayout(current, value))}
             onLegendChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartLegend(current, value))}
           />
+          <Toggle
+            label="Reverse horizontal axis"
+            checked={view === 'longitudinal'
+              ? settings.reverseLongitudinalAxis
+              : settings.reverseCrossSectionAxis}
+            onChange={(value) => update(
+              view === 'longitudinal' ? 'reverseLongitudinalAxis' : 'reverseCrossSectionAxis',
+              value,
+            )}
+          />
+          <p className="field-help">Flip left and right. Values keep their original distances and station labels.</p>
           {view === 'cross-sections' ? <Field label="Looking direction"><select value={settings.lookingDirection} onChange={(event) => update('lookingDirection', event.currentTarget.value as 'downstream' | 'upstream')}><option value="downstream">Downstream</option><option value="upstream">Upstream</option></select></Field> : null}
           {view === 'cross-sections' ? <Field label="WSE extent"><select value={settings.clipWseAtGround ? 'clip' : 'raw'} onChange={(event) => update('clipWseAtGround', event.currentTarget.value === 'clip')}><option value="clip">Clip at ground</option><option value="raw">Raw SMS</option></select></Field> : null}
           {settings.clipWseAtGround && grounds.length > 1 ? <Field label="WSE clipping ground"><select value={settings.wseClippingGroundSlot ?? primaryGroundSlot ?? ''} onChange={(event) => update('wseClippingGroundSlot', Number(event.currentTarget.value))}>{grounds.map((line) => <option value={line.datasetSlot} key={line.id}>{line.name}</option>)}</select></Field> : null}

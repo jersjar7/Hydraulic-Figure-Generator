@@ -26,6 +26,7 @@ type Props = {
   overlays: MapOverlay[]
   showOverlays: boolean
   modelsFooter?: ReactNode
+  modelsNavigationRevision?: number
   projectInputs: ReturnType<typeof createHydraulicProjectInputActions>
   toggleReviewSelection?: boolean
   onCollapse(): void
@@ -52,6 +53,7 @@ export function HydraulicProjectPanel({
   overlays,
   showOverlays,
   modelsFooter,
+  modelsNavigationRevision,
   projectInputs,
   toggleReviewSelection = false,
   onCollapse,
@@ -113,6 +115,7 @@ export function HydraulicProjectPanel({
       overlays={overlays}
       showOverlays={showOverlays}
       modelsFooter={modelsFooter}
+      modelsNavigationRevision={modelsNavigationRevision}
       onCollapse={onCollapse}
       onExpand={onExpand}
       onMobileClose={onMobileClose}

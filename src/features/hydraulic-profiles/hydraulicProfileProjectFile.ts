@@ -24,7 +24,7 @@ import {
   LONGITUDINAL_STATION_LABEL_PLACEMENTS,
 } from '../../core/types'
 
-export const HYDRAULIC_PROFILE_PROJECT_VERSION = 8
+export const HYDRAULIC_PROFILE_PROJECT_VERSION = 9
 
 export type HydraulicProfileProjectState = {
   conditionLabel: string
@@ -277,6 +277,10 @@ function hydrateSettings(
     },
   }
   if (
+    typeof settings.reverseCrossSectionAxis !== 'boolean'
+    || typeof settings.reverseLongitudinalAxis !== 'boolean'
+  ) throw new Error('Profile direction settings must be boolean values.')
+  if (
     !Number.isFinite(settings.fontSize)
     || settings.fontSize < 8
     || settings.lineStyles.length === 0
@@ -310,7 +314,7 @@ export function serializeHydraulicProfileProject(state: HydraulicProfileProjectS
 export function parseHydraulicProfileProject(text: string): HydraulicProfileProjectState {
   const parsed = JSON.parse(text) as Partial<Envelope> & Record<string, unknown>
   if (parsed.figureId !== HYDRAULIC_PROFILES_FIGURE_ID) throw new Error('This is not a Hydraulic Profiles & Sections project file.')
-  if (![1, 2, 3, 4, 5, 6, 7, HYDRAULIC_PROFILE_PROJECT_VERSION].includes(Number(parsed.version))) {
+  if (![1, 2, 3, 4, 5, 6, 7, 8, HYDRAULIC_PROFILE_PROJECT_VERSION].includes(Number(parsed.version))) {
     throw new Error(`Hydraulic profile project version ${String(parsed.version)} is not supported.`)
   }
   if (

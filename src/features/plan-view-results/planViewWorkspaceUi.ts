@@ -2,7 +2,11 @@ import type { FigureElementPanelKey, IngestNotice } from '../../core/types'
 import type { FigureProductionMode } from '../figure-sets/FigureProductionModeSwitcher'
 import type { PlanViewResultSettingsSectionKey } from './planViewResultDefinition'
 
+export type PlanViewGuideStep = 'inputs' | 'review' | 'export'
+
 export type PlanViewWorkspaceUiState = {
+  guideStep: PlanViewGuideStep
+  modelsNavigationRevision: number
   notices: IngestNotice[]
   busy: boolean
   leftOpen: boolean
@@ -28,9 +32,12 @@ type FieldAction = {
 export type PlanViewWorkspaceUiAction =
   | FieldAction
   | { type: 'project/reset' }
+  | { type: 'guide/navigate'; step: PlanViewGuideStep }
 
 export function createPlanViewWorkspaceUiState(): PlanViewWorkspaceUiState {
   return {
+    guideStep: 'inputs',
+    modelsNavigationRevision: 0,
     notices: [],
     busy: false,
     leftOpen: false,
@@ -49,6 +56,7 @@ export function planViewWorkspaceUiReducer(
   if (action.type === 'project/reset') {
     return {
       ...state,
+      guideStep: 'inputs',
       notices: [],
       busy: false,
       leftCollapsed: false,
@@ -57,9 +65,30 @@ export function planViewWorkspaceUiReducer(
     }
   }
 
+  if (action.type === 'guide/navigate') {
+    const inputs = action.step === 'inputs'
+    return {
+      ...state,
+      guideStep: action.step,
+      modelsNavigationRevision: state.modelsNavigationRevision + (inputs ? 1 : 0),
+      productionMode: 'figure',
+      leftOpen: inputs,
+      leftCollapsed: !inputs,
+      rightOpen: !inputs,
+      activeSection: inputs ? state.activeSection : action.step === 'export' ? 'export' : 'annotations',
+    }
+  }
+
   const current = state[action.field]
   const next = typeof action.value === 'function'
     ? (action.value as (value: typeof current) => typeof current)(current)
     : action.value
+  if (action.field === 'activeSection') {
+    return {
+      ...state,
+      activeSection: next as PlanViewResultSettingsSectionKey,
+      guideStep: next === 'export' ? 'export' : 'review',
+    }
+  }
   return { ...state, [action.field]: next }
 }

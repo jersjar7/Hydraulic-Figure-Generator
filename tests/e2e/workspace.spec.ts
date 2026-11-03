@@ -552,6 +552,16 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   await page.getByRole('button', { name: 'Add box culvert' }).click()
   await expect(page.getByLabel('Selected culvert')).not.toHaveValue('')
   await expect(page.getByLabel('Legend name')).toHaveValue('Box Culvert 1')
+  await page.getByRole('tab', { name: 'Layout', exact: true }).click()
+  const beforeReverse = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
+  await page.getByText('Reverse horizontal axis', { exact: true }).click()
+  await expect(page.getByLabel('Reverse horizontal axis')).toBeChecked()
+  await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL()))
+    .not.toBe(beforeReverse)
+  await page.getByText('Reverse horizontal axis', { exact: true }).click()
+  await expect(page.getByLabel('Reverse horizontal axis')).not.toBeChecked()
+  await expect.poll(() => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL()))
+    .toBe(beforeReverse)
 })
 
 test('one profile generation exposes every detected station and batch export', async ({ page }) => {
@@ -901,6 +911,27 @@ test('loaded scenarios carry into the cross-section map-to-chart workflow', asyn
   await expect(page.getByRole('tab', { name: 'Cross section' })).toBeDisabled()
 })
 
+test('Plan-View guided setup opens SMS inputs on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('.')
+  await continueWithoutProject(page, 'plan-view-hydraulic-results')
+  await expect(page.getByRole('heading', { name: 'Create a plan-view map' })).toBeVisible()
+  const steps = page.getByRole('navigation', { name: 'Figure setup steps' })
+  await expect(steps.getByRole('button', { name: 'Review & markup' })).toBeDisabled()
+  await expect(steps.getByRole('button', { name: 'Export', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: 'Add SMS files', exact: true }).click()
+  await expect(page.getByRole('tab', { name: 'Models', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('h5-file-drop')).toBeVisible()
+  await page.getByRole('tab', { name: 'Layers', exact: true }).click()
+  await page.getByRole('button', { name: 'Close project workflow' }).click()
+  await steps.getByRole('button', { name: 'SMS inputs' }).click()
+  await expect(page.getByRole('tab', { name: 'Models', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('h5-file-drop')).toBeVisible()
+  await page.getByRole('button', { name: 'Close project workflow' }).click()
+  const bounds = await steps.boundingBox()
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390)
+})
+
 test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   page,
 }) => {
@@ -1023,6 +1054,22 @@ test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   await page.getByRole('tab', { name: 'Position', exact: true }).click()
   await expect(page.getByText('Visible', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Bring forward' })).toBeDisabled()
+  const steps = page.getByRole('navigation', { name: 'Figure setup steps' })
+  await steps.getByRole('button', { name: 'Export', exact: true }).click()
+  await expect(page.getByRole('tab', { name: 'Export', exact: true })).toHaveAttribute('aria-selected', 'true')
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download map PNG', exact: true }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/\.png$/)
+  const outputPath = await download.path()
+  if (!outputPath) throw new Error('PNG export did not create a file.')
+  const png = await readFile(outputPath)
+  expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+  await steps.getByRole('button', { name: 'Review & markup' }).click()
+  await expect(page.getByRole('tab', { name: 'Callouts', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('1')
+  await steps.getByRole('button', { name: 'SMS inputs' }).click()
+  await expect(page.getByLabel('EX scenario name')).toBeVisible()
 })
 
 test('Plan-View loads a zipped centerline and renders station ticks', async ({

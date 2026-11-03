@@ -39,6 +39,7 @@ import { createPlanViewWorkspaceOutputController } from './planViewWorkspaceOutp
 import { usePlanViewBatchProduction } from './usePlanViewBatchProduction'
 import type { PlanViewParameterStyleRegistry } from './planViewParameterStyles'
 import { PlanViewProjectWorkflowPanel } from './PlanViewProjectWorkflowPanel'
+import { PlanViewGuidedNavigation } from './PlanViewGuidedNavigation'
 type WorkspaceSettingsSectionKey =
   | PlanViewResultSettingsSectionKey
   | PlanViewFigureSetSettingsSectionKey
@@ -289,6 +290,7 @@ export function PlanViewResultWorkspace() {
         />
       }
       showMapActions={productionMode === 'figure'}
+      workflowContent={productionMode === 'figure' ? <PlanViewGuidedNavigation ui={ui} canReview={Boolean(scene)} /> : null}
       settingsHeading={productionMode === 'figure'
         ? 'Figure settings'
         : productionMode === 'set' ? 'Batch figures' : 'Quick Word Export'}
@@ -302,6 +304,7 @@ export function PlanViewResultWorkspace() {
           overlays={overlays}
           settings={settings}
           resultOptions={resultOptions}
+          modelsNavigationRevision={ui.modelsNavigationRevision}
           projectInputs={lifecycle.projectInputs}
           onCollapse={() => setLeftCollapsed(true)}
           onExpand={() => setLeftCollapsed(false)}
@@ -319,6 +322,7 @@ export function PlanViewResultWorkspace() {
         <PlanViewWorkspaceMap
           mode={productionMode}
           scene={scene}
+          onOpenInputs={ui.openInputs}
           canvasRef={canvasRef}
           canvasFrameRef={canvasFrameRef}
           displaySize={displaySize}

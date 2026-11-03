@@ -15,6 +15,7 @@ import type {
   ScenarioRole,
 } from '../../core/types'
 import { FileDrop } from '../FileDrop'
+import { SmsInputGuide } from '../SmsInputGuide'
 import type { ScenarioRoleOption } from './projectWorkflowTypes'
 import type { HydraulicInputReference } from '../../features/project-lifecycle/workspaceSessionProjectFile'
 
@@ -314,6 +315,7 @@ export function ModelsWorkspace({
           testId="h5-file-drop"
           onFiles={onH5Files}
         />
+        <SmsInputGuide kind="model-h5" />
         {missingInputReferences.length > 0 ? (
           <div className="input-recovery-note" role="status">
             <strong>Re-add local H5 files</strong>

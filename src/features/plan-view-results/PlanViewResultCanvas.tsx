@@ -1,4 +1,3 @@
-import { Layers3 } from 'lucide-react'
 import type { RefObject } from 'react'
 import type { PointerEventHandler } from 'react'
 import type {
@@ -7,9 +6,11 @@ import type {
   PlanViewResultScene,
 } from '../../core/types'
 import { fittedCanvasStyle } from '../figures/useFittedCanvasAspect'
+import { PlanViewSetupGuide } from './PlanViewSetupGuide'
 
 type Props = {
   scene: PlanViewResultScene | null
+  onOpenInputs(): void
   canvasRef: RefObject<HTMLCanvasElement | null>
   canvasFrameRef: RefObject<HTMLDivElement | null>
   displaySize: { width: number; height: number }
@@ -26,6 +27,7 @@ type Props = {
 
 export function PlanViewResultCanvas({
   scene,
+  onOpenInputs,
   canvasRef,
   canvasFrameRef,
   displaySize,
@@ -42,15 +44,7 @@ export function PlanViewResultCanvas({
   return (
     <>
       {!scene ? (
-        <div className="map-empty">
-          <div className="empty-symbol"><Layers3 size={28} /></div>
-          <h2>Build a plan-view result map</h2>
-          <p>
-            Add SMS geometry, then choose the scenario and map content.
-            The preview updates automatically. Hydraulic results also require
-            a datasets file.
-          </p>
-        </div>
+        <PlanViewSetupGuide onOpenInputs={onOpenInputs} />
       ) : null}
       <div className="map-canvas-frame" ref={canvasFrameRef}>
         <canvas

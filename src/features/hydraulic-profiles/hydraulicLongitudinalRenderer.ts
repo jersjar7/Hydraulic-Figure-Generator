@@ -82,6 +82,7 @@ export function renderHydraulicLongitudinalDocument(
     portrait ? 6 : 10,
     {
       xTick: (value) => formatLongitudinalAxisStation(value, scene.stationStart),
+      reverseX: settings.reverseLongitudinalAxis,
     },
   )
 

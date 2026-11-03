@@ -17,6 +17,8 @@ export type HydraulicProfileFigureSettings = {
   orientation: 'landscape' | 'portrait'
   title: string
   lookingDirection: 'downstream' | 'upstream'
+  reverseCrossSectionAxis: boolean
+  reverseLongitudinalAxis: boolean
   showGrid: boolean
   xGridSpacing: number | null
   yGridSpacing: number | null
@@ -87,6 +89,8 @@ export function createDefaultHydraulicProfileSettings(): HydraulicProfileFigureS
     orientation: 'landscape',
     title: 'Hydraulic Cross Section',
     lookingDirection: 'downstream',
+    reverseCrossSectionAxis: false,
+    reverseLongitudinalAxis: false,
     showGrid: true,
     xGridSpacing: axes.xGridSpacing,
     yGridSpacing: axes.yGridSpacing,

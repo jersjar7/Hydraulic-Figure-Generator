@@ -1,0 +1,68 @@
+export type SmsInputKind = 'model-h5' | 'summary' | 'cross-section-profiles' | 'longitudinal-profile'
+
+const GUIDES: Record<SmsInputKind, {
+  source: string
+  purpose: string
+  steps: string[]
+  check: string
+}> = {
+  'model-h5': {
+    source: '2D mesh + SRH-2D solution datasets',
+    purpose: 'No Observation coverage is needed for plan maps. Topography and mesh plots can use geometry alone; hydraulic maps also need results.',
+    steps: [
+      'Open the completed SMS project with its 2D mesh and solution datasets loaded.',
+      'Locate the matching geometry and datasets H5 files saved with your SMS project. To save a separate copy, use File > Save As and choose the appropriate HDF5 (.h5) format for each file.',
+      'Include the English-unit results for the events you want to present. Add the geometry and datasets files together here; the .sms project file is not an input.',
+      'Keep a shared scenario name in both filenames, such as Existing-Geometry.h5 and Existing-Datasets.h5. A hydraulic plan map needs one scenario; a comparison needs two.',
+    ],
+    check: 'Geometry and results must describe the same nodes. The app uses the final stored timestep of each selected run.',
+  },
+  summary: {
+    source: '1D hydraulic cross sections + hydraulic centerline',
+    purpose: 'Summary Table stations and ground Z-min values for naming cross-section figures.',
+    steps: [
+      'Use the 1D hydraulic cross-section and centerline coverages for the same reach as your observation profiles.',
+      'Open the SMS Summary Table and include the reach, station, and ground Z-min (minimum elevation) columns.',
+      'Copy the table with its column headings and paste it below, or save the copied table as a tab-delimited .txt file.',
+    ],
+    check: 'Check the reach and station direction. Lower stations should be downstream. Z-min is a review check; section names are paired by thalweg order.',
+  },
+  'cross-section-profiles': {
+    source: 'Generic > Observation coverage · arcs across the channel',
+    purpose: 'Profile Values for ground and WSE curves at each cross section.',
+    steps: [
+      'In the Map module, create or select an Observation coverage. Draw an observation arc across the channel at each section you need.',
+      'Use the Plot Wizard to create an Observation Profile. Select that coverage, the ground elevation and required WSE datasets, and the intended result timestep.',
+      'From the plot display options, choose Export and export Text / Data to the clipboard or a file. Paste the numeric Profile Values below or add the .txt file.',
+      'Keep each section\'s datasets together in the same order. In Scenario and Review, match every dataset name and Ground/WSE role to its SMS source.',
+    ],
+    check: 'The paste should contain repeated Distance / Value column pairs, not an image or a table of section-average results. Figure direction can be flipped in Layout.',
+  },
+  'longitudinal-profile': {
+    source: 'Generic > Observation coverage · arc along the channel',
+    purpose: 'Profile Values for ground and WSE along a continuous channel alignment.',
+    steps: [
+      'In an Observation coverage, draw or select an arc following the channel alignment. Select it to review the arc direction; Feature Objects > Reverse Arc Direction changes the SMS direction.',
+      'Create an Observation Profile in the Plot Wizard. Select the alignment, ground elevation, required WSE datasets, and intended result timestep.',
+      'Use the plot display options to Export Text / Data to the clipboard or a file. Paste those Profile Values below or add the .txt file.',
+      'Match the series names and Ground/WSE roles in Scenario. Set the initial station under Axes; use Reverse horizontal axis under Layout to change the display order.',
+    ],
+    check: 'Use one continuous alignment and retain the exported Distance / Value pairs. An unnamed curve must be identified from SMS before assigning it a flood-event label.',
+  },
+}
+
+export function SmsInputGuide({ kind }: { kind: SmsInputKind }) {
+  const guide = GUIDES[kind]
+  return (
+    <aside className="sms-input-guide" aria-label="SMS input guidance">
+      <span className="sms-input-guide-label">Source in SMS</span>
+      <strong>{guide.source}</strong>
+      <p>{guide.purpose}</p>
+      <details>
+        <summary>How to prepare this input</summary>
+        <ol>{guide.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+        <p className="sms-input-guide-check">{guide.check}</p>
+      </details>
+    </aside>
+  )
+}

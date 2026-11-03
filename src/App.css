@@ -1,5 +1,6 @@
 @import './styles/shell.css';
 @import './styles/project-data.css';
+@import './styles/sms-input-guide.css';
 @import './styles/project-lifecycle.css';
 @import './styles/settings-shell.css';
 @import './styles/annotations.css';
@@ -12,3 +13,4 @@
 @import './styles/hydraulic-profiles.css';
 @import './styles/report-assembly.css';
 @import './styles/responsive.css';
+@import './styles/plan-view-guided.css';

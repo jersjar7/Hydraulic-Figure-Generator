@@ -71,6 +71,8 @@ describe('hydraulic profile project files', () => {
     project.settings.legendPosition = 'bottom-right'
     project.settings.lineVisibility[2] = false
     project.settings.lineOrder = [1, 2, 0]
+    project.settings.reverseCrossSectionAxis = true
+    project.settings.reverseLongitudinalAxis = true
     project.settings.longitudinalStationing = {
       initialStation: 1000,
       labelPlacement: 'bottom',
@@ -84,6 +86,24 @@ describe('hydraulic profile project files', () => {
       parseHydraulicProfileProject(serializeHydraulicProfileProject(project)),
       project,
     )
+  })
+
+  it('opens version 8 projects with their original display direction', () => {
+    const older = JSON.parse(serializeHydraulicProfileProject(state()))
+    older.version = 8
+    delete older.settings.reverseCrossSectionAxis
+    delete older.settings.reverseLongitudinalAxis
+    const parsed = parseHydraulicProfileProject(JSON.stringify(older))
+    assert.equal(parsed.settings.reverseCrossSectionAxis, false)
+    assert.equal(parsed.settings.reverseLongitudinalAxis, false)
+  })
+
+  it('rejects malformed display directions instead of treating strings as enabled', () => {
+    for (const key of ['reverseCrossSectionAxis', 'reverseLongitudinalAxis']) {
+      const invalid = JSON.parse(serializeHydraulicProfileProject(state()))
+      invalid.settings[key] = 'false'
+      assert.throws(() => parseHydraulicProfileProject(JSON.stringify(invalid)), /direction settings/)
+    }
   })
 
   it('defaults older project files to automatic non-overlapping station labels', () => {

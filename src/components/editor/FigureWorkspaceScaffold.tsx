@@ -24,6 +24,7 @@ type Props<Key extends string> = {
   settingsContent: ReactNode
   settingsFooter?: ReactNode
   mapToolbarContent?: ReactNode
+  workflowContent?: ReactNode
   showMapActions?: boolean
   settingsHeading?: string
   settingsNavigationLayout?: FigureSettingsNavigationLayout
@@ -52,6 +53,7 @@ export function FigureWorkspaceScaffold<Key extends string>({
   settingsContent,
   settingsFooter,
   mapToolbarContent,
+  workflowContent,
   showMapActions = true,
   settingsHeading,
   settingsNavigationLayout = 'compact',
@@ -89,6 +91,7 @@ export function FigureWorkspaceScaffold<Key extends string>({
         onZoomIn={onZoomIn}
         onFitFrame={onFitFrame}
         toolbarContent={mapToolbarContent}
+        workflowContent={workflowContent}
         showMapActions={showMapActions}
       >
         {mapContent}

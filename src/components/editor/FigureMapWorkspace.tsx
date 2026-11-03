@@ -12,6 +12,7 @@ type Props = {
   onZoomIn(): void
   onFitFrame(): void
   toolbarContent?: ReactNode
+  workflowContent?: ReactNode
   showMapActions?: boolean
   children: ReactNode
 }
@@ -25,11 +26,12 @@ export function FigureMapWorkspace({
   onZoomIn,
   onFitFrame,
   toolbarContent,
+  workflowContent,
   showMapActions = true,
   children,
 }: Props) {
   return (
-    <section className="map-workspace">
+    <section className={`map-workspace${workflowContent ? ' has-workflow' : ''}`}>
       <div className="map-toolbar">
         <div className="map-mode">
           <span className="mode-dot" />
@@ -68,6 +70,7 @@ export function FigureMapWorkspace({
         </div> : null}
       </div>
 
+      {workflowContent}
       <div className="map-stage">
         {children}
         {busy ? (

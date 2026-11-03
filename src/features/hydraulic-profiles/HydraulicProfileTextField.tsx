@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { FileDrop } from '../../components/FileDrop'
+import { SmsInputGuide, type SmsInputKind } from '../../components/SmsInputGuide'
 
 type Props = {
   label: string
+  inputKind: SmsInputKind
   value: string
   large?: boolean
   dropTitle: string
@@ -13,6 +15,7 @@ type Props = {
 
 export function HydraulicProfileTextField({
   label,
+  inputKind,
   value,
   large = false,
   dropTitle,
@@ -35,6 +38,7 @@ export function HydraulicProfileTextField({
 
   return (
     <div className="profile-input-stack profile-text-input">
+      <SmsInputGuide kind={inputKind} />
       <div className="profile-text-file-drop">
         <FileDrop
           accept=".txt,text/plain"

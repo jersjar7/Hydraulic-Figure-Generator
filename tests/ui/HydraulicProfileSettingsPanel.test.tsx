@@ -44,7 +44,7 @@ const profileSection: HydraulicProfileSection = {
   stationReferenceLine: existingGround,
 }
 
-function Panel() {
+function Panel({ view = 'cross-sections' }: { view?: 'cross-sections' | 'longitudinal' }) {
   const [settings, setSettings] = useState<HydraulicProfileFigureSettings>(
     createDefaultHydraulicProfileSettings,
   )
@@ -54,7 +54,7 @@ function Panel() {
     profileSection={profileSection}
     canDownload={false}
     datasetConfiguration={null}
-    view="cross-sections"
+    view={view}
     longitudinalScene={null}
     crossSectionCulvert={null}
     longitudinalCulverts={[]}
@@ -120,6 +120,26 @@ function LongitudinalAxesPanel() {
 }
 
 describe('HydraulicProfileSettingsPanel', () => {
+  it('keeps horizontal reversal independent for cross sections and longitudinal profiles', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<Panel />)
+    await user.click(screen.getByLabelText('Reverse horizontal axis'))
+    expect(screen.getByLabelText('Reverse horizontal axis')).toBeChecked()
+    expect(screen.getByLabelText('Looking direction')).toHaveValue('downstream')
+
+    rerender(<Panel view="longitudinal" />)
+    expect(screen.getByLabelText('Reverse horizontal axis')).not.toBeChecked()
+    await user.click(screen.getByLabelText('Reverse horizontal axis'))
+    expect(screen.getByLabelText('Reverse horizontal axis')).toBeChecked()
+
+    rerender(<Panel />)
+    expect(screen.getByLabelText('Reverse horizontal axis')).toBeChecked()
+    await user.click(screen.getByLabelText('Reverse horizontal axis'))
+    expect(screen.getByLabelText('Reverse horizontal axis')).not.toBeChecked()
+    rerender(<Panel view="longitudinal" />)
+    expect(screen.getByLabelText('Reverse horizontal axis')).toBeChecked()
+  })
+
   it('defaults to clipping WSEs and exposes raw SMS extents as a reversible mode', async () => {
     const user = userEvent.setup()
     render(<Panel />)
