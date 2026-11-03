@@ -41,6 +41,7 @@ import {
   type AnnotationToolModule,
 } from './annotationTools'
 import { useAnnotationNavigation } from './useAnnotationNavigation'
+import { alignAnnotationCommand } from './annotationAlignment'
 
 type StateSetter<Value> = Dispatch<SetStateAction<Value>>
 
@@ -274,6 +275,10 @@ export function useManualAnnotationController(options: Options) {
     cancelDrawing: () => setAnnotationStart(null),
     addExtremaCallouts: options.onAddExtremaCallouts ?? (() => undefined),
     updateAppearance,
+    pasteAppearance: (style) => {
+      if (!selectedId) return
+      history.execute({ label: 'paste annotation style', apply: (current) => updateAnnotation(current, selectedId, style) })
+    },
     setResultField: (field) => {
       setAnnotationDefaults((current) => ({ ...current, resultField: field }))
       options.onSetResultField?.(field)
@@ -290,6 +295,11 @@ export function useManualAnnotationController(options: Options) {
     setEditorView,
     handleEditorTabKeyDown: navigation.handleEditorTabKeyDown,
     nudgeSelected,
+    alignSelected: (alignment) => {
+      if (!selected) return
+      const command = alignAnnotationCommand(selected, alignment, bounds, settings)
+      if (command) history.execute(command)
+    },
     setSelectedVisible: (visible) => {
       if (!selected) return
       history.execute({

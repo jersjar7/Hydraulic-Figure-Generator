@@ -1,4 +1,7 @@
 .app-shell {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
   height: 100%;
   background: var(--surface-soft);
 }
@@ -6,12 +9,12 @@
 .topbar {
   position: relative;
   z-index: 30;
-  height: 64px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 0 18px;
+  gap: 16px;
+  padding: 0 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
@@ -26,14 +29,14 @@
 .brand-content {
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -51,9 +54,10 @@
 .brand h1 {
   margin: 0;
   color: #0b1c31;
-  font-size: 18px;
+  font-size: 13px;
   line-height: 1.2;
   font-weight: 720;
+  white-space: nowrap;
 }
 
 .topbar-actions {
@@ -63,15 +67,15 @@
 }
 
 .workspace {
-  height: calc(100dvh - 64px);
+  height: calc(100dvh - 48px);
   min-height: 0;
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr) 360px;
+  grid-template-columns: 260px minmax(0, 1fr) 326px;
   transition: grid-template-columns 180ms ease;
 }
 
 .workspace.inputs-collapsed {
-  grid-template-columns: 52px minmax(0, 1fr) 360px;
+  grid-template-columns: 48px minmax(0, 1fr) 326px;
 }
 
 .figure-picker select {
@@ -169,21 +173,22 @@
 
 .project-sidebar-heading {
   flex: 0 0 auto;
-  min-height: 61px;
+  min-height: 44px;
   align-items: center;
   margin: 0;
-  padding: 10px 13px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--border);
 }
 
 .project-workflow-switcher {
-  min-height: 54px;
+  min-height: 44px;
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: center;
   gap: 4px;
-  padding: 8px 10px;
+  padding: 6px;
   background: #f4f7fa;
   border-bottom: 1px solid var(--border);
 }
@@ -192,7 +197,7 @@
   position: relative;
   width: 100%;
   min-width: 0;
-  height: 37px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -276,7 +281,7 @@
   min-height: 0;
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 0 13px 14px;
+  padding: 0 10px 12px;
   background: #ffffff;
   scrollbar-gutter: stable;
 }
@@ -308,7 +313,7 @@
 .sidebar-heading h2 {
   margin: 1px 0 0;
   color: var(--ink);
-  font-size: 17px;
+  font-size: 13px;
   line-height: 1.25;
 }
 

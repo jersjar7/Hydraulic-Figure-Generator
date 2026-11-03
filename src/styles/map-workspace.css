@@ -2,16 +2,17 @@
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-rows: 48px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   background: var(--canvas);
 }
 
 .map-toolbar {
+  min-height: 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 7px 10px 7px 14px;
+  gap: 8px;
+  padding: 4px 8px 4px 10px;
   background: #f9fbfc;
   border-bottom: 1px solid var(--border);
 }
@@ -60,8 +61,8 @@
   background:
     linear-gradient(90deg, rgba(87, 110, 137, 0.055) 1px, transparent 1px),
     linear-gradient(rgba(87, 110, 137, 0.055) 1px, transparent 1px),
-    #dfe6ee;
-  background-size: 24px 24px;
+    #e7ebf0;
+  background-size: 20px 20px;
 }
 
 .map-empty {

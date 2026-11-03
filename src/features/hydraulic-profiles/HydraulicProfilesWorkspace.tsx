@@ -184,7 +184,6 @@ export function HydraulicProfilesWorkspace() {
       onCloseMobilePanels={() => { setLeftOpen(false); setRightOpen(false) }}
       onCloseSettingsPanel={() => setRightOpen(false)}
       onSettingsSectionChange={setActiveSection}
-      settingsNavigationLayout="labeled-grid"
       onZoomOut={() => undefined}
       onZoomIn={() => undefined}
       onFitFrame={() => undefined}

@@ -45,6 +45,7 @@ function createActions(): AnnotationPanelActions {
     cancelDrawing: vi.fn(),
     addExtremaCallouts: vi.fn(),
     updateAppearance: vi.fn(),
+    pasteAppearance: vi.fn(),
     setResultField: vi.fn(),
     selectPlaced: vi.fn(),
     handleListKeyDown: vi.fn(),

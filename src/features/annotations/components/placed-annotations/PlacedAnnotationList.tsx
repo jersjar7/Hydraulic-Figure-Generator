@@ -2,6 +2,8 @@ import {
   ChevronRight,
   Plus,
   Trash2,
+  EyeOff,
+  LockKeyhole,
 } from 'lucide-react'
 import type {
   AnnotationPanelActions,
@@ -33,6 +35,7 @@ export function PlacedAnnotationList({ model, actions }: Props) {
 
   return (
     <>
+      <p className="annotation-layer-hint">Select a layer to edit. Layers lower in this list draw on top.</p>
       <div
         className="annotation-list"
         role="listbox"
@@ -63,7 +66,10 @@ export function PlacedAnnotationList({ model, actions }: Props) {
               actions.handleListKeyDown(event, index)
             }
           >
-            <span>{annotationDisplayName(annotation, index)}</span>
+            <span>{annotationDisplayName(annotation, index)}
+              {annotation.visible === false ? <EyeOff size={12} aria-label="Hidden" /> : null}
+              {annotation.locked ? <LockKeyhole size={12} aria-label="Position locked" /> : null}
+            </span>
             <small>{annotation.text.split(/\r?\n/)[0] || 'Untitled'}</small>
             <ChevronRight size={14} aria-hidden="true" />
           </button>

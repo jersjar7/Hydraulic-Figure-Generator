@@ -1,135 +1,67 @@
+.right-sidebar {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  grid-template-rows: 44px minmax(0, 1fr) auto;
+}
 .right-sidebar .sidebar-heading {
-  flex: 0 0 auto;
+  grid-column: 1 / -1;
+  min-height: 44px;
   margin: 0;
-  padding: 16px 15px 12px;
+  padding: 8px 11px;
+  align-items: center;
   border-bottom: 1px solid var(--border);
 }
-
-.right-scroll {
+.right-sidebar .sidebar-heading .eyebrow { display: none; }
+.settings-switcher {
+  grid-column: 1;
+  grid-row: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
   min-height: 0;
-  flex: 1 1 auto;
+  padding: 6px 4px;
+  overflow-y: auto;
+  background: #f5f7fa;
+  border-right: 1px solid var(--border);
+}
+.settings-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 4px;
+  min-height: 49px;
+  width: 100%;
+  padding: 6px 2px;
+  color: #526478;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.settings-tab:hover { background: #e8eef4; color: #173c60; }
+.settings-tab.active { color: #075c91; background: #e3f0fa; border-color: #b4d3e8; }
+.settings-tab-icon { flex: 0 0 auto; }
+.settings-tab-label { max-width: 100%; font-size: 9px; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.right-scroll {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
   background: white;
 }
-
-.settings-switcher {
-  --settings-tab-expanded: 110px;
-  min-height: 55px;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 10px;
-  overflow-x: auto;
-  background: #f4f7fa;
-  border-bottom: 1px solid var(--border);
-  scrollbar-width: none;
-}
-
-.settings-switcher::-webkit-scrollbar {
-  display: none;
-}
-
-.settings-switcher-labeled-grid {
-  min-height: 101px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-content: center;
-  gap: 5px;
-  overflow: visible;
-}
-
-.settings-switcher-labeled-grid .settings-tab {
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  padding: 3px 2px;
-}
-
-.settings-switcher-labeled-grid .settings-tab:hover,
-.settings-switcher-labeled-grid .settings-tab:focus-visible {
-  width: 100%;
-}
-
-.settings-switcher-labeled-grid .settings-tab-label {
-  width: 100%;
-  opacity: 1;
-  text-align: center;
-  font-size: 9px;
-  line-height: 1.1;
-}
-
-.settings-tab {
-  width: 40px;
-  min-width: 40px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 7px;
-  padding: 0 10px;
-  overflow: hidden;
-  color: #4e6278;
-  background: white;
-  border: 1px solid #cbd5df;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    width 160ms ease,
-    color 120ms ease,
-    background 120ms ease,
-    border-color 120ms ease;
-}
-
-.settings-tab:hover,
-.settings-tab:focus-visible {
-  width: var(--settings-tab-expanded);
-}
-
-.settings-tab:hover {
-  color: #145f93;
-  background: #f7fbfd;
-  border-color: #8fb8d3;
-}
-
-.settings-tab.active {
-  color: #0b5286;
-  background: #eaf4fa;
-  border-color: #72a9cb;
-  box-shadow: inset 0 0 0 1px rgba(33, 111, 163, 0.08);
-}
-
-.settings-tab:focus-visible {
-  outline: 2px solid #1682cf;
-  outline-offset: 2px;
-}
-
-.settings-tab-icon {
-  flex: 0 0 auto;
-}
-
-.settings-tab-label {
-  min-width: 0;
-  overflow: hidden;
-  opacity: 0;
-  text-overflow: ellipsis;
-  font-size: 11px;
-  font-weight: 700;
-  transition: opacity 100ms ease 30ms;
-}
-
-.settings-tab:hover .settings-tab-label,
-.settings-tab:focus-visible .settings-tab-label {
-  opacity: 1;
-}
+.right-sidebar > :last-child:not(.right-scroll):not(.settings-switcher):not(.sidebar-heading) { grid-column: 2; grid-row: 3; }
+.inspector-section-heading { display: grid; gap: 4px; padding: 12px 11px 9px; border-bottom: 1px solid #e6ebf0; }
+.inspector-section-heading strong { font-size: 12px; color: #193750; }
+.inspector-section-heading span { font-size: 10px; line-height: 1.4; color: #687b8b; }
+.inspector-section-heading span:empty { display: none; }
 
 .control-section {
-  min-height: 100%;
+  min-height: 0;
   background: white;
 }
 

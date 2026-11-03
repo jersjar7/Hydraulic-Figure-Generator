@@ -74,6 +74,21 @@ export function AnnotationPositionEditor({ model, actions }: Props) {
           />
         </div>
       </div>
+      <div className="annotation-alignment-section">
+        {capabilities.positionLock && actions.alignSelected ? (
+          <fieldset className="annotation-align-controls">
+            <legend>Align label reference point to page</legend>
+            <div>
+              {(['left', 'center', 'right', 'top', 'middle', 'bottom'] as const).map((alignment) => (
+                <button className="button secondary compact" type="button" key={alignment}
+                  disabled={model.selected?.locked}
+                  aria-label={`Align annotation ${alignment}`}
+                  onClick={() => actions.alignSelected?.(alignment)}>{alignment}</button>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+      </div>
       <div className="annotation-detail-actions">
         <button
           className="button secondary compact"

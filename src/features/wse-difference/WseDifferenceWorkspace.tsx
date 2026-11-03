@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { AnnotationCanvasToolbar } from '../annotations/components/AnnotationCanvasToolbar'
 import '../../App.css'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
 import { HydraulicProjectPanel } from '../../components/project-data/HydraulicProjectPanel'
@@ -255,7 +256,7 @@ export function WseDifferenceWorkspace() {
       }}
       onCloseSettingsPanel={() => setRightOpen(false)}
       onSettingsSectionChange={setActiveSettingsSection}
-      settingsNavigationLayout="labeled-grid"
+      canvasTools={<AnnotationCanvasToolbar {...annotationController} onOpenProperties={() => { setActiveSettingsSection('annotations'); setRightOpen(true) }} />}
       onZoomOut={() =>
         updateSetting('zoom', Math.max(0.35, settings.zoom - 0.1))
       }

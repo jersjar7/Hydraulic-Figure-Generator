@@ -77,7 +77,7 @@ test('shared figure workspace exposes scalable project and settings navigation',
   ).toBeVisible()
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue('')
   await expect(
-    page.getByRole('heading', { name: 'Choose a workspace' }),
+    page.getByRole('heading', { name: 'Choose a figure' }),
   ).toBeVisible()
   await expect(page.getByRole('button', { name: 'Open WSE Difference' })).toBeVisible()
   await page.getByRole('button', { name: 'Open WSE Difference' }).click()
@@ -283,7 +283,7 @@ test('folder project saves and restores profiles with the Export Collection', as
   await page.getByLabel('Project name').fill('Site 6 FRA')
   await page.getByRole('button', { name: 'Choose location' }).click()
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue('')
-  await expect(page.getByRole('heading', { name: 'Choose a workspace' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Choose a figure' })).toBeVisible()
   await page.getByRole('button', { name: 'Open WSE Difference' }).click()
 
   await page.getByRole('tab', { name: 'Calculation', exact: true }).click()
@@ -708,7 +708,7 @@ test('synthetic SMS files upload and render a nonblank figure', async ({
     .toBeGreaterThan(100)
 
   await page.getByRole('tab', { name: 'Callouts', exact: true }).click()
-  await page.getByRole('button', { name: 'Leader callout' }).click()
+  await page.getByRole('button', { name: 'Leader callout', exact: true }).click()
   const box = await canvas.boundingBox()
   expect(box).not.toBeNull()
   if (!box) return

@@ -48,7 +48,7 @@ export function ProjectStartDialog({
         {mode === 'welcome' ? (
           <>
             <p className="project-start-intro">
-              Choose a local project folder before adding inputs or building figures.
+              Save editable figures in a local project, or try a workspace without a project.
             </p>
             <div className="project-start-actions">
               <button

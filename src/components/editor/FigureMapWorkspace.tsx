@@ -13,6 +13,7 @@ type Props = {
   onFitFrame(): void
   toolbarContent?: ReactNode
   workflowContent?: ReactNode
+  canvasTools?: ReactNode
   showMapActions?: boolean
   children: ReactNode
 }
@@ -27,6 +28,7 @@ export function FigureMapWorkspace({
   onFitFrame,
   toolbarContent,
   workflowContent,
+  canvasTools,
   showMapActions = true,
   children,
 }: Props) {
@@ -71,7 +73,8 @@ export function FigureMapWorkspace({
       </div>
 
       {workflowContent}
-      <div className="map-stage">
+      <div className={`map-stage${canvasTools ? ' has-canvas-tools' : ''}`}>
+        {canvasTools}
         {children}
         {busy ? (
           <div className="map-busy" role="status">

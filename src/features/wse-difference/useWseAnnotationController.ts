@@ -60,6 +60,7 @@ import {
   removeSelectedWseAnnotation,
 } from './wseAnnotationSelectionOperations'
 import { WSE_ANNOTATION_TOOLS } from './annotationTools'
+import { alignAnnotationCommand } from '../annotations/annotationAlignment'
 
 type StateSetter<Value> = Dispatch<SetStateAction<Value>>
 
@@ -533,6 +534,10 @@ export function useWseAnnotationController({
     cancelDrawing: () => setAnnotationStart(null),
     addExtremaCallouts,
     updateAppearance,
+    pasteAppearance: (style) => {
+      if (!selectedId) return
+      executeAnnotationCommand({ label: 'paste annotation style', apply: (current) => updateAnnotation(current, selectedId, style) })
+    },
     setResultField,
     selectPlaced: navigation.selectPlaced,
     handleListKeyDown: navigation.handleListKeyDown,
@@ -542,6 +547,11 @@ export function useWseAnnotationController({
     setEditorView,
     handleEditorTabKeyDown: navigation.handleEditorTabKeyDown,
     nudgeSelected,
+    alignSelected: (alignment) => {
+      if (!selected) return
+      const command = alignAnnotationCommand(selected, alignment, engine.commonBounds(), settings)
+      if (command) executeAnnotationCommand(command)
+    },
     setSelectedVisible,
     setSelectedLocked,
     setSelectedLeaderVisible,

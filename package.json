@@ -8,6 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "verify": "node scripts/verify.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "check:architecture": "tsx scripts/check-architecture.ts",

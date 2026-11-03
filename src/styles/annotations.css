@@ -469,8 +469,7 @@
 }
 
 .annotation-detail-actions {
-  position: sticky;
-  bottom: -1px;
+  position: static;
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

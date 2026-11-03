@@ -1,5 +1,5 @@
 .map-workspace.has-workflow {
-  grid-template-rows: 48px auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
 }
 
 .plan-view-guide-nav {
@@ -100,14 +100,11 @@
   line-height: 1.45;
 }
 
-.plan-view-setup .sms-input-guide {
-  margin-bottom: 0;
-  margin-top: 14px;
-}
+.plan-view-setup .plan-view-setup-note { margin-top: 12px; font-size: 10px; }
 
 @media (max-width: 620px) {
   .map-workspace.has-workflow {
-    grid-template-rows: 45px auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
   .plan-view-guide-nav {
     gap: 2px;

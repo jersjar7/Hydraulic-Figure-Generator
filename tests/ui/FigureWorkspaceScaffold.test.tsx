@@ -87,7 +87,6 @@ function GridHarness() {
         busy={false}
         notices={[]}
         settingsSections={gridSections}
-        settingsNavigationLayout="labeled-grid"
         activeSettingsSection={active}
         projectPanel={<aside>Project panel</aside>}
         mapContent={<canvas aria-label="Test map" />}
@@ -133,14 +132,15 @@ describe('FigureWorkspaceScaffold', () => {
     expect(screen.getByText('legend controls')).toBeInTheDocument()
   })
 
-  it('supports two-dimensional keyboard navigation for labeled tool grids', () => {
+  it('supports vertical keyboard navigation for the labeled tool rail', () => {
     render(<GridHarness />)
 
     const calculation = screen.getByRole('tab', { name: 'Calculation' })
     calculation.focus()
     fireEvent.keyDown(calculation, { key: 'ArrowDown' })
 
-    expect(screen.getByRole('tab', { name: 'Vectors' })).toHaveFocus()
-    expect(screen.getByText('vectors controls')).toBeInTheDocument()
+    expect(screen.getByRole('tablist', { name: 'Figure settings sections' })).toHaveAttribute('aria-orientation', 'vertical')
+    expect(screen.getByRole('tab', { name: 'Legend' })).toHaveFocus()
+    expect(screen.getByText('legend controls')).toBeInTheDocument()
   })
 })

@@ -206,7 +206,6 @@ export function CrossSectionWorkspace() {
       }}
       onCloseSettingsPanel={() => setRightOpen(false)}
       onSettingsSectionChange={setActiveSection}
-      settingsNavigationLayout="labeled-grid"
       onZoomOut={() =>
         setMapSettings((current) => ({
           ...current,

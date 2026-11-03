@@ -10,6 +10,7 @@ import type {
   ResultLabelField,
 } from '../../core/types'
 import type { AnnotationToolModule } from './annotationTools'
+import type { AnnotationAlignment } from './annotationAlignment'
 
 export type AnnotationPanelView = 'create' | 'placed'
 export type AnnotationPlacedView = 'list' | 'detail'
@@ -69,6 +70,7 @@ export type AnnotationPanelActions = {
   cancelDrawing: () => void
   addExtremaCallouts: () => void
   updateAppearance: (patch: Partial<AnnotationDefaults>) => void
+  pasteAppearance: (style: Omit<AnnotationAppearance, 'text'>) => void
   setResultField: (field: ResultLabelField) => void
   selectPlaced: (annotation: MapAnnotation) => void
   handleListKeyDown: (
@@ -84,6 +86,7 @@ export type AnnotationPanelActions = {
     view: AnnotationEditorView,
   ) => void
   nudgeSelected: (dx: number, dy: number) => void
+  alignSelected?: (alignment: AnnotationAlignment) => void
   setSelectedVisible: (visible: boolean) => void
   setSelectedLocked: (locked: boolean) => void
   setSelectedLeaderVisible: (visible: boolean) => void

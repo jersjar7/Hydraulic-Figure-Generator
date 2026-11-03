@@ -18,6 +18,8 @@ export function ProjectCommandBar() {
         type="button"
         disabled={projectLifecycle.busy}
         onClick={projectCommands.requestNewProject}
+        aria-label="New project"
+        title="New project"
       >
         <FilePlus2 size={16} aria-hidden="true" />
         <span>New project</span>
@@ -27,6 +29,8 @@ export function ProjectCommandBar() {
         type="button"
         disabled={projectLifecycle.busy}
         onClick={() => void projectCommands.saveProject()}
+        aria-label="Save project"
+        title="Save project"
       >
         <Save size={16} aria-hidden="true" />
         <span>Save project</span>
@@ -36,6 +40,8 @@ export function ProjectCommandBar() {
         type="button"
         disabled={projectLifecycle.busy}
         onClick={() => void projectCommands.openProject()}
+        aria-label="Open project"
+        title="Open project"
       >
         <FolderOpen size={16} aria-hidden="true" />
         <span>Open project</span>

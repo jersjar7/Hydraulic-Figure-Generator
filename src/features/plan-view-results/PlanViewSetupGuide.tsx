@@ -1,5 +1,3 @@
-import { SmsInputGuide } from '../../components/SmsInputGuide'
-
 export function PlanViewSetupGuide({ onOpenInputs }: { onOpenInputs(): void }) {
   return (
     <section className="plan-view-setup" aria-labelledby="plan-view-setup-title">
@@ -11,7 +9,7 @@ export function PlanViewSetupGuide({ onOpenInputs }: { onOpenInputs(): void }) {
         <li><strong>Review, mark up, and export</strong><span>Keep full access to labels, legends, arrows, stationing, and figure styling before export.</span></li>
       </ol>
       <button className="button primary compact" type="button" onClick={onOpenInputs}>Add SMS files</button>
-      <SmsInputGuide kind="model-h5" />
+      <p className="plan-view-setup-note">Coverage and export instructions are beside the SMS upload field.</p>
     </section>
   )
 }

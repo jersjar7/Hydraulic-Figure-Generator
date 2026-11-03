@@ -12,8 +12,6 @@ export type FigureSettingsSection<Key extends string = string> = {
   icon: LucideIcon
 }
 
-export type FigureSettingsNavigationLayout = 'compact' | 'labeled-grid'
-
 type Props<Key extends string> = {
   mobileOpen: boolean
   sections: readonly FigureSettingsSection<Key>[]
@@ -27,7 +25,6 @@ type Props<Key extends string> = {
   children: ReactNode
   footer?: ReactNode
   heading?: string
-  navigationLayout?: FigureSettingsNavigationLayout
 }
 
 export function FigureSettingsSidebar<Key extends string>({
@@ -40,7 +37,6 @@ export function FigureSettingsSidebar<Key extends string>({
   children,
   footer,
   heading = 'Figure settings',
-  navigationLayout = 'compact',
 }: Props<Key>) {
   return (
     <aside
@@ -63,9 +59,10 @@ export function FigureSettingsSidebar<Key extends string>({
       </div>
 
       <nav
-        className={`settings-switcher settings-switcher-${navigationLayout}`}
+        className="settings-switcher"
         aria-label="Figure settings sections"
         role="tablist"
+        aria-orientation="vertical"
       >
         {sections.map((section, index) => {
           const Icon = section.icon
@@ -102,6 +99,10 @@ export function FigureSettingsSidebar<Key extends string>({
         role="tabpanel"
         aria-labelledby={`settings-tab-${activeSection}`}
       >
+        <div className="inspector-section-heading">
+          <strong>{sections.find((section) => section.key === activeSection)?.title}</strong>
+          <span>{sections.find((section) => section.key === activeSection)?.description}</span>
+        </div>
         {children}
       </div>
 

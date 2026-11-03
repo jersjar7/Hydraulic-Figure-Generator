@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import '../../App.css'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
 import type { MapElementBounds, PlanViewResultScene } from '../../core/types'
-import { FigureProductionModeSwitcher } from '../figure-sets/FigureProductionModeSwitcher'
+import { PlanViewProductionNavigation } from './PlanViewProductionNavigation'
+import { AnnotationCanvasToolbar } from '../annotations/components/AnnotationCanvasToolbar'
 import { useFittedCanvasAspect } from '../figures/useFittedCanvasAspect'
 import { useMapElementController } from '../figures/useMapElementController'
 import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicProjectWorkspace'
@@ -280,21 +281,19 @@ export function PlanViewResultWorkspace() {
       onZoomIn={() => singleFigure.updateSetting('zoom', Math.min(4, settings.zoom + 0.1))}
       onFitFrame={elements.resetView}
       mapToolbarContent={
-        <FigureProductionModeSwitcher
+        <PlanViewProductionNavigation
           value={productionMode}
-          onChange={(mode) => {
-            mapInteractions.resetInteractions()
-            setProductionMode(mode)
-            if (mode !== 'figure') singleFigure.stopEditingFigureSetItem()
-          }}
+          onChange={setProductionMode}
+          onResetInteractions={mapInteractions.resetInteractions}
+          onStopEditing={singleFigure.stopEditingFigureSetItem}
         />
       }
       showMapActions={productionMode === 'figure'}
+      canvasTools={productionMode === 'figure' ? <AnnotationCanvasToolbar {...annotations.controller} onOpenProperties={ui.openReview} /> : null}
       workflowContent={productionMode === 'figure' ? <PlanViewGuidedNavigation ui={ui} canReview={Boolean(scene)} /> : null}
       settingsHeading={productionMode === 'figure'
         ? 'Figure settings'
         : productionMode === 'set' ? 'Batch figures' : 'Quick Word Export'}
-      settingsNavigationLayout={productionMode === 'figure' ? 'labeled-grid' : 'compact'}
       projectPanel={
         <PlanViewProjectWorkflowPanel
           mobileOpen={leftOpen}

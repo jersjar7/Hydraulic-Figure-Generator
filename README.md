@@ -67,6 +67,21 @@ The FRA WSE Difference workspace:
   controls.
 - Exports a report-resolution PNG.
 
+## Editor layout
+
+All four editors share a compact project header, input panel, central figure,
+and labeled vertical tool rail with properties for the active section. Desktop
+panels stay visible on laptop screens; smaller screens use explicit panel
+buttons. Figure selection explains the expected SMS inputs before opening an
+editor. Coverage and export help stays beside each input.
+
+Plan-View and WSE maps have a canvas markup toolbar with selection, drawing,
+history, and layer access. Selecting an annotation exposes duplication, deletion,
+and copy/paste style. Style transfer preserves content and sampled results and
+has a separate undo step. Position controls align text and callout reference
+points to page margins or centers, preserving the exact sampled anchor point
+on rotated maps. Locked labels cannot be aligned.
+
 ## Architecture
 
 ```text
@@ -129,7 +144,15 @@ npm install
 npm run dev
 ```
 
-Run the checked-in regression suite, build, and lint:
+Run all checks with per-process deadlines and retained logs:
+
+```bash
+npm run verify
+```
+
+Logs are kept in the ignored `.verification/` directory, including failures and
+timeouts. Individual checks can also be selected, for example
+`npm run verify -- test:unit build`. The underlying commands remain available:
 
 ```bash
 npm test

@@ -4,7 +4,6 @@ import { FigureEditorShell } from './FigureEditorShell'
 import { FigureMapWorkspace } from './FigureMapWorkspace'
 import {
   FigureSettingsSidebar,
-  type FigureSettingsNavigationLayout,
   type FigureSettingsSection,
 } from './FigureSettingsSidebar'
 import { useSectionTabNavigation } from './useSectionTabNavigation'
@@ -25,9 +24,9 @@ type Props<Key extends string> = {
   settingsFooter?: ReactNode
   mapToolbarContent?: ReactNode
   workflowContent?: ReactNode
+  canvasTools?: ReactNode
   showMapActions?: boolean
   settingsHeading?: string
-  settingsNavigationLayout?: FigureSettingsNavigationLayout
   onOpenLeftPanel(): void
   onOpenRightPanel(): void
   onCloseMobilePanels(): void
@@ -54,9 +53,9 @@ export function FigureWorkspaceScaffold<Key extends string>({
   settingsFooter,
   mapToolbarContent,
   workflowContent,
+  canvasTools,
   showMapActions = true,
   settingsHeading,
-  settingsNavigationLayout = 'compact',
   onOpenLeftPanel,
   onOpenRightPanel,
   onCloseMobilePanels,
@@ -69,7 +68,7 @@ export function FigureWorkspaceScaffold<Key extends string>({
   const handleSettingsTabKeyDown = useSectionTabNavigation(
     settingsSections,
     onSettingsSectionChange,
-    settingsNavigationLayout === 'labeled-grid' ? 4 : 1,
+    1,
   )
 
   return (
@@ -92,6 +91,7 @@ export function FigureWorkspaceScaffold<Key extends string>({
         onFitFrame={onFitFrame}
         toolbarContent={mapToolbarContent}
         workflowContent={workflowContent}
+        canvasTools={canvasTools}
         showMapActions={showMapActions}
       >
         {mapContent}
@@ -105,7 +105,6 @@ export function FigureWorkspaceScaffold<Key extends string>({
         onMobileClose={onCloseSettingsPanel}
         footer={settingsFooter}
         heading={settingsHeading}
-        navigationLayout={settingsNavigationLayout}
       >
         {settingsContent}
       </FigureSettingsSidebar>

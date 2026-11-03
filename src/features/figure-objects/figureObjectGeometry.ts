@@ -112,7 +112,10 @@ export function moveFigureObjectInFrame(
   }
   return {
     ...object,
-    points: points.map((point) => adapter.fromFrame(point)),
+    // Preserve exact source coordinates for points that did not move.
+    points: points.map((point, index) => indexes.includes(index)
+      ? adapter.fromFrame(point)
+      : object.points[index]),
   }
 }
 
