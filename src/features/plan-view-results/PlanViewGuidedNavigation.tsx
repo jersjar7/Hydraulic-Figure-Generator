@@ -9,14 +9,13 @@ type Props = {
   canReview: boolean
   reviewed: boolean
   mode: FigureProductionMode
-  editingBatch: boolean
   onModeChange(mode: FigureProductionMode): void
   onDownload?: () => void
   busy: boolean
 }
 
 export function PlanViewGuidedNavigation({
-  ui, active, canReview, reviewed, mode, editingBatch, onModeChange, onDownload, busy,
+  ui, active, canReview, reviewed, mode, onModeChange, onDownload, busy,
 }: Props) {
   if (mode !== 'figure') {
     return (
@@ -48,9 +47,6 @@ export function PlanViewGuidedNavigation({
         <button className="button secondary compact" type="button" onClick={onDownload} disabled={busy}>
           <Download size={15} aria-hidden="true" /> Current figure PNG
         </button>
-      )}
-      {editingBatch && (
-        <button className="button secondary compact" type="button" onClick={() => onModeChange('set')}>Back to batch review</button>
       )}
     </div>
   )

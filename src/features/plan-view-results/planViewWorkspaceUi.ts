@@ -13,6 +13,7 @@ export type PlanViewWorkspaceUiState = {
   leftCollapsed: boolean
   rightOpen: boolean
   productionMode: FigureProductionMode
+  batchPanel: 'scope' | 'review' | 'figure'
   activeSection: PlanViewResultSettingsSectionKey
   activeElement: FigureElementPanelKey
 }
@@ -43,7 +44,8 @@ export function createPlanViewWorkspaceUiState(): PlanViewWorkspaceUiState {
     leftOpen: false,
     leftCollapsed: false,
     rightOpen: false,
-    productionMode: 'figure',
+    productionMode: 'set',
+    batchPanel: 'scope',
     activeSection: 'frame',
     activeElement: 'title',
   }
@@ -60,7 +62,8 @@ export function planViewWorkspaceUiReducer(
       notices: [],
       busy: false,
       leftCollapsed: false,
-      productionMode: 'figure',
+      productionMode: 'set',
+      batchPanel: 'scope',
       activeSection: 'frame',
     }
   }

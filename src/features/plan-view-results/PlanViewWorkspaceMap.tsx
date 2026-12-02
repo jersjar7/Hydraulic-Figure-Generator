@@ -7,11 +7,9 @@ import type {
 } from '../../core/types'
 import type { FigureProductionMode } from '../figure-sets/FigureProductionModeSwitcher'
 import type { CanvasDisplaySize } from '../figures/useFittedCanvasAspect'
-import { PlanViewFigureSetGallery } from './PlanViewFigureSetGallery'
 import { PlanViewFigureDocumentPreview } from './PlanViewFigureDocumentPreview'
 import { PlanViewResultCanvas } from './PlanViewResultCanvas'
 import type { usePlanViewFigureDocument } from './usePlanViewFigureDocument'
-import type { usePlanViewFigureSet } from './usePlanViewFigureSet'
 
 type Props = {
   mode: FigureProductionMode
@@ -22,12 +20,7 @@ type Props = {
   canvasRef: RefObject<HTMLCanvasElement | null>
   canvasFrameRef: RefObject<HTMLDivElement | null>
   displaySize: CanvasDisplaySize
-  figureSet: ReturnType<typeof usePlanViewFigureSet>
   figureDocument: ReturnType<typeof usePlanViewFigureDocument>
-  hasScenarios: boolean
-  onOpenFigure(
-    item: ReturnType<typeof usePlanViewFigureSet>['figureSet']['items'][number],
-  ): void
   stationLabelDragging: boolean
   elementDragging: boolean
   hoveredElement: MapElementKey | null
@@ -48,10 +41,7 @@ export function PlanViewWorkspaceMap({
   canvasRef,
   canvasFrameRef,
   displaySize,
-  figureSet,
   figureDocument,
-  hasScenarios,
-  onOpenFigure,
   stationLabelDragging,
   elementDragging,
   hoveredElement,
@@ -70,18 +60,6 @@ export function PlanViewWorkspaceMap({
         pages={figureDocument.pages}
         selectedPageId={figureDocument.selectedPageId}
         onSelect={figureDocument.setSelectedPageId}
-      />
-    )
-  }
-  if (mode === 'set') {
-    return (
-      <PlanViewFigureSetGallery
-        figureSet={figureSet.figureSet}
-        runtime={figureSet.runtime}
-        draftCount={figureSet.draftCount}
-        hasScenarios={hasScenarios}
-        onOpen={onOpenFigure}
-        onToggleIncluded={figureSet.toggleIncluded}
       />
     )
   }

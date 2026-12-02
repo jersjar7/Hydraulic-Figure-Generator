@@ -26,6 +26,7 @@ type Props = {
   resultOptions: PlanViewOutputOption[]
   velocityAvailable: boolean
   activeElement: FigureElementPanelKey
+  batchMode?: boolean
   elements: ReturnType<typeof useMapElementController<PlanViewResultSettings>>
   stationing: ComponentProps<typeof CenterlineStationingToolPanel>
   annotations: ReturnType<typeof usePlanViewAnnotations>['controller']
@@ -47,6 +48,7 @@ export function PlanViewResultSettingsPanel(props: Props) {
     resultOptions,
     velocityAvailable,
     activeElement,
+    batchMode,
     elements,
     stationing,
     annotations,
@@ -67,6 +69,8 @@ export function PlanViewResultSettingsPanel(props: Props) {
       selectedOutput?.kind === 'topography-mesh-elements'
     const cartography = planViewCartographySettings(settings)
     return (
+      <>
+      {batchMode && <p className="batch-edit-scope">Symbology applies to every map of this result type.</p>}
       <CartographyPanel
         value={{
           ...cartography,
@@ -83,15 +87,19 @@ export function PlanViewResultSettingsPanel(props: Props) {
           mesh: showsMesh ? next.mesh : cartography.mesh,
         })}
       />
+      </>
     )
   }
   if (section === 'frame') {
     return (
+      <>
+      {batchMode && <p className="batch-edit-scope">View settings apply to every map in the batch.</p>}
       <FrameSettingsPanel
         settings={settings}
         onSettingsChange={onSettingsChange as FigureSettingsChange}
         onResetView={elements.resetView}
       />
+      </>
     )
   }
   if (section === 'vectors') {
@@ -107,6 +115,7 @@ export function PlanViewResultSettingsPanel(props: Props) {
     return (
       <ControlSection>
         <FigureElementsPanel
+          titleFields={['run', 'condition', 'parameter', 'units']}
           settings={settings}
           availableElements={selectedOutput?.kind === 'mesh-elements'
             ? ['title', 'north', 'scale']
@@ -136,7 +145,10 @@ export function PlanViewResultSettingsPanel(props: Props) {
     return <CenterlineStationingToolPanel {...stationing} />
   }
   if (section === 'annotations') {
-    return <AnnotationSettingsPanel {...annotations} />
+    return <>
+      {batchMode && <p className="batch-edit-scope">Callouts apply to this preview figure.</p>}
+      <AnnotationSettingsPanel {...annotations} />
+    </>
   }
   return (
     <ControlSection>

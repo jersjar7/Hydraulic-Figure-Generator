@@ -49,6 +49,7 @@ export async function renderPlanViewFigureSetCanvas(
       scene,
       settings: item.settings,
       overlays,
+      annotations: item.annotations,
       centerlineStationing: buildCenterlineStationingLayers(
         stationingSource,
         item.settings.centerlineStationing,

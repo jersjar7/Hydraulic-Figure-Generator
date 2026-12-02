@@ -105,6 +105,31 @@ describe('plan-view result project files', () => {
       parsePlanViewResultProject(serializePlanViewResultProject(state)),
       state,
     )
+    const batch = {
+      ...state,
+      mode: 'set' as const,
+      figureSet: {
+        ...state.figureSet,
+        view: { zoom: 1.5, rotation: 25, basemapOpacity: 0.4 },
+        scope: { scenarioIds: ['EX'], runIndicesByScenario: { EX: [] }, resultParametersByScenario: { EX: [PLAN_VIEW_TOPOGRAPHY_ID] } },
+        items: [{
+          id: 'topography',
+          recipeId: 'plan-view-scalar-results',
+          figureId: 'plan-view-hydraulic-results',
+          included: true,
+          title: 'Topography',
+          caption: 'Existing topography',
+          settings: { ...state.settings, resultParameter: PLAN_VIEW_TOPOGRAPHY_ID },
+          selection: { kind: 'geometry' as const, scenarioId: 'EX', resultParameter: PLAN_VIEW_TOPOGRAPHY_ID },
+          annotations: state.annotations,
+        }],
+      },
+    }
+    const reopened = parsePlanViewResultProject(serializePlanViewResultProject(batch))
+    assert.equal(reopened.mode, 'set')
+    assert.deepEqual(reopened.figureSet?.scope, batch.figureSet.scope)
+    assert.deepEqual(reopened.figureSet?.view, batch.figureSet.view)
+    assert.deepEqual(reopened.figureSet?.items[0].annotations, state.annotations)
   })
 
   it('loads version 6 station-label map positions', () => {

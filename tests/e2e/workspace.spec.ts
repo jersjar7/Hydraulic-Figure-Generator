@@ -245,6 +245,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'plan-view-hydraulic-results',
   )
+  await page.getByRole('tab', { name: 'Single Figure', exact: true }).click()
   await page.getByTestId('h5-file-drop').locator('input[type="file"]').setInputFiles([
     h5Fixture('Existing-Geometry.h5'),
     h5Fixture('Existing-Datasets.h5'),
@@ -1061,6 +1062,7 @@ test('Plan-View opens the file chooser from a quiet narrow canvas and reveals in
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('.')
   await continueWithoutProject(page, 'plan-view-hydraulic-results')
+  await page.getByRole('tab', { name: 'Single Figure', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Create a plan-view map' })).toBeVisible()
   const steps = page.getByRole('navigation', { name: 'Figure setup steps' })
   await expect(steps.getByRole('button', { name: 'Review', exact: true })).toBeDisabled()
@@ -1093,6 +1095,7 @@ test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(
     'plan-view-hydraulic-results',
   )
+  await page.getByRole('tab', { name: 'Single Figure', exact: true }).click()
   await expect(page.getByTestId('generate-plan-view')).toHaveCount(0)
   await page
     .getByTestId('h5-file-drop')
@@ -1238,6 +1241,7 @@ test('Plan-View loads a zipped centerline and renders station ticks', async ({
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'plan-view-hydraulic-results',
   )
+  await page.getByRole('tab', { name: 'Single Figure', exact: true }).click()
   await page
     .getByTestId('h5-file-drop')
     .locator('input[type="file"]')
@@ -1358,6 +1362,7 @@ test('Plan-View renders topography, mesh, and combined geometry outputs', async 
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'plan-view-hydraulic-results',
   )
+  await page.getByRole('tab', { name: 'Single Figure', exact: true }).click()
   await page
     .getByTestId('h5-file-drop')
     .locator('input[type="file"]')
@@ -1382,6 +1387,7 @@ test('Plan-View renders topography, mesh, and combined geometry outputs', async 
 })
 
 test('Plan-View builds, collects, and quickly exports batch figures', async ({ page }) => {
+  test.setTimeout(60_000)
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
   await continueWithoutProject(page)
@@ -1395,15 +1401,44 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
       h5Fixture('Existing-Geometry.h5'),
       h5Fixture('Existing-Datasets.h5'),
     ])
-  await page.getByRole('button', { name: 'Review SMS source', exact: true }).click()
-  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await expect(page.getByRole('tab', { name: 'Batch Figures', exact: true })).toHaveAttribute('aria-selected', 'true')
+  const liveCanvas = page.getByLabel('Generated plan-view hydraulic result figure')
+  await expect(liveCanvas).toHaveClass(/is-visible/)
+  const previewPicker = page.getByRole('combobox', { name: 'Preview figure', exact: true })
+  await expect(previewPicker.locator('option')).toHaveCount(5)
   await page.getByRole('tab', { name: 'View', exact: true }).click()
   await page
     .locator('label.range-field')
     .filter({ hasText: 'Aerial opacity' })
     .locator('input')
     .fill('0')
-  await page.getByRole('tab', { name: 'Batch Figures', exact: true }).click()
+  const zoom = page.locator('label.range-field').filter({ hasText: 'Zoom' }).locator('input')
+  await zoom.fill('1.5')
+  await previewPicker.selectOption({ index: 1 })
+  await expect(zoom).toHaveValue('1.5')
+  await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Elements', exact: true }).click()
+  await page.getByRole('tablist', { name: 'Figure elements' }).getByRole('tab', { name: 'Title' }).click()
+  const title = page.getByRole('textbox', { name: 'Figure title' })
+  await title.fill('Result:  map')
+  await title.press('Home')
+  for (let index = 0; index < 8; index += 1) await title.press('ArrowRight')
+  await page.getByRole('button', { name: 'Insert parameter in figure title' }).click()
+  await expect(title).toHaveValue('Result: {parameter} map')
+  await expect(title).toBeFocused()
+  await page.getByRole('button', { name: 'Canvas: Text', exact: true }).click()
+  await page.getByLabel('New annotation text').fill('Batch review callout')
+  const previewBounds = await liveCanvas.boundingBox()
+  if (!previewBounds) throw new Error('Batch preview canvas is unavailable')
+  await liveCanvas.click({ position: { x: previewBounds.width * 0.3, y: previewBounds.height * 0.35 } })
+  await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('1')
+  await previewPicker.selectOption({ index: 2 })
+  await page.getByRole('tab', { name: 'Callouts', exact: true }).click()
+  await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('0')
+  await previewPicker.selectOption({ index: 1 })
+  await page.getByRole('tab', { name: 'Callouts', exact: true }).click()
+  await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('1')
+  await page.getByRole('tab', { name: 'Batch', exact: true }).click()
 
   const figureSetPanel = page.locator('.right-sidebar')
   await expect(figureSetPanel.getByText('5 figures selected')).toBeVisible()
@@ -1452,8 +1487,9 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
   expect(bytes.subarray(0, 2).toString()).toBe('PK')
 
   await page.getByRole('tab', { name: 'Batch Figures', exact: true }).click()
+  await page.getByRole('tab', { name: 'Previews', exact: true }).click()
   await page.getByRole('button', { name: /Open figure 1:/ }).click()
-  await expect(page.getByRole('button', { name: 'Back to batch review' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Batch Figures', exact: true })).toHaveAttribute('aria-selected', 'true')
   const reopenedCanvas = page.getByLabel(
     'Generated plan-view hydraulic result figure',
   )

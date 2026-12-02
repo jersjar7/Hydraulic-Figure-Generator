@@ -246,6 +246,16 @@
   gap: 12px;
   margin-bottom: 12px;
 }
+.right-scroll .figure-set-gallery,
+.right-scroll .figure-set-empty {
+  position: static;
+  padding: 8px;
+}
+.right-scroll .figure-set-grid { grid-template-columns: minmax(0, 1fr); }
+.plan-view-batch-navigation label { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; }
+.plan-view-batch-navigation label span { white-space: nowrap; }
+.plan-view-batch-navigation select { min-width: 0; max-width: min(480px, 53vw); height: 30px; border-radius: 4px; }
+.batch-edit-scope { margin: 7px 10px; font-size: 11px; color: #405c72; }
 
 .figure-set-gallery-header h2 {
   margin: 0 0 2px;

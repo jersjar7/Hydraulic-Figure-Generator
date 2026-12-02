@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useState,
   type Dispatch,
   type SetStateAction,
 } from 'react'
@@ -12,10 +11,8 @@ import type {
   PlanViewOutputOption,
   PlanViewResultScene,
   PlanViewResultSettings,
-  ScenarioRole,
 } from '../../core/types'
 import { withPlanViewCartographySettings } from './planViewCartography'
-import type { PlanViewFigureSetItem } from './planViewFigureSet'
 import { planViewResultFigure } from './planViewResultFigure'
 import { createDefaultPlanViewResultSettings } from './planViewResultSettings'
 import type { usePlanViewFigureSet } from './usePlanViewFigureSet'
@@ -36,14 +33,12 @@ type Options = {
   resultOptions: PlanViewOutputOption[]
   settings: PlanViewResultSettings
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
+  editorSettings: PlanViewResultSettings
+  setEditorSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
   parameterStyles: PlanViewParameterStyleRegistry
   setParameterStyles: Dispatch<SetStateAction<PlanViewParameterStyleRegistry>>
   setScene: Dispatch<SetStateAction<PlanViewResultScene | null>>
   figureSet: ReturnType<typeof usePlanViewFigureSet>
-  changeRole(role: ScenarioRole, scenarioId: string): void
-  changeRun(scenarioId: string, runIndex: number): void
-  clearElementHistory(): void
-  showFigure(): void
   appendNotices(notices: IngestNotice[]): void
 }
 
@@ -56,24 +51,14 @@ export function usePlanViewSingleFigure({
   resultOptions,
   settings,
   setSettings,
+  editorSettings,
+  setEditorSettings,
   parameterStyles,
   setParameterStyles,
   setScene,
   figureSet,
-  changeRole,
-  changeRun,
-  clearElementHistory,
-  showFigure,
   appendNotices,
 }: Options) {
-  const [batchEdit, setBatchEdit] = useState<{
-    itemId: string
-    scenarioId: string
-    runIndex: number
-    settings: PlanViewResultSettings
-  } | null>(null)
-  const editingFigureSetItemId = batchEdit?.itemId ?? null
-  const editingSelection = figureSet.figureSet.items.find((item) => item.id === editingFigureSetItemId)?.selection
 
   const invalidate = useCallback(() => {
     setScene(null)
@@ -117,27 +102,18 @@ export function usePlanViewSingleFigure({
     next: PlanViewResultSettings,
     parameterSpecific = false,
   ) => {
-    setSettings(next)
+    setEditorSettings(next)
     if (parameterSpecific) {
       const style = capturePlanViewParameterStyle(next)
       setParameterStyles((current) =>
         updatePlanViewParameterStyle(current, next),
       )
       figureSet.updateParameterStyle(next.resultParameter, style)
-    } else if (editingFigureSetItemId && editingSelection &&
-      editingSelection.scenarioId === scenarioId &&
-      editingSelection.resultParameter === next.resultParameter &&
-      (editingSelection.kind === 'geometry' || editingSelection.runIndex === runIndex)) {
-      figureSet.updateItemSettings(editingFigureSetItemId, next)
     }
   }, [
-    editingFigureSetItemId,
-    editingSelection,
-    scenarioId,
-    runIndex,
     figureSet,
     setParameterStyles,
-    setSettings,
+    setEditorSettings,
   ])
 
   const updateSetting = useCallback(
@@ -145,18 +121,18 @@ export function usePlanViewSingleFigure({
       key: Key,
       value: PlanViewResultSettings[Key],
     ) => replaceSettings(
-      { ...settings, [key]: value },
+      { ...editorSettings, [key]: value },
       isPlanViewParameterStyleKey(key),
     ),
-    [replaceSettings, settings],
+    [replaceSettings, editorSettings],
   )
 
   const updateCartography = useCallback(
     (cartography: CartographySettings) => replaceSettings(
-      withPlanViewCartographySettings(settings, cartography),
+      withPlanViewCartographySettings(editorSettings, cartography),
       true,
     ),
-    [replaceSettings, settings],
+    [replaceSettings, editorSettings],
   )
 
   const changeResult = useCallback((paramName: string) => {
@@ -177,55 +153,16 @@ export function usePlanViewSingleFigure({
     settings.resultParameter,
   ])
 
-  const openFigureSetItem = useCallback((item: PlanViewFigureSetItem) => {
-    const nextScene = figureSet.sceneFor(item.id) ?? planViewResultFigure.buildScene({
-      engine,
-      ...item.selection,
-    })
-    setBatchEdit({ itemId: item.id, scenarioId, runIndex, settings })
-    changeRole('baseline', item.selection.scenarioId)
-    if (item.selection.kind === 'scalar') {
-      changeRun(item.selection.scenarioId, item.selection.runIndex)
-    }
-    setSettings(item.settings)
-    setScene(nextScene)
-    clearElementHistory()
-    showFigure()
-  }, [
-    changeRole,
-    changeRun,
-    clearElementHistory,
-    engine,
-    figureSet,
-    scenarioId,
-    runIndex,
-    settings,
-    setScene,
-    setSettings,
-    showFigure,
-  ])
-
   const reset = useCallback(() => {
     setSettings(createDefaultPlanViewResultSettings())
     setScene(null)
-    setBatchEdit(null)
   }, [setScene, setSettings])
 
   return {
-    editingFigureSetItemId,
-    stopEditingFigureSetItem: () => {
-      if (!batchEdit) return
-      changeRole('baseline', batchEdit.scenarioId)
-      changeRun(batchEdit.scenarioId, batchEdit.runIndex)
-      setSettings(batchEdit.settings)
-      setScene(null)
-      setBatchEdit(null)
-    },
     invalidate,
     updateSetting,
     updateCartography,
     changeResult,
-    openFigureSetItem,
     reset,
   }
 }

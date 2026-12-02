@@ -54,7 +54,7 @@ export function PlanViewFigureSetGallery({
     return (
       <div className="figure-set-empty">
         <div className="empty-symbol"><Image size={26} /></div>
-        <h2>{hasScenarios ? 'Ready to build batch figures' : 'Load models to begin'}</h2>
+        <h2>{hasScenarios ? 'No batch previews yet' : 'Load models to begin'}</h2>
         <p>
           {hasScenarios
             ? `${draftCount} figure${draftCount === 1 ? '' : 's'} selected. Choose Generate batch figures to create the preview gallery.`
@@ -85,6 +85,7 @@ export function PlanViewFigureSetGallery({
                 className="figure-set-preview"
                 onClick={() => onOpen(item)}
                 aria-label={`Open figure ${index + 1}: ${item.title}`}
+                disabled={itemRuntime?.status === 'queued' || itemRuntime?.status === 'generating'}
               >
                 {itemRuntime?.thumbnailUrl ? (
                   <img src={itemRuntime.thumbnailUrl} alt="" />

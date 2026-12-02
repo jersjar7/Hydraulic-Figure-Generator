@@ -1,7 +1,7 @@
 import type { FigureSetDocument, FigureSetItem } from '../../core/types'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import { runDisplayName } from '../../core/hydraulicEngine'
-import type { PlanViewResultSettings } from '../../core/types'
+import type { MapAnnotation, PlanViewResultSettings } from '../../core/types'
 import {
   isPlanViewGeometryOutput,
   planViewGeometryOutputOptions,
@@ -29,11 +29,31 @@ export type PlanViewFigureSetSelection =
 export type PlanViewFigureSetItem = FigureSetItem<
   PlanViewFigureSetSelection,
   PlanViewResultSettings
->
+> & { annotations?: MapAnnotation[] }
 
-export type PlanViewFigureSetDocument = FigureSetDocument<
-  PlanViewFigureSetItem
->
+const BATCH_VIEW_KEYS = ['orientation', 'zoom', 'rotation', 'basemapOpacity', 'panX', 'panY', 'showOverlays'] as const
+type BatchViewKey = (typeof BATCH_VIEW_KEYS)[number]
+export type PlanViewBatchView = Partial<Pick<PlanViewResultSettings, BatchViewKey>>
+
+export function changedBatchView(previous: PlanViewResultSettings, next: PlanViewResultSettings): PlanViewBatchView {
+  return Object.fromEntries(BATCH_VIEW_KEYS.filter(key => previous[key] !== next[key]).map(key => [key, next[key]]))
+}
+
+export function readBatchView(value: unknown): PlanViewBatchView {
+  if (!value || typeof value !== 'object') return {}
+  const view = value as PlanViewBatchView
+  return Object.fromEntries(BATCH_VIEW_KEYS.filter(key => {
+    const setting = view[key]
+    if (key === 'showOverlays') return typeof setting === 'boolean'
+    return key === 'orientation' ? setting === 'portrait' || setting === 'landscape'
+      : typeof setting === 'number' && Number.isFinite(setting)
+  }).map(key => [key, view[key]]))
+}
+
+export type PlanViewFigureSetDocument = FigureSetDocument<PlanViewFigureSetItem> & {
+  view?: PlanViewBatchView
+  scope?: PlanViewFigureSetScope
+}
 
 export type PlanViewFigureSetScope = {
   scenarioIds: string[]

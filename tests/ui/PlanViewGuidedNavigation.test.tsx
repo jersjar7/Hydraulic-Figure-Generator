@@ -10,7 +10,7 @@ function Harness({ ready = false, reviewed = false }: { ready?: boolean; reviewe
   return <>
     <PlanViewGuidedNavigation
       ui={ui} active={ui.guideStep} canReview={ready} reviewed={ready && reviewed}
-      mode="figure" editingBatch={false} busy={false} onModeChange={ui.setProductionMode}
+      mode="figure" busy={false} onModeChange={ui.setProductionMode}
     />
     {ui.leftOpen && <div>SMS file controls</div>}
     {ui.rightOpen && <div>{{

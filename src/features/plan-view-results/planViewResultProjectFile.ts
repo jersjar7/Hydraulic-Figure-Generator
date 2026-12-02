@@ -17,6 +17,7 @@ import type { ScenarioSelection } from '../project-session/useProjectSession'
 import { createDefaultPlanViewResultSettings } from './planViewResultSettings'
 import {
   createPlanViewFigureSetDocument,
+  readBatchView,
   PLAN_VIEW_FIGURE_SET_RECIPE_ID,
   type PlanViewFigureSetDocument,
   type PlanViewFigureSetItem,
@@ -36,6 +37,7 @@ export const PLAN_VIEW_RESULT_PROJECT_VERSION = 11
 export type PlanViewResultProjectState = {
   settings: PlanViewResultSettings
   reviewedSource?: string
+  mode?: 'figure' | 'set'
   parameterStyles: PlanViewParameterStyleRegistry
   scenarioSelection: ScenarioSelection
   project: HydraulicProjectDocument
@@ -160,6 +162,7 @@ function hydrateFigureSet(value: unknown): PlanViewFigureSetDocument {
       included: item.included !== false,
       selection,
       settings: hydratePlanViewResultSettings(item.settings),
+      ...(item.annotations ? { annotations: hydrateAnnotations(item.annotations) } : {}),
     }
   })
   return {
@@ -168,7 +171,20 @@ function hydrateFigureSet(value: unknown): PlanViewFigureSetDocument {
       ? incoming.name
       : 'Plan-View Hydraulic Results',
     items,
+    ...(incoming.view ? { view: readBatchView(incoming.view) } : {}),
+    ...(isBatchScope(incoming.scope) ? { scope: incoming.scope } : {}),
   }
+}
+
+function isBatchScope(value: unknown): value is NonNullable<PlanViewFigureSetDocument['scope']> {
+  if (!value || typeof value !== 'object') return false
+  const scope = value as Partial<NonNullable<PlanViewFigureSetDocument['scope']>>
+  const validLists = <T,>(record: Record<string, T[]> | undefined, check: (value: T) => boolean) =>
+    Boolean(record && typeof record === 'object' && !Array.isArray(record) &&
+      Object.values(record).every(list => Array.isArray(list) && list.every(check)))
+  return Array.isArray(scope.scenarioIds) && scope.scenarioIds.every(id => typeof id === 'string')
+    && validLists(scope.runIndicesByScenario, index => Number.isInteger(index) && index >= 0)
+    && validLists(scope.resultParametersByScenario, parameter => typeof parameter === 'string')
 }
 
 export function hydratePlanViewResultSettings(
@@ -359,6 +375,7 @@ export function parsePlanViewResultProject(
   return {
     settings: hydratePlanViewResultSettings(parsed.settings),
     ...(typeof parsed.reviewedSource === 'string' ? { reviewedSource: parsed.reviewedSource } : {}),
+    ...(parsed.mode === 'figure' || parsed.mode === 'set' ? { mode: parsed.mode } : {}),
     parameterStyles: hydrateParameterStyles(parsed.parameterStyles),
     scenarioSelection: parsed.scenarioSelection as ScenarioSelection,
     project: parsed.project,

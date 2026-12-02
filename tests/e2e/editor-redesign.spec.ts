@@ -44,6 +44,7 @@ test('laptop editor keeps tools discoverable and supports precise undoable marku
   await page.goto('.')
   await page.getByRole('button', { name: 'Continue without a project' }).click()
   await page.getByLabel('Workspace', { exact: true }).selectOption('plan-view-hydraulic-results')
+  await page.getByRole('tab', { name: 'Single Figure', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Create a plan-view map' })).toBeVisible()
   await expect(page.locator('.left-sidebar, .right-sidebar')).toHaveCount(0)
   const addFiles = page.getByRole('button', { name: 'Add SMS files', exact: true })

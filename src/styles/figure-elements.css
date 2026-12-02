@@ -240,14 +240,16 @@
   margin-top: 5px;
 }
 
-.template-tokens code {
+.template-tokens button {
   padding: 2px 5px;
   color: #315a78;
   background: #edf4f8;
   border: 1px solid #cfdee8;
   border-radius: 4px;
-  font-size: 9px;
+  font-size: 11px;
+  cursor: pointer;
 }
+.template-tokens button:hover { background: #dceaf4; border-color: #8babca; }
 
 .element-position-row {
   min-height: 35px;

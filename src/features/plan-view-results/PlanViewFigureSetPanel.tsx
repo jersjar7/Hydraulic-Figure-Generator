@@ -38,6 +38,7 @@ export function PlanViewFigureSetPanel({
 
   return (
     <ControlSection>
+      <p className="field-help">Choose the maps for the batch. Use the live preview to edit a map before generating the set.</p>
       <label className="field">
         <span>Figure set name</span>
         <input

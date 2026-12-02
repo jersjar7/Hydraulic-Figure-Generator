@@ -18,8 +18,9 @@ const initialSource = planViewResultWorkspaceDraft.serializeDraft(planViewResult
 
 type Options = {
   settings: PlanViewResultSettings
+  mode: 'figure' | 'set'
   reviewedSource: string | undefined
-  restoreSourceReview(key: string | undefined): void
+  restoreSourceReview(key: string | undefined, mode?: 'figure' | 'set'): void
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
   parameterStyles: PlanViewParameterStyleRegistry
   setParameterStyles: Dispatch<SetStateAction<PlanViewParameterStyleRegistry>>
@@ -37,6 +38,7 @@ type Options = {
 
 export function usePlanViewWorkspacePersistence(options: Options) {
   const snapshot = {
+    mode: options.mode,
     settings: options.settings,
     reviewedSource: options.reviewedSource,
     parameterStyles: options.parameterStyles,
@@ -54,14 +56,14 @@ export function usePlanViewWorkspacePersistence(options: Options) {
     figureSet: options.figureSet.figureSet,
     figureDocument: options.figureDocument.settings,
     stationingSource: { ...options.stationingSource.state },
-    annotations: options.annotations.annotations,
+    annotations: options.annotations.singleAnnotations,
     annotationDefaults: options.annotations.annotationDefaults,
   }
   const hydrateDraft = (
     loaded: ReturnType<typeof planViewResultWorkspaceDraft.parseDraft>,
   ) => {
     options.setSettings(loaded.settings)
-    options.restoreSourceReview(loaded.reviewedSource)
+    options.restoreSourceReview(loaded.reviewedSource, loaded.mode ?? (loaded.reviewedSource ? 'figure' : 'set'))
     options.setParameterStyles(loaded.parameterStyles)
     options.projectDocument.loadDocument(loaded.project)
     options.projectSession.loadSelection(loaded.scenarioSelection)

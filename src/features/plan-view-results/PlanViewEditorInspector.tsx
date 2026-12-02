@@ -3,6 +3,8 @@ import type { PlanViewResultScene } from '../../core/types'
 import type { FigureProductionMode } from '../figure-sets/FigureProductionModeSwitcher'
 import { PlanViewFigureDocumentPanel } from './PlanViewFigureDocumentPanel'
 import { PlanViewFigureSetPanel } from './PlanViewFigureSetPanel'
+import { PlanViewFigureSetGallery } from './PlanViewFigureSetGallery'
+import type { PlanViewFigureSetItem } from './planViewFigureSet'
 import { PlanViewResultSettingsPanel } from './PlanViewResultSettingsPanel'
 import { PlanViewSourceReview } from './PlanViewSourceReview'
 import type { createPlanViewWorkspaceOutputController } from './planViewWorkspaceOutputController'
@@ -17,16 +19,26 @@ type Props = {
   onConfirm(): void
   figure: Omit<ComponentProps<typeof PlanViewResultSettingsPanel>, 'exportActions' | 'canDownload' | 'onDownload'>
   batch: ComponentProps<typeof PlanViewFigureSetPanel>
+  batchPanel: 'scope' | 'review' | 'figure'
+  onOpenBatchItem(item: PlanViewFigureSetItem): void
   document: ComponentProps<typeof PlanViewFigureDocumentPanel>
   output: ReturnType<typeof createPlanViewWorkspaceOutputController>
   exportActions: ReactNode
 }
 
 export function PlanViewEditorInspector({
-  mode, figureTools, reviewOpen, scene, busy, onInputs, onConfirm, figure, batch, document, output, exportActions,
+  mode, figureTools, reviewOpen, scene, busy, onInputs, onConfirm, figure, batch, batchPanel,
+  onOpenBatchItem, document, output, exportActions,
 }: Props) {
-  if (mode === 'set') return <PlanViewFigureSetPanel {...batch} />
   if (mode === 'document') return <PlanViewFigureDocumentPanel {...document} />
+  if (mode === 'set' && batchPanel === 'review') {
+    const { figureSet, draftIds, runtime, draftCount, toggleIncluded } = batch.controller
+    return <PlanViewFigureSetGallery
+      figureSet={{ ...figureSet, items: figureSet.items.filter(item => draftIds.has(item.id)) }}
+      runtime={runtime} draftCount={draftCount} hasScenarios={batch.scenarios.length > 0}
+      onOpen={onOpenBatchItem} onToggleIncluded={toggleIncluded} />
+  }
+  if (mode === 'set' && (batchPanel === 'scope' || !figureTools)) return <PlanViewFigureSetPanel {...batch} />
   if (figureTools) {
     return (
       <PlanViewResultSettingsPanel

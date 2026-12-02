@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import '../../App.css'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
 import type { MapElementBounds, PlanViewResultScene } from '../../core/types'
 import { PlanViewProductionNavigation } from './PlanViewProductionNavigation'
+import { PlanViewBatchNavigation } from './PlanViewBatchNavigation'
+import { usePlanViewBatchPreview } from './usePlanViewBatchPreview'
 import { AnnotationCanvasToolbar } from '../annotations/components/AnnotationCanvasToolbar'
 import { useFittedCanvasAspect } from '../figures/useFittedCanvasAspect'
 import { useMapElementController } from '../figures/useMapElementController'
@@ -10,15 +12,8 @@ import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicP
 import type { PlanViewResultSettingsSectionKey } from './planViewResultDefinition'
 import { planViewResultFigure } from './planViewResultFigure'
 import { createDefaultPlanViewResultSettings } from './planViewResultSettings'
-import {
-  PLAN_VIEW_FIGURE_SET_SETTINGS,
-  type PlanViewFigureSetSettingsSectionKey,
-} from './planViewFigureSetDefinition'
-import {
-  PLAN_VIEW_FIGURE_DOCUMENT_SETTINGS,
-  type PlanViewFigureDocumentSettingsSectionKey,
-} from './planViewFigureDocumentDefinition'
-import { PLAN_VIEW_RESULT_WORKSPACE_SETTINGS } from './planViewResultSettingsSections'
+import { planViewInspectorTabs, type PlanViewFigureSetSettingsSectionKey } from './planViewFigureSetDefinition'
+import type { PlanViewFigureDocumentSettingsSectionKey } from './planViewFigureDocumentDefinition'
 import { usePlanViewResultRendering } from './usePlanViewResultRendering'
 import { usePlanViewFigureSet } from './usePlanViewFigureSet'
 import { usePlanViewFigureDocument } from './usePlanViewFigureDocument'
@@ -55,74 +50,93 @@ export function PlanViewResultWorkspace() {
   const { engine, scenarios, baselineId, runByScenario } = projectSession
   const { overlays } = projectDocument
   const runIndex = runByScenario[baselineId] ?? 0
-  const [settings, setSettings] = useState(createDefaultPlanViewResultSettings)
+  const [singleSettings, setSingleSettings] = useState(createDefaultPlanViewResultSettings)
   const [parameterStyles, setParameterStyles] = useState<PlanViewParameterStyleRegistry>({})
   const [scene, setScene] = useState<PlanViewResultScene | null>(null)
   const [reviewedSource, setReviewedSource] = useState<string>()
-  const batchCallerApproval = useRef<string | undefined>(undefined)
   const ui = usePlanViewWorkspaceUi()
   const {
     notices, busy, leftOpen, leftCollapsed, rightOpen,
-    productionMode, activeSection, activeElement,
+    activeSection, activeElement, batchPanel, setBatchPanel,
     setBusy, setLeftOpen, setLeftCollapsed, setRightOpen,
     setProductionMode, setActiveSection, setActiveElement, appendNotices,
   } = ui
+  const linkedFigure = reportFigureEditTargets[planViewResultFigure.id]
+  const productionMode = linkedFigure ? 'figure' : ui.productionMode
+  const inBatch = productionMode === 'set'
+  const figureSet = usePlanViewFigureSet({
+    engine, scenarios, baselineId, overlays, baseSettings: singleSettings, parameterStyles, appendNotices,
+  })
+  const batch = usePlanViewBatchPreview(engine, scenarios, figureSet, inBatch)
+  const settings = batch.item?.settings ?? singleSettings
+  const setSettings = batch.item ? batch.updateSettings : setSingleSettings
+  const editorScenarioId = batch.item?.selection.scenarioId ?? baselineId
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const canvasFrameRef = useRef<HTMLDivElement>(null)
   const elementBoundsRef = useRef<MapElementBounds[]>([])
   const stationingSource = useCenterlineStationingSource()
+  const { markStale } = figureSet
+  useEffect(() => { markStale() }, [markStale, overlays, stationingSource.state])
   const displaySize = useFittedCanvasAspect(
     canvasFrameRef,
     settings.orientation === 'landscape' ? 1650 / 1275 : 1275 / 1650,
     16,
-    productionMode === 'figure',
+    productionMode !== 'document',
   )
   const { resultOptions, selectedResult, ready, waitingForDatasets } = usePlanViewResultSelection({
     engine,
     scenarioId: baselineId,
     runIndex,
-    scenarioRevision: scenarios, settings,
+    scenarioRevision: scenarios, settings: singleSettings,
     hasMissingDatasets: projectSession.missingInputReferences.some((source) => source.scenarioKey === baselineId && source.datasetFileName),
     parameterStyles,
-    setSettings,
+    setSettings: setSingleSettings,
   })
   const scenarioLabel = engine.condition(baselineId)?.label ?? 'Scenario'
   const currentScene = scene?.condition.key === baselineId &&
-    scene.result.paramName === settings.resultParameter &&
+    scene.result.paramName === singleSettings.resultParameter &&
     (scene.selection === null || scene.selection.index === runIndex) ? scene : null
   const sourceKey = currentScene ? planViewSourceKey(currentScene) : undefined
   const reviewed = Boolean(sourceKey && sourceKey === reviewedSource)
   const activeStep = ui.guideStep === 'inputs'
     ? 'inputs'
     : !reviewed && ui.guideStep !== 'review' ? 'review' : ui.guideStep
-  const figureTools = reviewed && (activeStep === 'figure' || activeStep === 'export')
-  const linkedFigure = reportFigureEditTargets[planViewResultFigure.id]
+  const figureTools = inBatch ? Boolean(batch.scene) : reviewed && (activeStep === 'figure' || activeStep === 'export')
+  const renderScene = inBatch && batch.item ? batch.scene : currentScene
   const hasScenarios = scenarios.length > 0
   const reviewing = productionMode === 'figure' && activeStep === 'review' && Boolean(currentScene)
   const elements = useMapElementController(
     settings,
     setSettings,
     activeElement,
-    productionMode === 'figure' && activeSection === 'elements',
+    figureTools && productionMode !== 'document' && activeSection === 'elements',
   )
+  const { clearHistory } = elements
+  useEffect(() => { clearHistory() }, [batch.item?.id, clearHistory])
   const stationing = usePlanViewStationing({
     engine,
-    scenarioId: baselineId,
+    scenarioId: editorScenarioId,
     overlays,
     settings,
     setSettings,
     sourceController: stationingSource,
   })
-  const mapBounds = engine.commonBounds([baselineId])
+  const mapBounds = engine.commonBounds([editorScenarioId])
   const annotations = usePlanViewAnnotations({
     bounds: mapBounds,
     settings,
-    sceneReady: Boolean(scene),
-    keyboardEnabled:
-      figureTools && productionMode === 'figure' && activeSection === 'annotations',
+    sceneReady: Boolean(renderScene),
+    keyboardEnabled: figureTools && productionMode !== 'document' && activeSection === 'annotations',
+    batchItemId: batch.item?.id, batchAnnotations: batch.item?.annotations,
+    onBatchAnnotationsChange: batch.updateAnnotations,
   })
+  const openTool = (section: PlanViewResultSettingsSectionKey) => {
+    setBatchPanel('figure')
+    setActiveSection(section)
+    setRightOpen(true)
+  }
   const mapInteractions = usePlanViewMapInteractions({
-    enabled: figureTools && productionMode === 'figure',
+    enabled: figureTools && productionMode !== 'document',
     bounds: mapBounds,
     settings,
     activeSection,
@@ -134,28 +148,9 @@ export function PlanViewResultWorkspace() {
     selectStationLabel: stationing.panelProps.onSelectLabel,
     updateStationOverride: stationing.controller.updateLabelOverride,
     selectElement: setActiveElement,
-    openElements: () => {
-      setActiveSection('elements')
-      setRightOpen(true)
-    },
-    openAnnotations: () => {
-      setActiveSection('annotations')
-      setRightOpen(true)
-    },
-    openStationing: () => {
-      setActiveSection('stationing')
-      setRightOpen(true)
-    },
-  })
-  const figureSet = usePlanViewFigureSet({
-    engine,
-    scenarios,
-    baselineId,
-    overlays,
-    stationingSource: stationing.source,
-    baseSettings: settings,
-    parameterStyles,
-    appendNotices,
+    openElements: () => openTool('elements'),
+    openAnnotations: () => openTool('annotations'),
+    openStationing: () => openTool('stationing'),
   })
   const figureDocument = usePlanViewFigureDocument({
     engine,
@@ -171,25 +166,20 @@ export function PlanViewResultWorkspace() {
     scenarioRevision: scenarios,
     ready,
     resultOptions,
-    settings,
-    setSettings,
+    settings: singleSettings,
+    setSettings: setSingleSettings,
+    editorSettings: settings,
+    setEditorSettings: setSettings,
     parameterStyles,
     setParameterStyles,
     setScene,
     figureSet,
-    changeRole: projectSession.changeRole,
-    changeRun: projectSession.changeRun,
-    clearElementHistory: elements.clearHistory,
-    showFigure: () => {
-      ui.openFigure()
-      setActiveSection('frame')
-    },
     appendNotices,
   })
   usePlanViewResultRendering({
     canvasRef,
     elementBoundsRef,
-    scene,
+    scene: renderScene,
     engine,
     settings,
     overlays,
@@ -198,21 +188,24 @@ export function PlanViewResultWorkspace() {
     selectedAnnotationId: annotations.selectedId,
     selectedElementKey:
       activeSection === 'elements' ? activeElement : null,
-    enabled: productionMode === 'figure',
+    enabled: productionMode !== 'document',
     setBusy,
     appendNotices,
     interacting: mapInteractions.dragging,
   })
   const lifecycle = usePlanViewWorkspaceLifecycle({
+    mode: productionMode === 'figure' ? 'figure' : 'set',
     projectSession,
     projectDocument,
-    settings,
+    settings: singleSettings,
     reviewedSource,
-    restoreSourceReview: (key) => {
+    restoreSourceReview: (key, mode) => {
       setReviewedSource(key)
-      if (key) ui.openFigure()
+      if (key && (linkedFigure || mode === 'figure')) ui.openFigure()
+      else if (mode === 'figure' || linkedFigure) ui.openInputs()
+      else if (mode) setProductionMode(mode)
     },
-    setSettings,
+    setSettings: setSingleSettings,
     parameterStyles,
     setParameterStyles,
     setScene,
@@ -242,7 +235,7 @@ export function PlanViewResultWorkspace() {
   })
   const output = createPlanViewWorkspaceOutputController({
     canvasRef,
-    scene: figureTools && !busy ? currentScene : null,
+    scene: figureTools && !busy ? renderScene : null,
     engine,
     settings,
     overlays,
@@ -259,12 +252,10 @@ export function PlanViewResultWorkspace() {
   })
   const changeMode = (mode: typeof productionMode) => {
     mapInteractions.resetInteractions()
-    if (productionMode === 'figure' && singleFigure.editingFigureSetItemId) {
-      singleFigure.stopEditingFigureSetItem()
-      setReviewedSource(batchCallerApproval.current)
-    }
-    if (mode === 'figure') ui.openFigure()
-    else {
+    if (mode === 'figure') {
+      if (reviewed) ui.openFigure()
+      else ui.openInputs()
+    } else {
       setLeftOpen(false)
       setRightOpen(true)
       setProductionMode(mode)
@@ -275,6 +266,14 @@ export function PlanViewResultWorkspace() {
     setReviewedSource(sourceKey)
     ui.openFigure()
   }
+  const editBatchPreview = (id?: string) => {
+    if (id) batch.select(id)
+    mapInteractions.resetInteractions()
+    openTool('frame')
+  }
+  const inspector = planViewInspectorTabs(productionMode, batchPanel, activeSection, figureTools)
+  const editorResults = batch.item ? engine.planViewResultOptions(editorScenarioId,
+    batch.item.selection.kind === 'scalar' ? batch.item.selection.runIndex : 0) : resultOptions
   return (
     <FigureWorkspaceScaffold<WorkspaceSettingsSectionKey>
       sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
@@ -286,11 +285,9 @@ export function PlanViewResultWorkspace() {
           ? `${figureSet.draftCount} figure${figureSet.draftCount === 1 ? '' : 's'} selected`
           : `${figureDocument.pages.length} page${figureDocument.pages.length === 1 ? '' : 's'} assembled`}
       inputsCollapsed={leftCollapsed} leftPanelOpen={leftOpen} rightPanelOpen={rightOpen}
-      busy={productionMode === 'figure' && hasScenarios && busy} notices={notices}
-      showSettingsPanel={productionMode !== 'figure' || figureTools || reviewing || Boolean(hasScenarios && linkedFigure)}
-      settingsSections={productionMode === 'figure' ? figureTools ? PLAN_VIEW_RESULT_WORKSPACE_SETTINGS : []
-        : productionMode === 'set' ? PLAN_VIEW_FIGURE_SET_SETTINGS : PLAN_VIEW_FIGURE_DOCUMENT_SETTINGS}
-      activeSettingsSection={productionMode === 'figure' ? activeSection : productionMode === 'set' ? 'figure-set' : 'figure-document'}
+      busy={productionMode !== 'document' && hasScenarios && busy} notices={notices}
+      showSettingsPanel={inBatch ? hasScenarios : productionMode === 'document' || figureTools || reviewing || Boolean(hasScenarios && linkedFigure)}
+      settingsSections={inspector.sections} activeSettingsSection={inspector.active}
       onOpenLeftPanel={() => { setRightOpen(false); setLeftCollapsed(false); setLeftOpen(true) }}
       onOpenRightPanel={() => {
         setLeftOpen(false)
@@ -298,24 +295,31 @@ export function PlanViewResultWorkspace() {
         else setRightOpen(true)
       }}
       onCloseMobilePanels={() => { setLeftOpen(false); setRightOpen(false) }} onCloseSettingsPanel={() => setRightOpen(false)}
-      onSettingsSectionChange={(section) => { if (section !== 'figure-set' && section !== 'figure-document') setActiveSection(section) }}
+      onSettingsSectionChange={(section) => {
+        if (section === 'figure-set') setBatchPanel('scope')
+        else if (section === 'batch-review') setBatchPanel('review')
+        else if (section !== 'figure-document') {
+          setBatchPanel('figure')
+          setActiveSection(section)
+        }
+      }}
       onZoomOut={() => singleFigure.updateSetting('zoom', Math.max(0.35, settings.zoom - 0.1))}
       onZoomIn={() => singleFigure.updateSetting('zoom', Math.min(4, settings.zoom + 0.1))}
       onFitFrame={elements.resetView}
-      mapToolbarContent={(productionMode !== 'figure' || figureTools && !linkedFigure) && (
+      mapToolbarContent={!linkedFigure && (
         <PlanViewProductionNavigation value={productionMode} onChange={changeMode} />
       )}
-      showMapActions={figureTools && productionMode === 'figure'}
-      canvasTools={figureTools && productionMode === 'figure' ?
+      showMapActions={false}
+      canvasTools={figureTools && productionMode !== 'document' ?
         <AnnotationCanvasToolbar {...annotations.controller} onOpenProperties={() => {
           setLeftOpen(false)
-          setActiveSection('annotations')
-          setRightOpen(true)
+          openTool('annotations')
         }} />
         : null}
-      workflowContent={<PlanViewGuidedNavigation ui={ui} active={activeStep}
+      workflowContent={inBatch ? <PlanViewBatchNavigation items={figureSet.draftItems}
+        selectedId={batch.item?.id} onSelect={(id) => editBatchPreview(id)} onEdit={() => editBatchPreview()} />
+        : <PlanViewGuidedNavigation ui={ui} active={activeStep}
         mode={productionMode} canReview={Boolean(currentScene)} reviewed={reviewed}
-        editingBatch={Boolean(singleFigure.editingFigureSetItemId)}
         onModeChange={changeMode} onDownload={figureTools ? output.download : undefined} busy={busy} />}
       settingsHeading={productionMode === 'figure'
         ? figureTools ? activeStep === 'export' ? 'Export current figure' : 'Figure settings' : 'Source review'
@@ -323,13 +327,14 @@ export function PlanViewResultWorkspace() {
       projectPanel={hasScenarios && !reviewing ? <PlanViewProjectWorkflowPanel
           mobileOpen={leftOpen} collapsed={leftCollapsed} busy={busy}
           projectSession={projectSession} overlays={overlays}
+          batchMode={inBatch}
           settings={settings} resultOptions={resultOptions} waitingForDatasets={waitingForDatasets}
           modelsNavigationRevision={ui.modelsNavigationRevision}
           projectInputs={lifecycle.projectInputs}
           onCollapse={() => setLeftCollapsed(true)}
           onExpand={() => setLeftCollapsed(false)}
           onMobileClose={() => setLeftOpen(false)}
-          onReviewSource={currentScene && !reviewed ? ui.openReview : undefined}
+          onReviewSource={!inBatch && currentScene && !reviewed ? ui.openReview : undefined}
           onResultParameterChange={(parameter) => {
             if (settings.resultParameter !== parameter) setReviewedSource(undefined)
             singleFigure.changeResult(parameter)
@@ -338,23 +343,17 @@ export function PlanViewResultWorkspace() {
           onReset={() => projectCommands.confirmWorkspaceReset(lifecycle.resetProject)}
       /> : null}
       mapContent={<PlanViewWorkspaceMap
-          mode={productionMode} scene={currentScene} hasScenarios={hasScenarios} waitingForDatasets={waitingForDatasets}
-          missingGeometry={!engine.condition(baselineId)?.geometryFileName} placeholder={hasScenarios ? null : (
-            <PlanViewSetupGuide busy={busy} onFiles={(files) => { ui.openInputs(); void lifecycle.projectInputs.handleH5Files(files) }}
+          mode={productionMode} scene={renderScene} waitingForDatasets={waitingForDatasets}
+          missingGeometry={!engine.condition(editorScenarioId)?.geometryFileName} placeholder={batch.error ? (
+            <p className="plan-view-preview-hint" role="alert">{batch.error}</p>
+          ) : hasScenarios ? null : (
+            <PlanViewSetupGuide busy={busy} onFiles={(files) => void lifecycle.projectInputs.handleH5Files(files)}
               missingSources={projectSession.missingInputReferences}
               inputMessage={notices.findLast((notice) => notice.level !== 'success')?.text}
             />
           )}
           canvasRef={canvasRef} canvasFrameRef={canvasFrameRef} displaySize={displaySize}
-          figureSet={figureSet} figureDocument={figureDocument}
-          onOpenFigure={(item) => {
-            batchCallerApproval.current = reviewedSource
-            try {
-              singleFigure.openFigureSetItem(item)
-            } catch (error) {
-              appendNotices([{ level: 'error', text: error instanceof Error ? error.message : String(error) }])
-            }
-          }}
+          figureDocument={figureDocument}
           stationLabelDragging={mapInteractions.stationLabelDragging}
           elementDragging={mapInteractions.elementDragging}
           hoveredElement={mapInteractions.hoveredElement}
@@ -367,24 +366,21 @@ export function PlanViewResultWorkspace() {
       />}
       settingsContent={<PlanViewEditorInspector
         mode={productionMode} figureTools={figureTools} reviewOpen={activeStep === 'review'}
-        scene={currentScene} busy={busy} onInputs={ui.openInputs} onConfirm={confirmSource}
+        scene={renderScene} busy={busy} onInputs={ui.openInputs} onConfirm={confirmSource}
         figure={{
-          section: activeSection, settings, resultOptions, velocityAvailable: Boolean(scene?.velocityVectors),
+          section: activeSection, settings, resultOptions: editorResults, velocityAvailable: Boolean(renderScene?.velocityVectors), batchMode: inBatch,
           activeElement, elements, stationing: stationing.panelProps, annotations: annotations.controller,
           onSettingsChange: singleFigure.updateSetting, onCartographyChange: singleFigure.updateCartography,
           onActiveElementChange: setActiveElement,
         }}
         batch={{ engine, scenarios, controller: figureSet }}
+        batchPanel={batchPanel} onOpenBatchItem={(item) => editBatchPreview(item.id)}
         document={{ controller: figureDocument, onManageFigures: () => changeMode('set') }}
-        output={output} exportActions={<ReportFigureExportActions actions={reportActions} />}
+        output={output} exportActions={!inBatch && <ReportFigureExportActions actions={reportActions} />}
       />}
       settingsFooter={<PlanViewWorkspaceFooter
         mode={productionMode} figureSet={figureSet} figureDocument={figureDocument}
-        onReturnToFigure={figureTools && !linkedFigure && activeSection !== 'frame' ? () => {
-          setActiveSection('frame')
-          ui.openFigure()
-          setRightOpen(false)
-        } : undefined}
+        onGenerateBatch={() => { setBatchPanel('review'); void figureSet.generate(stationing.source) }}
         batchExport={{
           includedCount: batchReportExport.includedCount, adding: batchReportExport.adding,
           progress: batchReportExport.progress,

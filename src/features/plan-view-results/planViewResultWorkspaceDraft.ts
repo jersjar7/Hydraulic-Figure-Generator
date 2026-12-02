@@ -17,6 +17,7 @@ export const planViewResultWorkspaceDraft = defineWorkspaceDraftModule({
   workspaceId: PLAN_VIEW_RESULTS_FIGURE_ID,
   schemaVersion: PLAN_VIEW_RESULT_PROJECT_VERSION,
   createInitialDraft: (): PlanViewResultProjectState => ({
+    mode: 'set',
     settings: createDefaultPlanViewResultSettings(),
     parameterStyles: {},
     scenarioSelection: { ...createInitialScenarioSelection(), labels: {}, crsOverrides: {} },

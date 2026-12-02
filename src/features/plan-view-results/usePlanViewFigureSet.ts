@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 import { runBoundedFigureQueue } from '../../application/figure-sets/boundedFigureQueue'
 import type {
   ConditionData,
   FigureSetItemRuntime,
   IngestNotice,
+  MapAnnotation,
   MapOverlay,
-  PlanViewResultScene,
   PlanViewResultSettings,
 } from '../../core/types'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import {
   createPlanViewFigureSetDocument,
+  changedBatchView,
   expandPlanViewFigureSet,
   type PlanViewFigureSetDocument,
   type PlanViewFigureSetItem,
@@ -31,7 +32,6 @@ type Options = {
   scenarios: ConditionData[]
   baselineId: string
   overlays: MapOverlay[]
-  stationingSource?: CenterlineStationingSource
   baseSettings: PlanViewResultSettings
   parameterStyles: PlanViewParameterStyleRegistry
   appendNotices(notices: IngestNotice[]): void
@@ -81,80 +81,74 @@ function scopeFromItems(items: PlanViewFigureSetItem[]): PlanViewFigureSetScope 
   return scope
 }
 
+const EMPTY_SCOPE = scopeFromItems([])
+const EMPTY_ANNOTATIONS: MapAnnotation[] = []
+
 export function usePlanViewFigureSet({
   engine,
   scenarios,
   baselineId,
   overlays,
-  stationingSource,
   baseSettings,
   parameterStyles,
   appendNotices,
 }: Options) {
-  const [scope, setScope] = useState<PlanViewFigureSetScope>({
-    scenarioIds: [],
-    runIndicesByScenario: {},
-    resultParametersByScenario: {},
-  })
-  const [figureSet, setFigureSet] = useState(createPlanViewFigureSetDocument)
+  const [configuredScope, setScope] = useState<PlanViewFigureSetScope>()
+  const [storedSet, setFigureSet] = useState(createPlanViewFigureSetDocument)
   const [runtime, setRuntime] = useState<Record<string, FigureSetItemRuntime>>({})
-  const [activeScenarioId, setActiveScenarioId] = useState('')
+  const [requestedScenarioId, setActiveScenarioId] = useState('')
   const [generating, setGenerating] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
-  const scenesRef = useRef(new Map<string, PlanViewResultScene>())
+  const renderRevision = useRef(0)
 
-  useEffect(() => {
+  useEffect(() => () => abortRef.current?.abort(), [])
+  const scope = useMemo(() => {
     const validIds = scenarios.map((scenario) => scenario.key)
-    if (validIds.length === 0) return
-    setScope((current) => {
-      const selected = current.scenarioIds.filter((id) => validIds.includes(id))
-      const scenarioIds = selected.length > 0
-        ? selected
-        : [validIds.includes(baselineId) ? baselineId : validIds[0]]
-      const runIndicesByScenario = { ...current.runIndicesByScenario }
-      const resultParametersByScenario = {
-        ...current.resultParametersByScenario,
-      }
-      for (const scenarioId of scenarioIds) {
-        const runCount = engine.runOptions(scenarioId).length
-        const selectedRuns = (runIndicesByScenario[scenarioId] ?? []).filter(
-          (index) => index >= 0 && index < runCount,
-        )
-        runIndicesByScenario[scenarioId] = selectedRuns.length > 0
-          ? selectedRuns
-          : allRuns(engine, scenarioId)
-        if ((resultParametersByScenario[scenarioId] ?? []).length === 0) {
-          resultParametersByScenario[scenarioId] = allResults(
-            engine,
-            scenarioId,
-            runIndicesByScenario[scenarioId],
-          )
-        }
-      }
-      return { scenarioIds, runIndicesByScenario, resultParametersByScenario }
-    })
-    setActiveScenarioId((current) =>
-      validIds.includes(current)
-        ? current
-        : validIds.includes(baselineId) ? baselineId : validIds[0],
-    )
-  }, [baselineId, engine, scenarios])
+    const defaultId = validIds.includes(baselineId) ? baselineId : validIds[0]
+    const scenarioIds = configuredScope?.scenarioIds ?? (defaultId ? [defaultId] : [])
+    const runIndicesByScenario = { ...configuredScope?.runIndicesByScenario }
+    const resultParametersByScenario = { ...configuredScope?.resultParametersByScenario }
+    for (const scenarioId of scenarioIds) {
+      const runs = runIndicesByScenario[scenarioId] ?? allRuns(engine, scenarioId)
+      runIndicesByScenario[scenarioId] = runs
+      resultParametersByScenario[scenarioId] ??= allResults(engine, scenarioId, runs)
+    }
+    return { scenarioIds, runIndicesByScenario, resultParametersByScenario }
+  }, [baselineId, configuredScope, engine, scenarios])
+  const figureSet = useMemo(() => ({
+    ...storedSet,
+    scope: configuredScope ?? (storedSet.items.length ? scope : undefined),
+  }), [configuredScope, scope, storedSet])
+  const availableScenarioIds = scope.scenarioIds.filter(id => engine.condition(id))
+  const activeScenarioId = availableScenarioIds.includes(requestedScenarioId)
+    ? requestedScenarioId : availableScenarioIds[0] ?? ''
 
-  const draftItems = useMemo(
-    () => expandPlanViewFigureSet(
-      engine,
-      scope,
-      baseSettings,
-      parameterStyles,
-    ),
-    [baseSettings, engine, parameterStyles, scope],
+  const expanded = useMemo(
+    () => {
+      void scenarios
+      return expandPlanViewFigureSet(engine, scope, baseSettings, parameterStyles)
+    },
+    [baseSettings, engine, parameterStyles, scope, scenarios],
   )
+  const draftItems = useMemo(() => {
+    const previous = new Map(storedSet.items.map(item => [item.id, item]))
+    return expanded.map(item => {
+      const prior = previous.get(item.id)
+      return {
+        ...item,
+        ...(prior ? { caption: prior.caption, included: prior.included, annotations: prior.annotations } : {}),
+        settings: { ...(prior?.settings ?? item.settings), ...storedSet.view },
+      }
+    })
+  }, [expanded, storedSet.items, storedSet.view])
+  const draftIds = useMemo(() => new Set(draftItems.map(item => item.id)), [draftItems])
 
   const updateScope = useCallback(
     (update: (current: PlanViewFigureSetScope) => PlanViewFigureSetScope) => {
-      setScope(update)
+      renderRevision.current += 1
+      setScope(current => update(current ?? { ...EMPTY_SCOPE, scenarioIds: scope.scenarioIds }))
     },
-    [],
+    [scope.scenarioIds],
   )
 
   const toggleScenario = useCallback((scenarioId: string, selected: boolean) => {
@@ -162,40 +156,14 @@ export function usePlanViewFigureSet({
       const scenarioIds = selected
         ? [...new Set([...current.scenarioIds, scenarioId])]
         : current.scenarioIds.filter((id) => id !== scenarioId)
-      const next = {
-        ...current,
-        scenarioIds,
-        runIndicesByScenario: { ...current.runIndicesByScenario },
-        resultParametersByScenario: { ...current.resultParametersByScenario },
-      }
-      if (selected && !(scenarioId in next.runIndicesByScenario)) {
-        next.runIndicesByScenario[scenarioId] = allRuns(engine, scenarioId)
-      }
-      if (selected && !(scenarioId in next.resultParametersByScenario)) {
-        next.resultParametersByScenario[scenarioId] = allResults(
-          engine,
-          scenarioId,
-          next.runIndicesByScenario[scenarioId],
-        )
-      }
-      return next
+      return { ...current, scenarioIds }
     })
     if (selected) setActiveScenarioId(scenarioId)
-    else if (activeScenarioId === scenarioId) {
-      setActiveScenarioId(
-        scope.scenarioIds.find((id) => id !== scenarioId) ?? '',
-      )
-    }
-  }, [
-    activeScenarioId,
-    engine,
-    scope.scenarioIds,
-    updateScope,
-  ])
+  }, [updateScope])
 
   const toggleRun = useCallback((scenarioId: string, runIndex: number) => {
     updateScope((current) => {
-      const selected = current.runIndicesByScenario[scenarioId] ?? []
+      const selected = current.runIndicesByScenario[scenarioId] ?? allRuns(engine, scenarioId)
       return {
         ...current,
         runIndicesByScenario: {
@@ -206,11 +174,12 @@ export function usePlanViewFigureSet({
         },
       }
     })
-  }, [updateScope])
+  }, [engine, updateScope])
 
   const toggleResult = useCallback((scenarioId: string, paramName: string) => {
     updateScope((current) => {
-      const selected = current.resultParametersByScenario[scenarioId] ?? []
+      const runs = current.runIndicesByScenario[scenarioId] ?? allRuns(engine, scenarioId)
+      const selected = current.resultParametersByScenario[scenarioId] ?? allResults(engine, scenarioId, runs)
       return {
         ...current,
         resultParametersByScenario: {
@@ -221,7 +190,7 @@ export function usePlanViewFigureSet({
         },
       }
     })
-  }, [updateScope])
+  }, [engine, updateScope])
 
   const selectAllRuns = useCallback((scenarioId: string, selected: boolean) => {
     updateScope((current) => ({
@@ -229,7 +198,7 @@ export function usePlanViewFigureSet({
       runIndicesByScenario: {
         ...current.runIndicesByScenario,
         [scenarioId]: selected
-          ? engine.runOptions(scenarioId).map((_, index) => index)
+          ? allRuns(engine, scenarioId)
           : [],
       },
     }))
@@ -237,19 +206,8 @@ export function usePlanViewFigureSet({
 
   const selectAllResults = useCallback((scenarioId: string, selected: boolean) => {
     updateScope((current) => {
-      const runs = current.runIndicesByScenario[scenarioId] ?? []
-      const parameters = selected
-        ? [...new Set([
-            ...planViewGeometryOutputOptions(engine.condition(scenarioId)).map(
-              (result) => result.paramName,
-            ),
-            ...runs.flatMap((runIndex) =>
-              engine.scalarResultOptions(scenarioId, runIndex).map(
-                (result) => result.paramName,
-              ),
-            ),
-          ])]
-        : []
+      const runs = current.runIndicesByScenario[scenarioId] ?? allRuns(engine, scenarioId)
+      const parameters = selected ? allResults(engine, scenarioId, runs) : []
       return {
         ...current,
         resultParametersByScenario: {
@@ -267,22 +225,13 @@ export function usePlanViewFigureSet({
     setRuntime((current) => ({ ...current, [id]: update }))
   }, [])
 
-  const generate = useCallback(async () => {
+  const generate = useCallback(async (stationingSource?: CenterlineStationingSource) => {
     if (draftItems.length === 0 || generating) return
-    const previous = new Map(figureSet.items.map((item) => [item.id, item]))
-    const items = draftItems.map((item) => {
-      const prior = previous.get(item.id)
-      return prior ? {
-        ...item,
-        settings: prior.settings,
-        included: prior.included,
-        caption: prior.caption,
-      } : item
-    })
+    const items = draftItems
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
-    scenesRef.current.clear()
+    const revision = renderRevision.current
     setFigureSet((current) => ({ ...current, items }))
     setRuntime(Object.fromEntries(
       items.map((item) => [item.id, { status: 'queued' as const }]),
@@ -298,7 +247,7 @@ export function usePlanViewFigureSet({
         signal,
       ),
       onUpdate: ({ id, status, result, error }) => {
-        if (result) scenesRef.current.set(id, result.scene)
+        if (abortRef.current !== controller || revision !== renderRevision.current) return
         updateRuntime(id, {
           status,
           thumbnailUrl: result?.thumbnailUrl,
@@ -306,9 +255,10 @@ export function usePlanViewFigureSet({
         })
       },
     })
+    if (abortRef.current !== controller) return
     setGenerating(false)
     abortRef.current = null
-    if (summary.cancelled) {
+    if (summary.cancelled || revision !== renderRevision.current) {
       setRuntime((current) => Object.fromEntries(
         Object.entries(current).map(([id, item]) => [
           id,
@@ -317,7 +267,9 @@ export function usePlanViewFigureSet({
             : { ...item, status: 'stale' },
         ]),
       ))
-      appendNotices([{ level: 'warning', text: 'Figure-set generation cancelled.' }])
+      appendNotices([{ level: 'warning', text: summary.cancelled
+        ? 'Figure-set generation cancelled.'
+        : 'The batch changed while previews were rendering. Generate the batch again to export it.' }])
       return
     }
     appendNotices([{
@@ -328,17 +280,15 @@ export function usePlanViewFigureSet({
     appendNotices,
     draftItems,
     engine,
-    figureSet.items,
     generating,
     overlays,
-    stationingSource,
     updateRuntime,
   ])
 
   const cancel = useCallback(() => abortRef.current?.abort(), [])
 
   const markStale = useCallback(() => {
-    scenesRef.current.clear()
+    renderRevision.current += 1
     setRuntime((current) => Object.fromEntries(
       Object.entries(current).map(([id, item]) => [
         id,
@@ -358,25 +308,23 @@ export function usePlanViewFigureSet({
   }, [])
 
   const load = useCallback((document: PlanViewFigureSetDocument) => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    setGenerating(false)
     setFigureSet(document)
-    setScope(scopeFromItems(document.items))
+    setScope(document.scope ?? (document.items.length ? scopeFromItems(document.items) : undefined))
     setActiveScenarioId(document.items[0]?.selection.scenarioId ?? '')
     setRuntime(Object.fromEntries(
       document.items.map((item) => [item.id, { status: 'stale' as const }]),
     ))
-    scenesRef.current.clear()
   }, [])
 
   const reset = useCallback(() => {
     abortRef.current?.abort()
+    abortRef.current = null
     setFigureSet(createPlanViewFigureSetDocument())
     setRuntime({})
-    setScope({
-      scenarioIds: [],
-      runIndicesByScenario: {},
-      resultParametersByScenario: {},
-    })
-    scenesRef.current.clear()
+    setScope(undefined)
     setGenerating(false)
   }, [])
 
@@ -385,8 +333,12 @@ export function usePlanViewFigureSet({
     figureSet,
     runtime,
     activeScenarioId,
+    draftItems,
+    draftIds,
     draftCount: draftItems.length,
-    reviewRequired: figureSet.items.some((item) => item.included && runtime[item.id]?.status !== 'ready'),
+    reviewRequired: generating || draftItems.length !== figureSet.items.length
+      || figureSet.items.some(item => !draftIds.has(item.id)
+        || item.included && runtime[item.id]?.status !== 'ready'),
     generating,
     setActiveScenarioId,
     setName: (name: string) => setFigureSet((current) => ({ ...current, name })),
@@ -410,14 +362,36 @@ export function usePlanViewFigureSet({
         direction,
       ))
     },
-    updateItemSettings: (id: string, settings: PlanViewResultSettings) => {
-      updateItem(id, (item) => ({ ...item, settings }))
-      updateRuntime(id, { status: 'stale' })
+    updateItemSettings: (candidate: PlanViewFigureSetItem, update: SetStateAction<PlanViewResultSettings>) => {
+      markStale()
+      setFigureSet(current => {
+        const prior = current.items.find(item => item.id === candidate.id) ?? candidate
+        const previous = { ...prior.settings, ...current.view }
+        const settings = typeof update === 'function' ? update(previous) : update
+        const view = { ...current.view, ...changedBatchView(previous, settings) }
+        const items = current.items.some(item => item.id === prior.id) ? current.items : [...current.items, prior]
+        return { ...current, view, items: items.map(item => ({
+          ...item, settings: { ...(item.id === prior.id ? settings : item.settings), ...view },
+        })) }
+      })
+    },
+    updateItemAnnotations: (candidate: PlanViewFigureSetItem, update: SetStateAction<MapAnnotation[]>) => {
+      markStale()
+      setFigureSet(current => {
+        const prior = current.items.find(item => item.id === candidate.id) ?? candidate
+        const annotations = typeof update === 'function' ? update(prior.annotations ?? EMPTY_ANNOTATIONS) : update
+        const item = { ...prior, annotations }
+        const items = current.items.some(item => item.id === prior.id)
+          ? current.items.map(other => other.id === prior.id ? item : other)
+          : [...current.items, item]
+        return { ...current, items }
+      })
     },
     updateParameterStyle: (
       resultParameter: string,
       style: PlanViewParameterStyle,
     ) => {
+      renderRevision.current += 1
       setFigureSet((current) => ({
         ...current,
         items: current.items.map((item) =>
@@ -441,7 +415,6 @@ export function usePlanViewFigureSet({
         }),
       ))
     },
-    sceneFor: (id: string) => scenesRef.current.get(id),
     generate,
     cancel,
     markStale,

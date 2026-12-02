@@ -26,6 +26,7 @@ import { WetDryKeyEditor } from './figure-elements/WetDryKeyEditor'
 type Props = {
   settings: FigureSettings
   availableElements?: readonly FigureElementPanelKey[]
+  titleFields?: readonly string[]
   activeElement: FigureElementPanelKey
   onActiveElementChange(key: FigureElementPanelKey): void
   onVisibilityChange(key: MapElementKey, visible: boolean): void
@@ -49,6 +50,7 @@ type Props = {
 export function FigureElementsPanel({
   settings,
   availableElements,
+  titleFields,
   activeElement,
   onActiveElementChange,
   onVisibilityChange,
@@ -197,6 +199,7 @@ export function FigureElementsPanel({
             settings={settings}
             onStyleChange={onStyleChange}
             onTitleTemplateChange={onTitleTemplateChange}
+            titleFields={titleFields}
           />
         ) : null}
         {activeElement === 'diffLegend' ? (

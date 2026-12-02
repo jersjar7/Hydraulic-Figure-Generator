@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState, type SetStateAction } from 'react'
 import { createDefaultAnnotationSettings } from '../../core/defaults'
 import type {
   AnnotationDefaults,
@@ -20,15 +20,28 @@ type Options = {
   settings: FigureSettings
   sceneReady: boolean
   keyboardEnabled: boolean
+  batchItemId?: string
+  batchAnnotations?: MapAnnotation[]
+  onBatchAnnotationsChange(update: SetStateAction<MapAnnotation[]>): void
 }
+
+const NO_ANNOTATIONS: MapAnnotation[] = []
 
 export function usePlanViewAnnotations({
   bounds,
   settings,
   sceneReady,
   keyboardEnabled,
+  batchItemId,
+  batchAnnotations,
+  onBatchAnnotationsChange,
 }: Options) {
-  const [annotations, setAnnotations] = useState<MapAnnotation[]>([])
+  const [singleAnnotations, setSingleAnnotations] = useState<MapAnnotation[]>([])
+  const annotations = batchItemId ? batchAnnotations ?? NO_ANNOTATIONS : singleAnnotations
+  const setAnnotations = useCallback((update: SetStateAction<MapAnnotation[]>) => {
+    if (batchItemId) onBatchAnnotationsChange(update)
+    else setSingleAnnotations(update)
+  }, [batchItemId, onBatchAnnotationsChange])
   const [annotationDefaults, setAnnotationDefaults] =
     useState<AnnotationDefaults>(createDefaultAnnotationSettings)
   const [panelView, setPanelView] = useState<AnnotationPanelView>('create')
@@ -68,7 +81,7 @@ export function usePlanViewAnnotations({
     annotationDefaults?: AnnotationDefaults
   }) => {
     controller.clearHistory()
-    setAnnotations(value.annotations ?? [])
+    setSingleAnnotations(value.annotations ?? [])
     setAnnotationDefaults(
       value.annotationDefaults ?? createDefaultAnnotationSettings(),
     )
@@ -81,9 +94,18 @@ export function usePlanViewAnnotations({
   }
 
   const reset = () => load({})
+  const { clearHistory } = controller
+  useEffect(() => {
+    clearHistory()
+    setSelectedId(null)
+    setAnnotationStart(null)
+    setTool('select')
+    setDragging(false)
+  }, [batchItemId, clearHistory])
 
   return {
     annotations,
+    singleAnnotations,
     annotationDefaults,
     annotationStart,
     tool,

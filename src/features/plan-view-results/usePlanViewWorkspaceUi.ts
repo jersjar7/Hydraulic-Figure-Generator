@@ -34,6 +34,7 @@ export function usePlanViewWorkspaceUi() {
       setLeftCollapsed: setter('leftCollapsed'),
       setRightOpen: setter('rightOpen'),
       setProductionMode: setter('productionMode'),
+      setBatchPanel: setter('batchPanel'),
       setActiveSection: setter('activeSection'),
       setActiveElement: setter('activeElement'),
     }

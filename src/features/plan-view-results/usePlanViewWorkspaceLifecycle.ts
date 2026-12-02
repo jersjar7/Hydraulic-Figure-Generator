@@ -26,8 +26,9 @@ type Options = {
   projectSession: HydraulicProjectWorkspaceValue['projectSession']
   projectDocument: HydraulicProjectWorkspaceValue['projectDocument']
   settings: PlanViewResultSettings
+  mode: 'figure' | 'set'
   reviewedSource: string | undefined
-  restoreSourceReview(key: string | undefined): void
+  restoreSourceReview(key: string | undefined, mode?: 'figure' | 'set'): void
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
   parameterStyles: PlanViewParameterStyleRegistry
   setParameterStyles: Dispatch<SetStateAction<PlanViewParameterStyleRegistry>>
@@ -47,6 +48,7 @@ type Options = {
 
 export function usePlanViewWorkspaceLifecycle(options: Options) {
   const { draftRetention } = usePlanViewWorkspacePersistence({
+    mode: options.mode,
     settings: options.settings,
     reviewedSource: options.reviewedSource,
     restoreSourceReview: options.restoreSourceReview,

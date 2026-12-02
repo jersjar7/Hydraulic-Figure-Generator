@@ -14,7 +14,7 @@ type Props = {
   mode: FigureProductionMode
   figureSet: ReturnType<typeof usePlanViewFigureSet>
   figureDocument: ReturnType<typeof usePlanViewFigureDocument>
-  onReturnToFigure?: () => void
+  onGenerateBatch(): void
   batchExport: {
     includedCount: number
     adding: boolean
@@ -29,7 +29,7 @@ export function PlanViewWorkspaceFooter({
   mode,
   figureSet,
   figureDocument,
-  onReturnToFigure,
+  onGenerateBatch,
   batchExport,
 }: Props) {
   if (mode === 'document') {
@@ -53,9 +53,10 @@ export function PlanViewWorkspaceFooter({
     )
   }
   if (mode === 'set') {
+    const hasPreviews = Object.values(figureSet.runtime).some(item => item.thumbnailUrl)
     return (
       <div className="generate-bar workspace-action-bar batch-action-footer">
-        {figureSet.reviewRequired && !figureSet.generating && (
+        {hasPreviews && figureSet.reviewRequired && !figureSet.generating && (
           <small>Refresh the previews for included figures before exporting.</small>
         )}
         <button
@@ -65,7 +66,7 @@ export function PlanViewWorkspaceFooter({
           data-testid="generate-figure-set"
           onClick={() => {
             if (figureSet.generating) figureSet.cancel()
-            else void figureSet.generate()
+            else onGenerateBatch()
           }}
         >
           {figureSet.generating
@@ -74,7 +75,7 @@ export function PlanViewWorkspaceFooter({
           <span>
             {figureSet.generating
               ? 'Cancel generation'
-              : figureSet.figureSet.items.length > 0
+              : hasPreviews
                 ? 'Regenerate batch figures'
                 : 'Generate batch figures'}
           </span>
@@ -111,10 +112,5 @@ export function PlanViewWorkspaceFooter({
       </div>
     )
   }
-  if (!onReturnToFigure) return null
-  return (
-    <div className="plan-view-figure-footer">
-      <button className="button secondary compact" type="button" onClick={onReturnToFigure}>Return to figure</button>
-    </div>
-  )
+  return null
 }

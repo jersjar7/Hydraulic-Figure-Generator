@@ -25,6 +25,7 @@ type Props = Omit<
   settings: PlanViewResultSettings
   resultOptions: PlanViewOutputOption[]
   waitingForDatasets: boolean
+  batchMode?: boolean
   onResultParameterChange(paramName: string): void
   onShowOverlaysChange(visible: boolean): void
   onReviewSource?: () => void
@@ -34,6 +35,7 @@ export function PlanViewProjectWorkflowPanel({
   settings,
   resultOptions,
   waitingForDatasets,
+  batchMode,
   onResultParameterChange,
   onShowOverlaysChange,
   onReviewSource,
@@ -43,10 +45,10 @@ export function PlanViewProjectWorkflowPanel({
     <HydraulicProjectPanel
       {...panelProps}
       inputCapabilities={planViewResultFigure.editor.inputs}
-      scenarioRoles={SCENARIO_ROLES}
+      scenarioRoles={batchMode ? [] : SCENARIO_ROLES}
       showOverlays={settings.showOverlays}
       onShowOverlaysChange={onShowOverlaysChange}
-      modelsFooter={
+      modelsFooter={!batchMode &&
         <>
           <PlanViewMapContentSection
             resultParameter={settings.resultParameter}

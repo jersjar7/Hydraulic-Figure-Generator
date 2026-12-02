@@ -352,7 +352,7 @@ export function ModelsWorkspace({
         </div>
       </section>
 
-      <section className="workflow-block">
+      {roles.length > 0 && <section className="workflow-block">
         <div className="block-title">
           <RefreshCcw size={17} aria-hidden="true" />
           <span>Figure roles</span>
@@ -373,9 +373,9 @@ export function ModelsWorkspace({
             onChange={(key) => onRoleChange(role, key)}
           />
         ))}
-      </section>
+      </section>}
 
-      <section className="workflow-block">
+      {selectedScenarioKeys.length > 0 && <section className="workflow-block">
         <div className="block-title">
           <RefreshCcw size={17} aria-hidden="true" />
           <span>Selected runs</span>
@@ -393,7 +393,7 @@ export function ModelsWorkspace({
             />
           )
         })}
-      </section>
+      </section>}
       {footer}
     </>
   )
