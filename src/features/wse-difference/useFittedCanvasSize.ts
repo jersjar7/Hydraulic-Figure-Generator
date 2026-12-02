@@ -6,9 +6,12 @@ import { FRAME_ASPECTS } from './workspaceConfiguration'
 export function useFittedCanvasSize(
   frameRef: RefObject<HTMLDivElement | null>,
   orientation: FigureSettings['orientation'],
+  active: boolean,
 ) {
   return useFittedCanvasAspect(
     frameRef,
     FRAME_ASPECTS[orientation],
+    undefined,
+    active,
   )
 }

@@ -76,6 +76,9 @@ export function deserializeHydraulicFigureProject(
       settings(figureInput.settings, `${figurePath}.settings`),
     )
   }
+  if (typeof figureInput.reviewedComparison === 'string') {
+    result.reviewedComparison = figureInput.reviewedComparison
+  }
   if (sharedInput.overlays !== undefined) {
     if (!Array.isArray(sharedInput.overlays)) {
       throw new Error(`${sharedPath}.overlays must be an array.`)

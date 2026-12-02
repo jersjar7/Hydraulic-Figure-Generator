@@ -10,6 +10,9 @@ export function ProjectLifecycleGate() {
       supported={projectLifecycle.isSupported}
       busy={projectLifecycle.busy}
       error={projectLifecycle.error}
+      replacement={projectLifecycle.replacement}
+      onSaveBeforeReplacement={projectLifecycle.saveBeforeReplacement}
+      onDiscardBeforeReplacement={projectLifecycle.proceedWithReplacement}
       onNew={projectCommands.requestNewProject}
       onCreate={projectLifecycle.createProject}
       onOpen={projectCommands.openProject}

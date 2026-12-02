@@ -23,27 +23,26 @@ type ScenarioRoles = Pick<
 export function reconcileScenarioRoles(
   scenarioIds: ConditionKey[],
   current: ScenarioRoles,
+  expectedIds: readonly ConditionKey[] = [],
 ): ScenarioRoles {
   if (scenarioIds.length === 0) return current
 
-  const baselineId = scenarioIds.includes(current.baselineId)
+  // A scenario referenced by the project can be temporarily absent while its files are reattached.
+  const isKnown = (key: ConditionKey) => scenarioIds.includes(key) || expectedIds.includes(key)
+  const temporaryPair = scenarioIds.length > 1 && current.baselineId === current.comparisonId
+  const baselineId = !temporaryPair && isKnown(current.baselineId)
     ? current.baselineId
     : scenarioIds.includes('EX')
       ? 'EX'
       : scenarioIds.includes('NA')
         ? 'NA'
         : scenarioIds[0]
-  const comparisonId =
-    [
-      current.comparisonId,
-      'PR',
-      'NA',
-      ...scenarioIds,
-    ].find(
-      (candidate) =>
-        scenarioIds.includes(candidate) && candidate !== baselineId,
+  const comparisonId = current.comparisonId !== baselineId && isKnown(current.comparisonId)
+    ? current.comparisonId
+    : ['PR', 'NA', ...scenarioIds].find(
+      (candidate) => scenarioIds.includes(candidate) && candidate !== baselineId,
     ) ?? baselineId
-  const assessmentId = scenarioIds.includes(current.assessmentId)
+  const assessmentId = isKnown(current.assessmentId)
     ? current.assessmentId
     : baselineId
 
@@ -82,12 +81,26 @@ export function useProjectSession() {
       datasetFileName: scenario.datasetFileName ?? '',
     })),
   [scenarios])
-  const inputReferences = currentInputReferences.length > 0
-    ? currentInputReferences
-    : expectedInputs
-  const missingInputReferences = inputReferences.filter((expected) => {
+  const inputReferences = useMemo(() => {
+    if (expectedInputs.length === 0) return currentInputReferences
+    const referencesByScenario = new Map(expectedInputs.map((input) => [input.scenarioKey, input]))
+    for (const loaded of currentInputReferences) {
+      const saved = referencesByScenario.get(loaded.scenarioKey)
+      referencesByScenario.set(loaded.scenarioKey, {
+        ...loaded,
+        geometryFileName: loaded.geometryFileName || saved?.geometryFileName || '',
+        datasetFileName: loaded.datasetFileName || saved?.datasetFileName || '',
+      })
+    }
+    return [...referencesByScenario.values()]
+  }, [currentInputReferences, expectedInputs])
+  const missingInputReferences = expectedInputs.flatMap((expected) => {
     const loaded = scenarios.find((scenario) => scenario.key === expected.scenarioKey)
-    return !loaded?.geometryFileName || !loaded.datasetFileName
+    const geometryFileName = loaded?.geometryFileName ? '' : expected.geometryFileName
+    const datasetFileName = loaded?.datasetFileName ? '' : expected.datasetFileName
+    return geometryFileName || datasetFileName
+      ? [{ ...expected, geometryFileName, datasetFileName }]
+      : []
   })
 
   useEffect(() => {
@@ -98,7 +111,7 @@ export function useProjectSession() {
       baselineId,
       comparisonId,
       assessmentId,
-    })
+    }, expectedInputs.map(({ scenarioKey }) => scenarioKey))
     if (reconciled.baselineId !== baselineId) {
       setBaselineId(reconciled.baselineId)
     }
@@ -110,11 +123,11 @@ export function useProjectSession() {
     }
 
     setRunByScenario((current) => {
-      const next: Record<ConditionKey, number> = {}
+      const next = { ...current }
       for (const id of ids) {
         const runCount = engine.runOptions(id).length
         const selected = current[id] ?? 0
-        next[id] = selected < runCount ? selected : 0
+        next[id] = runCount === 0 || selected < runCount ? selected : 0
       }
       const unchanged =
         Object.keys(current).length === Object.keys(next).length &&
@@ -126,6 +139,7 @@ export function useProjectSession() {
     baselineId,
     comparisonId,
     engine,
+    expectedInputs,
     scenarios,
   ])
 
@@ -144,6 +158,7 @@ export function useProjectSession() {
   const removeCondition = useCallback(
     (key: ConditionKey) => {
       engine.removeCondition(key)
+      setExpectedInputs((current) => current.filter((input) => input.scenarioKey !== key))
       delete savedCrsOverridesRef.current[key]
       setRunByScenario((current) => {
         const next = { ...current }

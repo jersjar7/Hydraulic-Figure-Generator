@@ -14,9 +14,8 @@ function canvas(width = 1650, height = 1275) {
 }
 
 describe('WSE workspace output controller', () => {
-  it('requires a generated scene before creating an export artifact', () => {
+  it('requires a generated scene before creating an export artifact', async () => {
     const controller = createWseWorkspaceOutputController({
-      canvasRef: { current: canvas() },
       scene: null,
       engine: new HydraulicEngine(),
       settings: createDefaultFigureSettings(),
@@ -32,10 +31,10 @@ describe('WSE workspace output controller', () => {
       appendNotices: () => undefined,
     })
 
-    assert.equal(controller.createExportFigure(), null)
+    assert.equal(await controller.createExportFigure(), null)
   })
 
-  it('creates an editable report figure from the current canvas and scene', () => {
+  it('renders an editable report figure without editor selection handles', async () => {
     let captures = 0
     const draft = {
       workspaceId: 'wse-difference',
@@ -43,7 +42,6 @@ describe('WSE workspace output controller', () => {
       source: '{"settings":{}}',
     }
     const controller = createWseWorkspaceOutputController({
-      canvasRef: { current: canvas() },
       scene: syntheticWseDifferenceScene(),
       engine: new HydraulicEngine(),
       settings: createDefaultFigureSettings(),
@@ -56,15 +54,19 @@ describe('WSE workspace output controller', () => {
       },
       setBusy: () => undefined,
       appendNotices: () => undefined,
+      renderExport: async ({ document }) => {
+        assert.deepEqual(document.selection, { annotationId: null, elementKey: null })
+        return canvas()
+      },
     })
 
-    const figure = controller.createExportFigure()
+    const figure = await controller.createExportFigure()
 
     assert.ok(figure)
     assert.equal(figure.title, 'WSE Difference - Existing vs Proposed')
     assert.equal(
       figure.caption,
-      'WSE Difference - Existing vs Proposed, Proposed 100YR minus Existing 100YR.',
+      'Proposed (Proposed 100YR) minus Existing (Existing 100YR). Final stored timesteps, in feet.',
     )
     assert.equal(figure.widthPx, 1650)
     assert.equal(figure.heightPx, 1275)

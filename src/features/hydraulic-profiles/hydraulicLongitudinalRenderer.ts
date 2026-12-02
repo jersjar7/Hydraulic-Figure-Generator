@@ -52,7 +52,7 @@ export function renderHydraulicLongitudinalDocument(
     width: canvas.width - (portrait ? 165 : 200),
     height: canvas.height - (portrait ? 315 : 255),
   }
-  const series = hydraulicProfileChartSeries(settings, scene.lines)
+  const series = hydraulicProfileChartSeries(settings, scene.lines, 'longitudinal')
   const visibleSlots = new Set(series.filter(({ visible }) => visible).map(({ id }) => id))
   const visibleLines = scene.lines.filter(({ datasetSlot }) => visibleSlots.has(datasetSlot))
   const culvertPoints = scene.culverts.flatMap(hydraulicLongitudinalCulvertPoints)

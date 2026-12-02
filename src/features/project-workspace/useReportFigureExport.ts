@@ -19,8 +19,6 @@ export function useReportFigureExport(workspaceId: FigureId) {
   const {
     reportAssembly,
     reportFigureEditTargets,
-    linkReportFigureEditTarget,
-    unlinkReportFigureEditTarget,
   } = useHydraulicProjectWorkspace()
   const target = useMemo(() => resolveReportFigureEditTarget(
     reportAssembly.document,
@@ -30,10 +28,8 @@ export function useReportFigureExport(workspaceId: FigureId) {
 
   const saveAsNew = useCallback((input: NewReportFigure) => {
     assertWorkspace(input, workspaceId)
-    const figure = reportAssembly.addFigure(input)
-    linkReportFigureEditTarget(figure)
-    return figure
-  }, [linkReportFigureEditTarget, reportAssembly, workspaceId])
+    return reportAssembly.addFigure(input)
+  }, [reportAssembly, workspaceId])
 
   const update = useCallback((input: NewReportFigure) => {
     assertWorkspace(input, workspaceId)
@@ -49,9 +45,5 @@ export function useReportFigureExport(workspaceId: FigureId) {
     target,
     saveAsNew,
     update,
-    unlink: useCallback(
-      () => unlinkReportFigureEditTarget(workspaceId),
-      [unlinkReportFigureEditTarget, workspaceId],
-    ),
   }
 }

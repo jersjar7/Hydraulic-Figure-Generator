@@ -38,6 +38,7 @@ export type HydraulicFigureProject = {
   version: number
   figure: typeof PROJECT_FIGURE
   settings?: ProjectSettings
+  reviewedComparison?: string
   overlays?: MapOverlay[]
   annotations?: MapAnnotation[]
   annotationDefaults?: Partial<AnnotationDefaults>
@@ -59,6 +60,7 @@ export type HydraulicFigureProjectFile = {
   figures: {
     [PROJECT_FIGURE]: {
       settings?: ProjectSettings
+      reviewedComparison?: string
       annotations?: MapAnnotation[]
       annotationDefaults?: Partial<AnnotationDefaults>
       assessment?: AssessmentWorkflowProject

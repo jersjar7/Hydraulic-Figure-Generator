@@ -35,6 +35,7 @@ export const wseWorkspaceDraft = defineWorkspaceDraftModule({
     createHydraulicFigureProject(createWseProjectSnapshot({
       ...draft.document,
       ...draft.project,
+      reviewedComparison: draft.reviewedComparison,
       scenarioSelection: draft.scenarioSelection,
       assessment: draft.assessment,
     })),

@@ -9,10 +9,10 @@ describe('Plan-View workspace UI state', () => {
   it('guides inputs, markup, and export through the existing panels without resetting selections', () => {
     const initial = { ...createPlanViewWorkspaceUiState(), activeElement: 'north' as const }
     const review = planViewWorkspaceUiReducer(initial, { type: 'guide/navigate', step: 'review' })
-    assert.equal(review.activeSection, 'annotations')
+    assert.equal(review.activeSection, 'frame')
     assert.equal(review.rightOpen, true)
     assert.equal(review.leftOpen, false)
-    assert.equal(review.leftCollapsed, true)
+    assert.equal(review.leftCollapsed, false)
     const exported = planViewWorkspaceUiReducer(review, { type: 'guide/navigate', step: 'export' })
     assert.equal(exported.activeSection, 'export')
     assert.equal(exported.guideStep, 'export')
@@ -36,7 +36,7 @@ describe('Plan-View workspace UI state', () => {
     const styling = planViewWorkspaceUiReducer(exported, {
       type: 'field/set', field: 'activeSection', value: 'elements',
     })
-    assert.equal(styling.guideStep, 'review')
+    assert.equal(styling.guideStep, 'figure')
   })
 
   it('updates one transient field without changing the others', () => {

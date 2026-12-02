@@ -59,6 +59,8 @@ export class HydraulicEngine {
 
   private fileSequence = 0
 
+  private resetRevision = 0
+
   private h5Runtime: H5Runtime | null = null
 
   private unlinkFile(path: string | undefined) {
@@ -88,7 +90,9 @@ export class HydraulicEngine {
     files: File[],
     projectionOverrides: Readonly<Record<ConditionKey, string>> = {},
   ) {
+    const revision = this.resetRevision
     const wasm = await getH5Runtime()
+    if (revision !== this.resetRevision) return []
     this.h5Runtime = wasm
     const notices: IngestNotice[] = []
 
@@ -97,7 +101,9 @@ export class HydraulicEngine {
       let h5File: H5File | undefined
       let keepFileOpen = false
       try {
-        const bytes = new Uint8Array(await file.arrayBuffer())
+        const buffer = await file.arrayBuffer()
+        if (revision !== this.resetRevision) return []
+        const bytes = new Uint8Array(buffer)
         this.fileSequence += 1
         path = `hydraulic_${this.fileSequence}_${file.name.replace(/[^\w.]/g, '_')}`
         try {
@@ -172,6 +178,7 @@ export class HydraulicEngine {
           })
         }
       } catch (error) {
+        if (revision !== this.resetRevision) return []
         notices.push({
           level: 'error',
           text: `${file.name}: ${error instanceof Error ? error.message : String(error)}`,
@@ -206,6 +213,7 @@ export class HydraulicEngine {
   }
 
   reset() {
+    this.resetRevision += 1
     for (const condition of this.conditions.values()) {
       this.releaseDataset(condition)
     }

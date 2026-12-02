@@ -18,6 +18,18 @@ export const CROSS_SECTION_SETTINGS_SECTIONS = [
     description: 'Select, draw, edit, or clear the sampled cross-section line.',
   },
   {
+    key: 'assessment',
+    label: 'WSE Lines',
+    title: 'WSE assessment lines',
+    description: 'Generate section candidates and choose their centerline crossings.',
+  },
+  {
+    key: 'layers',
+    label: 'Layers',
+    title: 'Map overlays',
+    description: 'Add or style zipped shapefiles, such as the stationing centerline.',
+  },
+  {
     key: 'export',
     label: 'Export',
     title: 'Export figure',

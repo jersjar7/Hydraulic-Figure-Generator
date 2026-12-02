@@ -5,9 +5,12 @@ import type {
   ChartLineStyle,
   ChartSeriesControl,
 } from '../../core/contracts/chartStyle'
-import type {
-  CrossSectionFigureSettings,
-  CrossSectionSeriesKey,
+import { runDisplayName } from '../../core/hydraulics/runDisplayName'
+import type { RunSelection } from '../../core/types'
+import {
+  CROSS_SECTION_DEFAULT_SERIES_LABELS,
+  type CrossSectionFigureSettings,
+  type CrossSectionSeriesKey,
 } from './crossSectionSettings'
 
 const SERIES_KEYS: readonly CrossSectionSeriesKey[] = [
@@ -90,8 +93,20 @@ export function crossSectionChartAxes(
   }
 }
 
-export function crossSectionChartSeries(settings: CrossSectionFigureSettings) {
-  return orderedKeys(settings).map((key) => seriesValue(settings, key))
+export type CrossSectionSeriesSources = { baseline?: RunSelection; comparison?: RunSelection }
+
+export function crossSectionChartSeries(settings: CrossSectionFigureSettings, sources?: CrossSectionSeriesSources) {
+  return orderedKeys(settings).map((key) => {
+    const series = seriesValue(settings, key)
+    if (series.label !== CROSS_SECTION_DEFAULT_SERIES_LABELS[key]) return series
+    const baseline = key.startsWith('existing')
+    const source = baseline ? sources?.baseline : sources?.comparison
+    const scenario = source?.condition.label ?? (baseline ? 'Baseline' : 'Comparison')
+    if (key.endsWith('ground')) return { ...series, label: `${scenario} Ground` }
+    const run = source ? runDisplayName(source.run.name) : ''
+    const runLabel = run.toLowerCase().startsWith(`${scenario.toLowerCase()} `) ? run : [scenario, run].filter(Boolean).join(' · ')
+    return { ...series, label: `${runLabel} WSE` }
+  })
 }
 
 export function applyCrossSectionChartLayout(

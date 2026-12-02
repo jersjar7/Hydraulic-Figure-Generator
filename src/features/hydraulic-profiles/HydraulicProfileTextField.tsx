@@ -55,6 +55,7 @@ export function HydraulicProfileTextField({
         <textarea
           className={`profile-paste${large ? ' large' : ''}`}
           aria-label={label}
+          placeholder="Paste the copied SMS text here"
           spellCheck={false}
           value={value}
           onChange={(event) => onChange(event.currentTarget.value)}

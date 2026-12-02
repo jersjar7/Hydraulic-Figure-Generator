@@ -26,6 +26,7 @@ export function usePlanViewWorkspaceUi() {
     return {
       openInputs: () => dispatch({ type: 'guide/navigate', step: 'inputs' }),
       openReview: () => dispatch({ type: 'guide/navigate', step: 'review' }),
+      openFigure: () => dispatch({ type: 'guide/navigate', step: 'figure' }),
       openExport: () => dispatch({ type: 'guide/navigate', step: 'export' }),
       setNotices: setter('notices'),
       setBusy: setter('busy'),

@@ -49,7 +49,7 @@ describe('shared chart styling controls', () => {
     })
     const moved = moveCrossSectionSeries(renamed, 'proposed-wse', -1)
 
-    assert.equal(settings.existingWseLabel, 'Existing 100-Year WSE')
+    assert.equal(crossSectionChartSeries(settings)[2].label, 'Baseline WSE')
     assert.equal(renamed.existingWseLabel, 'Baseline WSE')
     assert.equal(renamed.showExistingWse, false)
     assert.equal(crossSectionChartSeries(moved)[2].id, 'proposed-wse')

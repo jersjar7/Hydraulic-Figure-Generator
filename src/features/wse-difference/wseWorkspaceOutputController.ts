@@ -1,5 +1,5 @@
-import type { RefObject } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
+import { createWseDifferenceRenderDocument } from '../../core/mapRenderer'
 import type {
   AssessmentMapLayer,
   FigureSettings,
@@ -11,9 +11,9 @@ import type {
 } from '../../core/types'
 import { createWseMapExportAction } from './wseMapExportAction'
 import { createWseReportFigure } from './wseReportAdapter'
+import { renderWseDifferenceExport } from './exportWseDifference'
 
 type Options = {
-  canvasRef: RefObject<HTMLCanvasElement | null>
   scene: WseDifferenceScene | null
   engine: HydraulicEngine
   settings: FigureSettings
@@ -23,10 +23,10 @@ type Options = {
   captureDraft(): WorkspaceDraftSnapshot
   setBusy(busy: boolean): void
   appendNotices(notices: IngestNotice[]): void
+  renderExport?: typeof renderWseDifferenceExport
 }
 
 export function createWseWorkspaceOutputController({
-  canvasRef,
   scene,
   engine,
   settings,
@@ -36,24 +36,28 @@ export function createWseWorkspaceOutputController({
   captureDraft,
   setBusy,
   appendNotices,
+  renderExport = renderWseDifferenceExport,
 }: Options) {
-  const downloadMap = createWseMapExportAction({
+  const createDocument = () => scene ? createWseDifferenceRenderDocument({
     scene,
-    engine,
+    commonBounds: engine.commonBounds(),
     settings,
     overlays,
     assessment,
     annotations,
-    setBusy,
-    appendNotices,
-  })
-  const createExportFigure = () => {
-    if (!scene || !canvasRef.current) return null
-    return createWseReportFigure(
-      canvasRef.current,
-      scene,
-      captureDraft(),
-    )
+  }) : null
+  const downloadMap = createWseMapExportAction({ createDocument, setBusy, appendNotices })
+  const createExportFigure = async (signal?: AbortSignal) => {
+    const document = createDocument()
+    if (!scene || !document || signal?.aborted) return null
+    const draft = captureDraft()
+    setBusy(true)
+    try {
+      const canvas = await renderExport({ document, signal })
+      return signal?.aborted ? null : createWseReportFigure(canvas, scene, draft)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return { downloadMap, createExportFigure }

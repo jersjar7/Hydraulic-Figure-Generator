@@ -5,16 +5,20 @@ import {
   useState,
 } from 'react'
 import '../../App.css'
-import { HydraulicProjectPanel } from '../../components/project-data/HydraulicProjectPanel'
+import { LayersWorkspace } from '../../components/project-data/LayersWorkspace'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
 import { formatStation } from '../../core/centerlineStationing'
 import type { WseAssessmentLine } from '../../core/types'
 import { useAssessmentWorkflow } from '../assessment-lines/useAssessmentWorkflow'
 import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicProjectWorkspace'
+import { getComparisonSourceReview } from '../project-workspace/comparisonSourceReview'
+import { HydraulicComparisonInputs, HydraulicComparisonReview } from '../project-workspace/components/HydraulicComparisonSetup'
 import { useAssessmentMapLayers } from '../wse-difference/useAssessmentMapLayers'
 import { type CrossSectionSettingsSectionKey } from './crossSectionDefinition'
 import { crossSectionFigure } from './crossSectionFigure'
 import { CrossSectionCanvas } from './CrossSectionCanvas'
+import { CrossSectionGuide, type CrossSectionGuideStep } from './CrossSectionGuide'
+import { CrossSectionMapTools } from './CrossSectionMapTools'
 import { CrossSectionSettingsPanel } from './CrossSectionSettingsPanel'
 import { createDefaultCrossSectionSettings } from './crossSectionSettings'
 import { useCrossSectionGeneration } from './useCrossSectionGeneration'
@@ -22,6 +26,8 @@ import { useCrossSectionRendering } from './useCrossSectionRendering'
 import { useCrossSectionSelection } from './useCrossSectionSelection'
 import { CROSS_SECTION_WORKSPACE_SETTINGS } from './crossSectionSettingsSections'
 import { ReportFigureExportActions } from '../project-workspace/ReportFigureExportActions'
+import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
+import { ReportSourceEditBanner } from '../report-assembly/ReportSourceEditBanner'
 import { createDefaultCrossSectionMapSettings } from './crossSectionWorkspaceDefaults'
 import { useCrossSectionWorkspaceUi } from './useCrossSectionWorkspaceUi'
 import { useCrossSectionWorkspaceLifecycle } from './useCrossSectionWorkspaceLifecycle'
@@ -41,24 +47,26 @@ export function CrossSectionWorkspace() {
     runByScenario,
   } = projectSession
   const { overlays } = projectDocument
+  const source = getComparisonSourceReview(projectSession)
+  const [reviewedComparison, setReviewedComparison] = useState<string>()
+  const [requestedStep, setRequestedStep] = useState<CrossSectionGuideStep | null>(null)
+  const [uploadIssue, setUploadIssue] = useState('')
+  const ready = Boolean(source.key && source.key === reviewedComparison)
   const [settings, setSettings] = useState(createDefaultCrossSectionSettings)
   const [mapSettings, setMapSettings] = useState(
     createDefaultCrossSectionMapSettings,
   )
   const [assessmentInterval, setAssessmentInterval] = useState(1)
+  const [assessmentRunOverride, setAssessmentRunOverride] = useState<number | null>(null)
   const assessmentWorkflow = useAssessmentWorkflow(assessmentInterval)
   const assessmentState = assessmentWorkflow.state
   const ui = useCrossSectionWorkspaceUi()
   const {
     notices,
     busy,
-    leftOpen,
-    leftCollapsed,
     rightOpen,
     activeSection,
     setBusy,
-    setLeftOpen,
-    setLeftCollapsed,
     setRightOpen,
     setActiveSection,
     appendNotices,
@@ -67,8 +75,8 @@ export function CrossSectionWorkspace() {
 
   const baselineRun = runByScenario[baselineId] ?? 0
   const comparisonRun = runByScenario[comparisonId] ?? 0
-  const assessmentRun = runByScenario[assessmentId] ?? 0
-  const ready = engine.isReady(baselineId, comparisonId)
+  const assessmentRun = assessmentRunOverride !== null && engine.runOptions(assessmentId)[assessmentRunOverride]
+    ? assessmentRunOverride : runByScenario[assessmentId] ?? 0
   const baselineLabel = engine.condition(baselineId)?.label ?? 'Baseline'
   const comparisonLabel = engine.condition(comparisonId)?.label ?? 'Comparison'
   const assessmentCondition = engine.condition(assessmentId)
@@ -85,12 +93,8 @@ export function CrossSectionWorkspace() {
     if (!assessmentLayers.stationedAssessmentLines) {
       return assessmentState.collection.lines
     }
-    const included = assessmentLayers.stationedAssessmentLines.items.filter(
-      (item) => item.status === 'included',
-    )
-    return included.length > 0
-      ? included.map((item) => item.line)
-      : assessmentState.collection.lines
+    return assessmentLayers.stationedAssessmentLines.items
+      .filter((item) => item.status === 'included').map((item) => item.line)
   }, [
     assessmentLayers.stationedAssessmentLines,
     assessmentState.collection.lines,
@@ -103,9 +107,9 @@ export function CrossSectionWorkspace() {
       )
       return stationed?.selectedIntersection
         ? `Section ${formatStation(stationed.selectedIntersection.stationFeet)}`
-        : `Existing WSE ${line.level.toFixed(2)} ft`
+        : `${assessmentCondition?.label ?? 'Assessment'} WSE ${line.level.toFixed(2)} ft`
     },
-    [assessmentLayers.stationedAssessmentLines],
+    [assessmentCondition?.label, assessmentLayers.stationedAssessmentLines],
   )
   const selection = useCrossSectionSelection({
     engine,
@@ -122,7 +126,6 @@ export function CrossSectionWorkspace() {
     selectedAssessmentLineId,
     drawingStart,
     drawing,
-    view,
   } = selection
 
   const generation = useCrossSectionGeneration({
@@ -140,34 +143,48 @@ export function CrossSectionWorkspace() {
     assessmentWorkflow,
     setBusy,
     appendNotices,
-    showChart: () => selection.setView('chart'),
   })
-  const { mapScene, chartScene } = generation
+  const { mapScene, mapError, chartError } = generation
+  const sampled = ready && generation.chartScene?.line === selectedLine ? generation.chartScene : null
+  const chartScene = sampled?.samples.some(({ baselineGround }) => baselineGround != null)
+    && sampled.samples.some(({ comparisonGround }) => comparisonGround != null) ? sampled : null
+  const lineIssue = chartError || (sampled && !chartScene ? 'This line misses at least one mesh. Draw or adjust a line that crosses both models.' : '')
+  const requested = requestedStep ?? (ready ? selectedLine ? 'figure' : 'section' : 'inputs')
+  const step: CrossSectionGuideStep = !source.canReview ? 'inputs'
+    : requested === 'inputs' || requested === 'review' ? requested
+    : !ready ? 'review'
+    : !selectedLine || lineIssue ? 'section' : requested
+  const mapOpen = step === 'section'
+  const plotOpen = step === 'figure' || step === 'export'
+  const view = mapOpen ? 'map' : 'chart'
 
-  useCrossSectionRendering({
+  const { mapPainted, mapRenderError } = useCrossSectionRendering({
     canvasRef,
     view,
-    chartScene,
-    mapScene,
+    chartScene: plotOpen ? chartScene : null,
+    mapScene: mapOpen ? mapScene : null,
     engine,
     mapSettings,
     settings,
     overlays,
-    assessmentLines: assessmentState.collection,
+    assessment: assessmentLayers.displayLayer,
     selectedLine,
-    setBusy,
-    appendNotices,
   })
 
   const lifecycle = useCrossSectionWorkspaceLifecycle({
+    reviewedComparison: ready ? reviewedComparison : undefined,
+    restoreReview: (key) => { setReviewedComparison(key); setRequestedStep(null) },
+    invalidateReview: () => setReviewedComparison(undefined),
     projectSession,
     projectDocument,
     assessmentWorkflow,
     assessmentInterval,
+    assessmentRunOverride,
     settings,
     selectedLine,
     selectedAssessmentLineId,
     setAssessmentInterval,
+    setAssessmentRunOverride,
     setSettings,
     setMapSettings,
     generation,
@@ -176,48 +193,67 @@ export function CrossSectionWorkspace() {
     appendNotices,
   })
   const output = createCrossSectionWorkspaceOutputController({
-    canvasRef,
     scene: chartScene,
     settings,
     baselineLabel,
     comparisonLabel,
     captureDraft: lifecycle.workspaceDraft.capture,
   })
+  const reportActions = useReportFigureSave({
+    workspaceId: crossSectionFigure.id, canExport: plotOpen && Boolean(chartScene) && !busy,
+    createFigure: output.createExportFigure,
+    onSuccess: (text) => appendNotices([{ level: 'success', text }]),
+  })
+  const openStep = (next: CrossSectionGuideStep) => {
+    if ((next === 'review' && !source.canReview) || (next === 'section' && !ready)) return
+    if ((next === 'figure' || next === 'export') && (!chartScene || drawing)) return
+    if (next !== 'section') selection.cancelDrawing()
+    setRequestedStep(next)
+    setActiveSection(next === 'section' ? 'section' : next === 'export' ? 'export' : 'display')
+    setRightOpen(next === 'export')
+  }
+  const onFiles = async (files: File[]) => {
+    setUploadIssue('')
+    const result = await lifecycle.projectInputs.handleH5Files(files)
+    setUploadIssue(result.filter(({ level }) => level !== 'success').map(({ text }) => text).join(' '))
+  }
+  const mapTools = CROSS_SECTION_WORKSPACE_SETTINGS.filter(({ key }) => key === 'section' || key === 'assessment' || key === 'layers')
+  const figureTools = CROSS_SECTION_WORKSPACE_SETTINGS.filter(({ key }) => key !== 'assessment' && key !== 'layers')
+  const availableTools = mapOpen ? mapTools : figureTools
+  const panel = availableTools.some(({ key }) => key === activeSection) ? activeSection : mapOpen ? 'section' : 'display'
+  const layers = <LayersWorkspace busy={busy} overlays={overlays} showOverlays={mapSettings.showOverlays}
+    onOverlayFiles={lifecycle.projectInputs.handleOverlayFiles}
+    onShowOverlaysChange={(showOverlays) => setMapSettings((current) => ({ ...current, showOverlays }))}
+    onUpdateOverlay={lifecycle.projectInputs.updateOverlay} onRemoveOverlay={lifecycle.projectInputs.removeOverlay} />
+  const zoomMap = (amount: number) => setMapSettings((current) => ({
+    ...current, zoom: Math.min(4, Math.max(0.35, current.zoom + amount)),
+  }))
 
   return (
     <FigureWorkspaceScaffold<CrossSectionSettingsSectionKey>
+      sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
       figureLabel={crossSectionFigure.label}
-      comparisonDescription={`${comparisonLabel} vs ${baselineLabel}`}
-      inputsCollapsed={leftCollapsed}
-      leftPanelOpen={leftOpen}
+      comparisonDescription={source.canReview ? `${comparisonLabel} vs ${baselineLabel}` : ''}
+      inputsCollapsed={false}
+      leftPanelOpen={false}
       rightPanelOpen={rightOpen}
       busy={busy}
       notices={notices}
-      settingsSections={CROSS_SECTION_WORKSPACE_SETTINGS}
-      activeSettingsSection={activeSection}
-      onOpenLeftPanel={() => {
-        setLeftCollapsed(false)
-        setLeftOpen(true)
-      }}
+      settingsSections={availableTools}
+      activeSettingsSection={panel}
+      showSettingsPanel={mapOpen || plotOpen}
+      settingsHeading={mapOpen ? 'Line selection tools' : undefined}
+      showMapActions={mapOpen}
+      onOpenLeftPanel={() => openStep('inputs')}
       onOpenRightPanel={() => setRightOpen(true)}
-      onCloseMobilePanels={() => {
-        setLeftOpen(false)
-        setRightOpen(false)
-      }}
+      onCloseMobilePanels={() => setRightOpen(false)}
       onCloseSettingsPanel={() => setRightOpen(false)}
-      onSettingsSectionChange={setActiveSection}
-      onZoomOut={() =>
-        setMapSettings((current) => ({
-          ...current,
-          zoom: Math.max(0.35, current.zoom - 0.1),
-        }))
-      }
-      onZoomIn={() =>
-        setMapSettings((current) => ({
-          ...current,
-          zoom: Math.min(4, current.zoom + 0.1),
-        }))
-      }
+      onSettingsSectionChange={(section) => {
+        setActiveSection(section)
+        if (!mapOpen) setRequestedStep(section === 'export' ? 'export' : 'figure')
+      }}
+      onZoomOut={() => zoomMap(-0.1)}
+      onZoomIn={() => zoomMap(0.1)}
       onFitFrame={() =>
         setMapSettings((current) => ({
           ...current,
@@ -227,58 +263,58 @@ export function CrossSectionWorkspace() {
           rotation: 0,
         }))
       }
-      projectPanel={
-        <HydraulicProjectPanel
-          inputCapabilities={crossSectionFigure.editor.inputs}
-          mobileOpen={leftOpen}
-          collapsed={leftCollapsed}
-          busy={busy}
-          projectSession={projectSession}
-          assessmentWorkflow={assessmentWorkflow}
-          assessmentInterval={assessmentInterval}
-          centerlineCandidates={assessmentLayers.centerlineCandidates}
-          stationedAssessmentLines={assessmentLayers.stationedAssessmentLines}
-          overlays={overlays}
-          showOverlays={mapSettings.showOverlays}
-          projectInputs={lifecycle.projectInputs}
-          onCollapse={() => setLeftCollapsed(true)}
-          onExpand={() => setLeftCollapsed(false)}
-          onMobileClose={() => setLeftOpen(false)}
-          onAssessmentIntervalChange={lifecycle.changeAssessmentInterval}
-          onGenerateAssessmentLines={generation.generateAssessmentLines}
-          onShowOverlaysChange={(showOverlays) =>
-            setMapSettings((current) => ({ ...current, showOverlays }))
-          }
-          onReset={() =>
-            projectCommands.confirmWorkspaceReset(lifecycle.resetProject)
-          }
-        />
-      }
-      mapContent={
+      projectPanel={null}
+      workflowContent={<CrossSectionGuide step={step} canReview={source.canReview} sourcesReviewed={ready}
+        canOpenChart={Boolean(chartScene)} mapReady={mapPainted} busy={busy} drawing={drawing}
+        drawingStartSet={Boolean(drawingStart)} selectedLine={selectedLine} issue={selection.drawingIssue || (!drawing ? lineIssue : '')}
+        onStep={openStep} onDraw={selection.startDrawing}
+        onAssessment={() => { selection.cancelDrawing(); setActiveSection('assessment'); setRightOpen(true) }}
+        onDownload={plotOpen && chartScene ? output.download : undefined} />}
+      mapContent={step === 'inputs' ? (
+        <HydraulicComparisonInputs variant="cross-section" session={projectSession} projectInputs={lifecycle.projectInputs}
+          source={source} busy={busy} uploadIssue={uploadIssue} onFiles={onFiles} onReview={() => openStep('review')}
+          onReset={() => projectCommands.confirmWorkspaceReset(() => { setUploadIssue(''); lifecycle.resetProject() })}
+          optionalTools={layers} />
+      ) : step === 'review' ? (
+        <HydraulicComparisonReview variant="cross-section" session={projectSession} projectInputs={lifecycle.projectInputs}
+          source={source} busy={busy} onInputs={() => openStep('inputs')}
+          onConfirm={() => { if (source.key) { setReviewedComparison(source.key); setRequestedStep('section'); setActiveSection('section') } }} />
+      ) : (
         <CrossSectionCanvas
           view={view}
-          mapScene={mapScene}
+          mapScene={mapPainted ? mapScene : null}
           chartScene={chartScene}
           drawing={drawing}
-          drawingStartSet={Boolean(drawingStart)}
+          mapError={mapError || mapRenderError}
           draggingEndpoint={selection.draggingEndpoint}
           orientation={settings.orientation}
           canvasRef={canvasRef}
-          onViewChange={selection.setView}
           onPointerDown={selection.handleCanvasPointerDown}
           onPointerMove={selection.handleCanvasPointerMove}
           onPointerUp={selection.handleCanvasPointerUp}
           onPointerCancel={selection.handleCanvasPointerCancel}
         />
-      }
-      settingsContent={
+      )}
+      settingsContent={panel === 'layers' ? layers : panel === 'assessment' ? (
+        <CrossSectionMapTools session={projectSession} workflow={assessmentWorkflow} layers={assessmentLayers}
+          mapSettings={mapSettings} setMapSettings={setMapSettings} assessmentRun={assessmentRun}
+          busy={busy} selectableLines={assessmentOptions}
+          onScenarioChange={(id) => { setAssessmentRunOverride(null); lifecycle.projectInputs.changeScenarioRole('assessment', id) }}
+          onRunChange={(index) => { setAssessmentRunOverride(index); assessmentWorkflow.clear(assessmentInterval) }}
+          onIntervalChange={lifecycle.changeAssessmentInterval} onGenerate={generation.generateAssessmentLines}
+          onClear={() => assessmentWorkflow.clear(assessmentInterval)}
+          onChooseLine={(id) => { selection.chooseAssessmentLine(id); setActiveSection('section'); setRightOpen(false) }} />
+      ) : (
         <CrossSectionSettingsPanel
-          section={activeSection}
+          section={panel}
           settings={settings}
           assessmentLines={assessmentOptions}
           selectedAssessmentLineId={selectedAssessmentLineId}
           selectedLine={selectedLine}
           drawing={drawing}
+          showLineActions={false}
+          assessmentLabel={labelForAssessmentLine}
+          sources={source}
           canDownload={Boolean(chartScene)}
           onSettingsChange={setSettings}
           onAssessmentLineChange={selection.chooseAssessmentLine}
@@ -292,18 +328,11 @@ export function CrossSectionWorkspace() {
             }))
           }}
           onClearLine={selection.clearSelectedLine}
-          onShowMap={() => selection.setView('map')}
-          exportActions={
-            <ReportFigureExportActions
-              workspaceId={crossSectionFigure.id}
-              canExport={Boolean(chartScene && canvasRef.current)}
-              createFigure={output.createExportFigure}
-              onSuccess={(text) => appendNotices([{ level: 'success', text }])}
-            />
-          }
+          onShowMap={() => openStep('section')}
+          exportActions={<ReportFigureExportActions actions={reportActions} />}
           onDownload={output.download}
         />
-      }
+      )}
     />
   )
 }

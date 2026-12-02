@@ -29,6 +29,7 @@ import {
   crossSectionChartLayout,
   crossSectionChartLegend,
   crossSectionChartSeries,
+  type CrossSectionSeriesSources,
   moveCrossSectionSeries,
   updateCrossSectionSeries,
 } from './crossSectionChartStyle'
@@ -40,6 +41,9 @@ type Props = {
   selectedAssessmentLineId: string
   selectedLine: CrossSectionLine | null
   drawing: boolean
+  showLineActions?: boolean
+  assessmentLabel?(line: WseAssessmentLine): string
+  sources?: CrossSectionSeriesSources
   canDownload: boolean
   exportActions: ReactNode
   onSettingsChange(
@@ -76,6 +80,9 @@ export function CrossSectionSettingsPanel({
   selectedAssessmentLineId,
   selectedLine,
   drawing,
+  showLineActions = true,
+  assessmentLabel,
+  sources,
   canDownload,
   exportActions,
   onSettingsChange,
@@ -96,26 +103,30 @@ export function CrossSectionSettingsPanel({
     <ControlSection>
       {section === 'section' ? (
         <div className="cross-settings-stack">
-          <button className="button secondary full" type="button" onClick={onShowMap}>
+          {showLineActions && <button className="button secondary full" type="button" onClick={onShowMap}>
             <Map size={16} aria-hidden="true" />
             Show selection map
-          </button>
-          <Field label="Existing WSE assessment line">
+          </button>}
+          <Field label="WSE assessment line">
             <select
               value={selectedAssessmentLineId}
+              disabled={assessmentLines.length === 0}
               onChange={(event) =>
                 onAssessmentLineChange(event.currentTarget.value)
               }
             >
               <option value="">Choose a generated line</option>
+              {selectedAssessmentLineId && selectedLine?.source === 'assessment'
+                && !assessmentLines.some(({ id }) => id === selectedAssessmentLineId)
+                && <option value={selectedAssessmentLineId}>{selectedLine.label}</option>}
               {assessmentLines.map((line) => (
                 <option value={line.id} key={line.id}>
-                  {line.level.toFixed(2)} ft · {line.lengthFeet.toFixed(0)} ft long
+                  {assessmentLabel?.(line) ?? `${line.level.toFixed(2)} ft`} · {line.lengthFeet.toFixed(0)} ft long
                 </option>
               ))}
             </select>
           </Field>
-          <button
+          {showLineActions && <button
             className={`button secondary full${drawing ? ' active' : ''}`}
             type="button"
             onClick={onStartDrawing}
@@ -126,7 +137,7 @@ export function CrossSectionSettingsPanel({
               <MousePointer2 size={16} aria-hidden="true" />
             )}
             {drawing ? 'Cancel drawing' : 'Draw manual section'}
-          </button>
+          </button>}
           {selectedLine ? (
             <div
               className="selected-section-card"
@@ -267,7 +278,7 @@ export function CrossSectionSettingsPanel({
       {section === 'styles' ? (
         <div className="cross-settings-stack">
           <ChartSeriesControls
-            series={crossSectionChartSeries(settings)}
+            series={crossSectionChartSeries(settings, sources)}
             onLabelChange={(id, label) => onSettingsChange((current) =>
               updateCrossSectionSeries(current, id, { label }))}
             onStyleChange={(id, style) => onSettingsChange((current) =>

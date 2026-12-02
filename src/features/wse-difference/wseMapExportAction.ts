@@ -1,50 +1,24 @@
-import type { HydraulicEngine } from '../../core/hydraulicEngine'
-import { createWseDifferenceRenderDocument } from '../../core/mapRenderer'
-import type {
-  AssessmentMapLayer,
-  FigureSettings,
-  IngestNotice,
-  MapAnnotation,
-  MapOverlay,
-  WseDifferenceScene,
-} from '../../core/types'
+import type { WseDifferenceRenderDocument } from '../../core/mapRenderer'
+import type { IngestNotice } from '../../core/types'
 import { downloadWseDifferencePng } from './exportWseDifference'
 
 type Options = {
-  scene: WseDifferenceScene | null
-  engine: HydraulicEngine
-  settings: FigureSettings
-  overlays: MapOverlay[]
-  assessment: AssessmentMapLayer
-  annotations: MapAnnotation[]
+  createDocument(): WseDifferenceRenderDocument | null
   setBusy(busy: boolean): void
   appendNotices(notices: IngestNotice[]): void
 }
 
 export function createWseMapExportAction({
-  scene,
-  engine,
-  settings,
-  overlays,
-  assessment,
-  annotations,
+  createDocument,
   setBusy,
   appendNotices,
 }: Options) {
   return async function downloadMap() {
-    if (!scene) return
+    const document = createDocument()
+    if (!document) return
     setBusy(true)
     try {
-      await downloadWseDifferencePng({
-        document: createWseDifferenceRenderDocument({
-          scene,
-          commonBounds: engine.commonBounds(),
-          settings,
-          overlays,
-          assessment,
-          annotations,
-        }),
-      })
+      await downloadWseDifferencePng({ document })
     } catch (error) {
       appendNotices([
         {

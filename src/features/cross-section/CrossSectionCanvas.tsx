@@ -20,11 +20,10 @@ type Props = {
   mapScene: WseDifferenceScene | null
   chartScene: HydraulicCrossSectionScene | null
   drawing: boolean
-  drawingStartSet: boolean
   draggingEndpoint: boolean
   orientation: 'landscape' | 'portrait'
   canvasRef: RefObject<HTMLCanvasElement | null>
-  onViewChange(view: 'map' | 'chart'): void
+  mapError: string
   onPointerDown: PointerEventHandler<HTMLCanvasElement>
   onPointerMove: PointerEventHandler<HTMLCanvasElement>
   onPointerUp: PointerEventHandler<HTMLCanvasElement>
@@ -36,11 +35,10 @@ export function CrossSectionCanvas({
   mapScene,
   chartScene,
   drawing,
-  drawingStartSet,
   draggingEndpoint,
   orientation,
   canvasRef,
-  onViewChange,
+  mapError,
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -59,42 +57,15 @@ export function CrossSectionCanvas({
   )
   return (
     <>
-      <div className="cross-section-view-tabs" role="tablist" aria-label="Cross-section workspace view">
-        <button
-          className={view === 'map' ? 'active' : ''}
-          type="button"
-          role="tab"
-          aria-selected={view === 'map'}
-          onClick={() => onViewChange('map')}
-        >
-          <Map size={15} aria-hidden="true" />
-          Select line
-        </button>
-        <button
-          className={view === 'chart' ? 'active' : ''}
-          type="button"
-          role="tab"
-          aria-selected={view === 'chart'}
-          disabled={!chartScene}
-          onClick={() => onViewChange('chart')}
-        >
-          <LineChart size={15} aria-hidden="true" />
-          Cross section
-        </button>
-      </div>
       {!visible ? (
         <div className="map-empty">
           <div className="empty-symbol">
             {view === 'map' ? <Map size={28} /> : <LineChart size={28} />}
           </div>
           <h2>
-            {view === 'map' ? 'Select a cross-section line' : 'Select a cross section'}
+            {view === 'map' ? mapError ? 'Could not build the selection map' : 'Preparing the selection map' : 'Preparing the comparison chart'}
           </h2>
-          <p>
-            {view === 'map'
-              ? 'Add Baseline and Comparison model files, then use an assessment line or draw a two-point section.'
-              : 'Choose a line on the map to build its hydraulic comparison.'}
-          </p>
+          {view === 'map' && mapError && <p role="alert">{mapError} Return to Review to check the runs.</p>}
         </div>
       ) : null}
       <div className="map-canvas-frame" ref={canvasFrameRef}>
@@ -115,18 +86,6 @@ export function CrossSectionCanvas({
           style={fittedCanvasStyle(displaySize)}
         />
       </div>
-      {view === 'map' && drawing ? (
-        <div className="cross-section-drawing-hint" role="status">
-          <strong>
-            {drawingStartSet ? 'Endpoint A set' : 'Draw cross section'}
-          </strong>
-          <span>
-            {drawingStartSet
-              ? 'Click endpoint B · Esc to cancel'
-              : 'Click endpoint A · Esc to cancel'}
-          </span>
-        </div>
-      ) : null}
     </>
   )
 }

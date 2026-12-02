@@ -58,7 +58,7 @@ export function FigureSettingsSidebar<Key extends string>({
         </button>
       </div>
 
-      <nav
+      {sections.length > 0 && <nav
         className="settings-switcher"
         aria-label="Figure settings sections"
         role="tablist"
@@ -91,13 +91,14 @@ export function FigureSettingsSidebar<Key extends string>({
             </button>
           )
         })}
-      </nav>
+      </nav>}
 
       <div
         className="right-scroll"
         id={`settings-panel-${activeSection}`}
-        role="tabpanel"
-        aria-labelledby={`settings-tab-${activeSection}`}
+        role={sections.length > 0 ? 'tabpanel' : 'region'}
+        aria-label={sections.length === 0 ? heading : undefined}
+        aria-labelledby={sections.length > 0 ? `settings-tab-${activeSection}` : undefined}
       >
         <div className="inspector-section-heading">
           <strong>{sections.find((section) => section.key === activeSection)?.title}</strong>

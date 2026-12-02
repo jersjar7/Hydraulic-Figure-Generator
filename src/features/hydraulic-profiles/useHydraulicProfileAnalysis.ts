@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { buildHydraulicProfileDataset } from '../../core/hydraulic-profiles/buildHydraulicProfileDataset'
+import { buildHydraulicProfileDataset, createHydraulicProfileDatasetConfiguration } from '../../core/hydraulic-profiles/buildHydraulicProfileDataset'
 import { buildHydraulicLongitudinalScene } from '../../core/hydraulic-profiles/buildHydraulicLongitudinalScene'
 import {
   parseSmsProfileValues,
@@ -18,6 +18,7 @@ type Options = {
   profileText: string
   longitudinalProfileText: string
   datasetConfiguration: HydraulicProfileDatasetConfiguration | null
+  longitudinalDatasetConfiguration?: HydraulicProfileDatasetConfiguration | null
   selectedSectionId: string
   crossSectionCulverts: HydraulicCrossSectionCulvert[]
   longitudinalCulverts: HydraulicLongitudinalCulvert[]
@@ -30,6 +31,7 @@ export function useHydraulicProfileAnalysis({
   profileText,
   longitudinalProfileText,
   datasetConfiguration,
+  longitudinalDatasetConfiguration,
   selectedSectionId,
   crossSectionCulverts,
   longitudinalCulverts,
@@ -65,17 +67,23 @@ export function useHydraulicProfileAnalysis({
       : null,
     [crossSectionCulverts, selectedSection],
   )
+  const longitudinalConfiguration = useMemo(() => {
+    const saved = longitudinalDatasetConfiguration === undefined ? datasetConfiguration : longitudinalDatasetConfiguration
+    return saved ?? (parsedLongitudinal.value.length
+      ? createHydraulicProfileDatasetConfiguration(parsedLongitudinal.value.length)
+      : null)
+  }, [datasetConfiguration, longitudinalDatasetConfiguration, parsedLongitudinal.value.length])
   const longitudinalCandidate = useMemo(
     () => buildHydraulicLongitudinalScene(parsedLongitudinal.value, {
       conditionLabel,
-      configuration: datasetConfiguration,
+      configuration: longitudinalConfiguration,
       summaryRows: parsedSummary.value,
       culverts: longitudinalCulverts,
       initialStation: longitudinalInitialStation,
     }),
     [
       conditionLabel,
-      datasetConfiguration,
+      longitudinalConfiguration,
       longitudinalCulverts,
       longitudinalInitialStation,
       parsedLongitudinal.value,
@@ -117,6 +125,7 @@ export function useHydraulicProfileAnalysis({
     selectedSection,
     currentCrossSectionCulvert,
     longitudinalCandidate,
+    longitudinalConfiguration,
     notices,
   }
 }

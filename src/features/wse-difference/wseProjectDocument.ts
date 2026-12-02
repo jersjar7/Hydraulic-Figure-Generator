@@ -10,6 +10,7 @@ import type { WseFigureDocument } from './wseFigureDocument'
 import type { HydraulicProjectDocument } from '../project-document/hydraulicProjectDocument'
 
 export type WseProjectState = {
+  reviewedComparison?: string
   document: WseFigureDocument
   project: HydraulicProjectDocument
   scenarioSelection: Required<
@@ -26,11 +27,13 @@ export type WseProjectState = {
 
 export type CreateWseProjectSnapshotOptions = WseFigureDocument &
   HydraulicProjectDocument & {
+  reviewedComparison?: string
   scenarioSelection: ScenarioSelectionProject
   assessment: AssessmentWorkflowProject
 }
 
 export function createWseProjectSnapshot({
+  reviewedComparison,
   settings,
   overlays,
   annotations,
@@ -39,6 +42,7 @@ export function createWseProjectSnapshot({
   assessment,
 }: CreateWseProjectSnapshotOptions): HydraulicProjectSnapshot {
   return {
+    reviewedComparison,
     settings,
     overlays,
     annotations,
@@ -113,6 +117,7 @@ export function hydrateWseProject(
   const scenarioSelection = project.scenarioSelection
 
   return {
+    reviewedComparison: project.reviewedComparison,
     document: {
       settings,
       annotations: project.annotations ?? currentFigure.annotations,

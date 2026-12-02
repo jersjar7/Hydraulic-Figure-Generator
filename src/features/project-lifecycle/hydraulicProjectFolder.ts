@@ -141,9 +141,16 @@ export async function openHydraulicProjectFolder({
   directory: ProjectDirectoryReference
   workspaces: ProjectWorkspaceFolderBinding[]
 }): Promise<LoadedHydraulicProject> {
-  const manifest = parseHydraulicProjectManifest(
-    await storage.readText(directory, HYDRAULIC_PROJECT_MANIFEST_FILE),
-  )
+  let source: string
+  try {
+    source = await storage.readText(directory, HYDRAULIC_PROJECT_MANIFEST_FILE)
+  } catch (error) {
+    if (error instanceof Error && error.name === 'NotFoundError') {
+      throw new Error(`“${directory.name}” does not contain a project file. Choose the named project folder that contains ${HYDRAULIC_PROJECT_MANIFEST_FILE}.`, { cause: error })
+    }
+    throw error
+  }
+  const manifest = parseHydraulicProjectManifest(source)
   const hydrations = await Promise.all(workspaces.map((workspace) => {
     const entry = manifest.workspaces[workspace.workspaceId]
     return entry

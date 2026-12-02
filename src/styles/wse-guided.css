@@ -1,0 +1,64 @@
+.wse-guide-card { width: min(560px, 100%); }
+.wse-file-drop { align-items: center; padding: 6px; border: 1px dashed var(--border); border-radius: 5px; }
+.wse-file-drop > span { color: #5b6f82; font-size: 11px; }
+
+.wse-input-inventory,
+.wse-review-sources {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0 0;
+}
+
+.wse-input-inventory { padding: 0; border: 0; }
+.wse-input-source { border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
+.wse-input-source .condition-row { border: 0; }
+.wse-input-source > small { display: block; padding: 0 8px 8px; line-height: 1.4; }
+.wse-review-sources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.wse-review-source {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.wse-review-source legend { padding: 0 4px; font-weight: 650; font-size: 12px; }
+.wse-review-source details { margin-top: 8px; font-size: 11px; overflow-wrap: anywhere; }
+.wse-review-source ul { padding-left: 17px; margin: 5px 0 0; }
+
+.wse-comparison-summary {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 9px;
+  border-radius: 5px;
+  background: #edf5fa;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.wse-guide-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.wse-guide-actions p { flex: 0 0 100%; margin: 0; font-size: 12px; line-height: 1.4; }
+.wse-optional-tools { margin-top: 12px; font-size: 12px; }
+.wse-optional-tools summary { cursor: pointer; color: #225f8f; }
+
+@media (max-width: 560px) {
+  .wse-review-sources { grid-template-columns: minmax(0, 1fr); }
+  .wse-guide-card { padding: 14px; }
+}
+
+.cross-section-guide-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #f7fafc;
+  border-bottom: 1px solid var(--border);
+}
+
+.cross-section-guide-toolbar > p { flex: 1 0 min(260px, 100%); margin: 0; font-size: 12px; }
+.cross-section-guide-toolbar > p[role="alert"] { color: #a32828; }

@@ -24,6 +24,7 @@ function fileName(title: string) {
 export async function exportReportAssembly(
   document: ReportAssemblyDocument,
   onProgress?: (completed: number, total: number) => void,
+  signal?: AbortSignal,
 ) {
   const figures = flattenReportFigures(document)
   if (figures.length === 0) throw new Error('Add at least one figure before exporting.')
@@ -35,11 +36,13 @@ export async function exportReportAssembly(
     settings: {
       ...createDefaultFigureDocumentSettings(),
       title: document.title,
+      orientation: document.orientation ?? 'landscape',
     },
     fileName: fileName(document.title),
     render: async (figure) => imageBytes(figure),
     writer: docxWordDocumentPort,
     files: browserBinaryFilePort,
     onProgress,
+    signal,
   })
 }

@@ -18,6 +18,7 @@ export function serializeHydraulicFigureProject(
     figures: {
       [PROJECT_FIGURE]: {
         settings: project.settings,
+        reviewedComparison: project.reviewedComparison,
         annotations: project.annotations,
         annotationDefaults: project.annotationDefaults,
         assessment: project.assessment,

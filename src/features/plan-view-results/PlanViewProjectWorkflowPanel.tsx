@@ -24,15 +24,19 @@ type Props = Omit<
 > & {
   settings: PlanViewResultSettings
   resultOptions: PlanViewOutputOption[]
+  waitingForDatasets: boolean
   onResultParameterChange(paramName: string): void
   onShowOverlaysChange(visible: boolean): void
+  onReviewSource?: () => void
 }
 
 export function PlanViewProjectWorkflowPanel({
   settings,
   resultOptions,
+  waitingForDatasets,
   onResultParameterChange,
   onShowOverlaysChange,
+  onReviewSource,
   ...panelProps
 }: Props) {
   return (
@@ -43,13 +47,21 @@ export function PlanViewProjectWorkflowPanel({
       showOverlays={settings.showOverlays}
       onShowOverlaysChange={onShowOverlaysChange}
       modelsFooter={
-        <PlanViewMapContentSection
-          resultParameter={settings.resultParameter}
-          resultOptions={resultOptions}
-          showOverlays={settings.showOverlays}
-          onResultParameterChange={onResultParameterChange}
-          onShowOverlaysChange={onShowOverlaysChange}
-        />
+        <>
+          <PlanViewMapContentSection
+            resultParameter={settings.resultParameter}
+            resultOptions={resultOptions}
+            waitingForDatasets={waitingForDatasets}
+            showOverlays={settings.showOverlays}
+            onResultParameterChange={onResultParameterChange}
+            onShowOverlaysChange={onShowOverlaysChange}
+          />
+          {onReviewSource && (
+            <button className="button primary full" type="button" onClick={onReviewSource}>
+              Review SMS source
+            </button>
+          )}
+        </>
       }
     />
   )

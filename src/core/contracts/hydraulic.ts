@@ -45,6 +45,7 @@ export type ProjectedGeometry = Geometry & {
   lat: Float64Array
   mx: Float64Array
   my: Float64Array
+  modelXyFeet: Float64Array
   bbox: Bounds
   xyBbox: Bounds
   ftPerMerc: number

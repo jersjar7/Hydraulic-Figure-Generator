@@ -27,6 +27,15 @@ describe('workspace session project files', () => {
       parseWorkspaceSessionProject(serializeWorkspaceSessionProject(session)),
       session,
     )
+    const editing = {
+      ...session,
+      reportSourceEdit: {
+        workspaceId: 'wse-difference',
+        figureId: 'figure-7',
+        previousDraft: { ...session.drafts[0], source: '{"title":"Working WSE"}' },
+      },
+    }
+    assert.deepEqual(parseWorkspaceSessionProject(serializeWorkspaceSessionProject(editing)), editing)
   })
 
   it('rejects duplicate drafts and malformed input references', () => {

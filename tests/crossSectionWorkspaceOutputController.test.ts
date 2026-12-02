@@ -14,6 +14,8 @@ function canvas() {
 
 function scene(): HydraulicCrossSectionScene {
   return {
+    baseline: { run: { name: 'Existing 100YR' } },
+    comparison: { run: { name: 'Proposed 100YR' } },
     line: {
       id: 'section-1000',
       label: 'Section 10+00',
@@ -26,7 +28,6 @@ function scene(): HydraulicCrossSectionScene {
 describe('Cross-Section workspace output controller', () => {
   it('requires a generated chart before creating an export artifact', () => {
     const output = createCrossSectionWorkspaceOutputController({
-      canvasRef: { current: canvas() },
       scene: null,
       settings: createDefaultCrossSectionSettings(),
       baselineLabel: 'Existing',
@@ -48,12 +49,12 @@ describe('Cross-Section workspace output controller', () => {
       source: '{"selectedLine":{}}',
     }
     const output = createCrossSectionWorkspaceOutputController({
-      canvasRef: { current: canvas() },
       scene: scene(),
       settings: createDefaultCrossSectionSettings(),
       baselineLabel: 'Existing',
       comparisonLabel: 'Proposed',
       captureDraft: () => draft,
+      renderExport: canvas,
     })
 
     const figure = output.createExportFigure()
@@ -62,7 +63,7 @@ describe('Cross-Section workspace output controller', () => {
     assert.equal(figure.title, 'Cross-Section Comparison - Section 10+00')
     assert.equal(
       figure.caption,
-      'Existing and Proposed hydraulic comparison at Section 10+00.',
+      'Existing (Existing 100YR) and Proposed (Proposed 100YR) at Section 10+00. Distance and elevation in feet.',
     )
     assert.equal(figure.imageDataUrl, 'data:image/png;base64,cross-section')
     assert.equal(figure.workspaceDraft, draft)

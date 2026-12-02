@@ -19,11 +19,11 @@ export const planViewResultWorkspaceDraft = defineWorkspaceDraftModule({
   createInitialDraft: (): PlanViewResultProjectState => ({
     settings: createDefaultPlanViewResultSettings(),
     parameterStyles: {},
-    scenarioSelection: createInitialScenarioSelection(),
+    scenarioSelection: { ...createInitialScenarioSelection(), labels: {}, crsOverrides: {} },
     project: createHydraulicProjectDocument(),
     figureSet: createPlanViewFigureSetDocument(),
     figureDocument: createDefaultFigureDocumentSettings(),
-    stationingSource: { centerlines: [] },
+    stationingSource: { activeCenterlineId: '', centerlines: [] },
     annotations: [],
     annotationDefaults: createDefaultAnnotationSettings(),
   }),

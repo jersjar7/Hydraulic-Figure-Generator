@@ -8,6 +8,9 @@ type Props = {
   supported: boolean
   busy: boolean
   error: string
+  replacement?: 'new' | 'open' | null
+  onSaveBeforeReplacement?(): Promise<void>
+  onDiscardBeforeReplacement?(): void
   onNew(): void
   onCreate(projectName: string): Promise<boolean>
   onOpen(): Promise<boolean>
@@ -20,6 +23,9 @@ export function ProjectStartDialog({
   supported,
   busy,
   error,
+  replacement,
+  onSaveBeforeReplacement,
+  onDiscardBeforeReplacement,
   onNew,
   onCreate,
   onOpen,
@@ -47,7 +53,11 @@ export function ProjectStartDialog({
           <div>
             <span className="eyebrow">Local project</span>
             <h2 id="project-start-title">
-              {mode === 'new' ? 'Create project' : 'Project setup'}
+              {mode === 'new' ? 'Create project'
+                : mode === 'first-save' ? 'Save current project'
+                : mode === 'replace' ? 'Unsaved project changes'
+                : mode === 'open' ? 'Open saved project'
+                : 'Project setup'}
             </h2>
           </div>
           <button className="icon-button small" type="button" aria-label="Close project window"
@@ -87,6 +97,22 @@ export function ProjectStartDialog({
               </button>
             </div>
           </>
+        ) : mode === 'replace' ? (
+          <>
+            <p className="project-start-intro" id="project-start-description">
+              {replacement === 'open' ? 'Opening another project' : 'Creating a new project'} will replace the current work.
+            </p>
+            <div className="project-dialog-buttons">
+              <button type="button" className="button secondary" disabled={busy} onClick={onContinue}>Cancel</button>
+              <button type="button" className="button secondary" disabled={busy} onClick={onDiscardBeforeReplacement}>Discard changes</button>
+              <button type="button" className="button primary" disabled={!supported || busy} onClick={() => void onSaveBeforeReplacement?.()}>Save changes</button>
+            </div>
+          </>
+        ) : mode === 'open' ? (
+          <>
+            <p className="project-start-intro" id="project-start-description">Choose the folder of the project you want to open.</p>
+            <button type="button" className="button primary" disabled={!supported || busy} onClick={() => void onOpen()}>Choose project folder</button>
+          </>
         ) : (
           <form
             className="project-create-form"
@@ -95,7 +121,10 @@ export function ProjectStartDialog({
               void onCreate(projectName)
             }}
           >
-            <p className="project-start-intro" id="project-start-description">Choose a project name and the parent folder where it will be saved.</p>
+            <p className="project-start-intro" id="project-start-description">
+              {mode === 'first-save' ? 'Save your current figures and settings to a named folder.'
+                : 'Choose a name and location for an empty project.'}
+            </p>
             <label>
               <span>Project name</span>
               <input
@@ -109,9 +138,9 @@ export function ProjectStartDialog({
               <button type="button" className="button secondary" disabled={busy} onClick={onBack}>
                 Back
               </button>
-              <button type="submit" className="button primary" disabled={busy || !projectName.trim()}>
+              <button type="submit" className="button primary" disabled={!supported || busy || !projectName.trim()}>
                 <FolderPlus size={17} aria-hidden="true" />
-                <span>{busy ? 'Creating…' : 'Choose location'}</span>
+                <span>{busy ? 'Saving…' : 'Choose location'}</span>
               </button>
             </div>
           </form>
@@ -121,11 +150,11 @@ export function ProjectStartDialog({
           <p className="project-dialog-message error">Folder projects are unavailable in this browser.</p>
         ) : null}
         {error ? <p className="project-dialog-message error" role="alert">{error}</p> : null}
-        <button type="button" className={mode === 'welcome' ? 'button primary compact full project-continue-canvas' : 'project-continue-link'}
+        {mode !== 'replace' && <button type="button" className={mode === 'welcome' ? 'button primary compact full project-continue-canvas' : 'project-continue-link'}
           aria-label="Continue without a project" disabled={busy} onClick={onContinue}>
           {mode === 'welcome' ? 'Continue to canvas' : 'Return to canvas'}
           <ArrowRight size={14} aria-hidden="true" />
-        </button>
+        </button>}
       </section>
     </div>
   )

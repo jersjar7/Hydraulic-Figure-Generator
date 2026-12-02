@@ -20,6 +20,9 @@ import { useWseDraftRetention } from './useWseDraftRetention'
 import { createWseStationingSourceActions } from './wseStationingSourceActions'
 
 type Options = {
+  reviewedComparison?: string
+  restoreReview(key?: string): void
+  invalidateReview(): void
   projectSession: HydraulicProjectWorkspaceValue['projectSession']
   projectDocument: HydraulicProjectWorkspaceValue['projectDocument']
   figureDocument: ReturnType<typeof useWseFigureDocument>
@@ -35,6 +38,9 @@ type Options = {
 }
 
 export function useWseWorkspaceLifecycle({
+  reviewedComparison,
+  restoreReview,
+  invalidateReview,
   projectSession,
   projectDocument,
   figureDocument,
@@ -49,6 +55,8 @@ export function useWseWorkspaceLifecycle({
   appendNotices,
 }: Options) {
   const workspaceDraft = useWseDraftRetention({
+    reviewedComparison,
+    restoreReview,
     projectSession,
     projectDocument,
     figureDocument,
@@ -73,6 +81,7 @@ export function useWseWorkspaceLifecycle({
     changeRun: projectSession.changeRun,
     setOverlays: projectDocument.setOverlays,
     onFilesChanged: () => {
+      invalidateReview()
       setScene(null)
       assessmentWorkflow.invalidate(settings.assessmentLineInterval)
     },
@@ -104,6 +113,7 @@ export function useWseWorkspaceLifecycle({
     assessmentWorkflow.clear(settings.assessmentLineInterval)
   }
   const resetProject = () => {
+    restoreReview()
     resetMapInteractions()
     projectSession.reset()
     projectDocument.resetDocument()

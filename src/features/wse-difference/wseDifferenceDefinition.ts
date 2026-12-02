@@ -42,6 +42,12 @@ export const WSE_DIFFERENCE_SETTINGS_SECTIONS = [
     description: 'Add text, leaders, arrows, lines, and result labels.',
   },
   {
+    key: 'layers',
+    label: 'Layers',
+    title: 'Map overlays',
+    description: 'Add and style centerlines and other zipped shapefiles.',
+  },
+  {
     key: 'export',
     label: 'Export',
     title: 'Export figure',

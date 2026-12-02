@@ -66,8 +66,14 @@ export function usePlanViewSingleFigure({
   showFigure,
   appendNotices,
 }: Options) {
-  const [editingFigureSetItemId, setEditingFigureSetItemId] =
-    useState<string | null>(null)
+  const [batchEdit, setBatchEdit] = useState<{
+    itemId: string
+    scenarioId: string
+    runIndex: number
+    settings: PlanViewResultSettings
+  } | null>(null)
+  const editingFigureSetItemId = batchEdit?.itemId ?? null
+  const editingSelection = figureSet.figureSet.items.find((item) => item.id === editingFigureSetItemId)?.selection
 
   const invalidate = useCallback(() => {
     setScene(null)
@@ -118,11 +124,17 @@ export function usePlanViewSingleFigure({
         updatePlanViewParameterStyle(current, next),
       )
       figureSet.updateParameterStyle(next.resultParameter, style)
-    } else if (editingFigureSetItemId) {
+    } else if (editingFigureSetItemId && editingSelection &&
+      editingSelection.scenarioId === scenarioId &&
+      editingSelection.resultParameter === next.resultParameter &&
+      (editingSelection.kind === 'geometry' || editingSelection.runIndex === runIndex)) {
       figureSet.updateItemSettings(editingFigureSetItemId, next)
     }
   }, [
     editingFigureSetItemId,
+    editingSelection,
+    scenarioId,
+    runIndex,
     figureSet,
     setParameterStyles,
     setSettings,
@@ -157,7 +169,6 @@ export function usePlanViewSingleFigure({
       parameterStyles,
     ))
     setScene(null)
-    setEditingFigureSetItemId(null)
   }, [
     parameterStyles,
     resultOptions,
@@ -167,18 +178,17 @@ export function usePlanViewSingleFigure({
   ])
 
   const openFigureSetItem = useCallback((item: PlanViewFigureSetItem) => {
+    const nextScene = figureSet.sceneFor(item.id) ?? planViewResultFigure.buildScene({
+      engine,
+      ...item.selection,
+    })
+    setBatchEdit({ itemId: item.id, scenarioId, runIndex, settings })
     changeRole('baseline', item.selection.scenarioId)
     if (item.selection.kind === 'scalar') {
       changeRun(item.selection.scenarioId, item.selection.runIndex)
     }
     setSettings(item.settings)
-    setScene(
-      figureSet.sceneFor(item.id) ?? planViewResultFigure.buildScene({
-        engine,
-        ...item.selection,
-      }),
-    )
-    setEditingFigureSetItemId(item.id)
+    setScene(nextScene)
     clearElementHistory()
     showFigure()
   }, [
@@ -187,6 +197,9 @@ export function usePlanViewSingleFigure({
     clearElementHistory,
     engine,
     figureSet,
+    scenarioId,
+    runIndex,
+    settings,
     setScene,
     setSettings,
     showFigure,
@@ -195,11 +208,19 @@ export function usePlanViewSingleFigure({
   const reset = useCallback(() => {
     setSettings(createDefaultPlanViewResultSettings())
     setScene(null)
-    setEditingFigureSetItemId(null)
+    setBatchEdit(null)
   }, [setScene, setSettings])
 
   return {
-    stopEditingFigureSetItem: () => setEditingFigureSetItemId(null),
+    editingFigureSetItemId,
+    stopEditingFigureSetItem: () => {
+      if (!batchEdit) return
+      changeRole('baseline', batchEdit.scenarioId)
+      changeRun(batchEdit.scenarioId, batchEdit.runIndex)
+      setSettings(batchEdit.settings)
+      setScene(null)
+      setBatchEdit(null)
+    },
     invalidate,
     updateSetting,
     updateCartography,

@@ -1,10 +1,12 @@
 import { Layers3 } from 'lucide-react'
 import type { PlanViewOutputOption } from '../../core/types'
+import { scalarResultMetadata } from '../../core/hydraulics/scalarResultMetadata'
 import { Toggle } from '../../components/settings/Toggle'
 
 type Props = {
   resultParameter: string
   resultOptions: PlanViewOutputOption[]
+  waitingForDatasets: boolean
   showOverlays: boolean
   onResultParameterChange(paramName: string): void
   onShowOverlaysChange(visible: boolean): void
@@ -13,6 +15,7 @@ type Props = {
 export function PlanViewMapContentSection({
   resultParameter,
   resultOptions,
+  waitingForDatasets,
   showOverlays,
   onResultParameterChange,
   onShowOverlaysChange,
@@ -35,7 +38,12 @@ export function PlanViewMapContentSection({
             onResultParameterChange(event.currentTarget.value)
           }
         >
-          {resultOptions.length === 0 ? (
+          {waitingForDatasets && (
+            <option value={resultParameter} disabled>
+              {scalarResultMetadata(resultParameter).label} (waiting for datasets H5)
+            </option>
+          )}
+          {resultOptions.length === 0 && !waitingForDatasets ? (
             <option value="">Add scenario geometry</option>
           ) : (
             <>

@@ -16,6 +16,7 @@ type Props = {
   group: ReportWorkspaceGroup
   groupIndex: number
   groupCount: number
+  figureNumbers: ReadonlyMap<string, number>
   onOpen(figure: ReportFigureArtifact): void
   onRemove(figureId: string): void
   onMoveFigure(sourceId: string, targetId: string): void
@@ -28,6 +29,7 @@ export function ReportWorkspaceRow({
   group,
   groupIndex,
   groupCount,
+  figureNumbers,
   onOpen,
   onRemove,
   onMoveFigure,
@@ -61,10 +63,14 @@ export function ReportWorkspaceRow({
   const dropFigure = (event: DragEvent, targetId: string) => {
     const raw = event.dataTransfer.getData(FIGURE_DRAG_TYPE)
     if (!raw) return
-    const source = JSON.parse(raw) as { workspaceId: string; figureId: string }
-    if (source.workspaceId !== group.workspaceId) return
-    event.preventDefault()
-    onMoveFigure(source.figureId, targetId)
+    try {
+      const source = JSON.parse(raw) as { workspaceId?: string; figureId?: string } | null
+      if (source?.workspaceId !== group.workspaceId || typeof source.figureId !== 'string') return
+      event.preventDefault()
+      onMoveFigure(source.figureId, targetId)
+    } catch {
+      // Ignore drags originating outside the collection.
+    }
   }
 
   return (
@@ -83,7 +89,7 @@ export function ReportWorkspaceRow({
           {group.figures.map((figure, index) => (
             <article className="report-figure-card" key={figure.id} draggable onDragStart={(event) => { event.dataTransfer.setData(FIGURE_DRAG_TYPE, JSON.stringify({ workspaceId: group.workspaceId, figureId: figure.id })); event.dataTransfer.effectAllowed = 'move' }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => dropFigure(event, figure.id)}>
               <button className="report-thumbnail" type="button" onClick={() => onOpen(figure)} aria-label={`Preview ${figure.title}`}><img src={figure.imageDataUrl} alt="" /></button>
-              <div className="report-figure-meta"><strong title={figure.title}>{figure.title}</strong><span>Figure {index + 1}</span></div>
+              <div className="report-figure-meta"><strong title={figure.title}>{figure.title}</strong><span>Figure {figureNumbers.get(figure.id)}</span></div>
               <div className="report-figure-actions">
                 <button className="icon-button" type="button" title="Move figure left" aria-label={`Move ${figure.title} left`} disabled={index === 0} onClick={() => onMoveFigureBy(figure.id, -1)}><ChevronLeft size={14} /></button>
                 <button className="icon-button" type="button" title="Move figure right" aria-label={`Move ${figure.title} right`} disabled={index === group.figures.length - 1} onClick={() => onMoveFigureBy(figure.id, 1)}><ChevronRight size={14} /></button>

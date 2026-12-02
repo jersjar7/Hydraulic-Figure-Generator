@@ -57,9 +57,21 @@ export function updateReportFigure(
     ...document,
     groups: document.groups.map((group) => ({
       ...group,
-      figures: group.figures.map((figure) => figure.id === figureId
-        ? { ...figure, ...update }
-        : figure),
+      figures: group.figures.map((figure) => {
+        if (figure.id !== figureId) return figure
+        const titleChanged = update.title !== undefined && update.title !== figure.title
+        const captionChanged = update.caption !== undefined && update.caption !== figure.caption
+        if (!titleChanged && !captionChanged) return figure
+        return {
+          ...figure,
+          ...update,
+          reportTextOverrides: {
+            ...figure.reportTextOverrides,
+            ...(titleChanged ? { title: true as const } : {}),
+            ...(captionChanged ? { caption: true as const } : {}),
+          },
+        }
+      }),
     })),
   }
 }
@@ -192,5 +204,13 @@ export function createReplacementReportFigure(
   if (existing.workspaceId !== input.workspaceId) {
     throw new Error('An exported figure cannot be replaced by another workspace.')
   }
-  return createReportFigure(input, existing.id, existing.createdAt)
+  const overrides = existing.reportTextOverrides
+  return {
+    ...createReportFigure({
+      ...input,
+      title: overrides?.title ? existing.title : input.title,
+      caption: overrides?.caption ? existing.caption : input.caption,
+    }, existing.id, existing.createdAt),
+    ...(overrides ? { reportTextOverrides: overrides } : {}),
+  }
 }

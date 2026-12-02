@@ -45,8 +45,10 @@ export function useReportAssembly() {
     moveWorkspaceBy: useCallback((workspaceId: string, delta: number) =>
       setDocument((current) => moveReportWorkspaceBy(current, workspaceId, delta)), []),
     load: useCallback((next: ReportAssemblyDocument) => setDocument(next), []),
-    clear: useCallback(() => setDocument(createReportAssemblyDocument()), []),
+    clear: useCallback(() => setDocument((current) => ({ ...current, groups: [] })), []),
     setTitle: useCallback((title: string) =>
       setDocument((current) => ({ ...current, title })), []),
+    setOrientation: useCallback((orientation: NonNullable<ReportAssemblyDocument['orientation']>) =>
+      setDocument((current) => ({ ...current, orientation })), []),
   }
 }

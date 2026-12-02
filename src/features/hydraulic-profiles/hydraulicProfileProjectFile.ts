@@ -36,6 +36,8 @@ export type HydraulicProfileProjectState = {
   crossSectionCulverts: HydraulicCrossSectionCulvert[]
   longitudinalCulverts: HydraulicLongitudinalCulvert[]
   datasetConfiguration: HydraulicProfileDatasetConfiguration | null
+  longitudinalDatasetConfiguration?: HydraulicProfileDatasetConfiguration | null
+  reviewedSources?: Partial<Record<HydraulicProfileView, boolean>>
   settings: HydraulicProfileFigureSettings
 }
 
@@ -101,6 +103,11 @@ function isLongitudinalLabelPositions(
 
 function isDash(value: unknown): value is number[] {
   return Array.isArray(value) && value.every((item) => isFiniteNumber(item) && item >= 0)
+}
+
+function isLineLabelGroup(value: unknown): value is Record<number, string> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    && Object.entries(value).every(([slot, label]) => /^(0|[1-9]\d*)$/.test(slot) && typeof label === 'string')
 }
 
 function isCrossSectionCulvert(value: unknown): value is HydraulicCrossSectionCulvert {
@@ -217,6 +224,13 @@ function hydrateSettings(
   }
   const defaults = createDefaultHydraulicProfileSettings()
   const incomingStationing = incoming.longitudinalStationing
+  const lineLabels = incoming.lineLabels
+  if (lineLabels !== undefined && (
+    !lineLabels || typeof lineLabels !== 'object' || Array.isArray(lineLabels)
+    || Object.entries(lineLabels).some(([view, labels]) =>
+      (view !== 'cross-sections' && view !== 'longitudinal') || !isLineLabelGroup(labels),
+    )
+  )) throw new Error('Profile legend labels are malformed.')
   let lineStyles = Array.isArray(incoming.lineStyles)
     ? incoming.lineStyles.map((style, slot) => ({
         ...defaultHydraulicProfileLineStyle(slot),
@@ -366,6 +380,19 @@ export function parseHydraulicProfileProject(text: string): HydraulicProfileProj
     crossSectionCulverts,
     longitudinalCulverts,
     datasetConfiguration,
+    ...(parsed.longitudinalDatasetConfiguration !== undefined ? {
+      longitudinalDatasetConfiguration: parsed.longitudinalDatasetConfiguration === null
+        ? null
+        : isConfiguration(parsed.longitudinalDatasetConfiguration)
+          ? parsed.longitudinalDatasetConfiguration
+          : (() => { throw new Error('The saved longitudinal dataset definitions are malformed.') })(),
+    } : {}),
+    ...(parsed.reviewedSources ? {
+      reviewedSources: {
+        'cross-sections': parsed.reviewedSources['cross-sections'] === true,
+        longitudinal: parsed.reviewedSources.longitudinal === true,
+      },
+    } : {}),
     settings: hydrateSettings(parsed.settings),
   }
 }

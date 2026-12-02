@@ -39,6 +39,7 @@ function geometry(
     lat: new Float64Array(points.length),
     mx,
     my,
+    modelXyFeet: new Float64Array(points.flat()),
     bbox,
     xyBbox: bbox,
     ftPerMerc: 1,

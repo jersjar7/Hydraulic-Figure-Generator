@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useState,
   type PointerEvent,
 } from 'react'
@@ -41,7 +42,7 @@ export function useCrossSectionSelection({
   labelForAssessmentLine,
   onSectionNameChange,
 }: Options) {
-  const [selectedLine, setSelectedLine] =
+  const [storedLine, setSelectedLine] =
     useState<CrossSectionLine | null>(null)
   const [selectedAssessmentLineId, setSelectedAssessmentLineId] = useState('')
   const [drawingStart, setDrawingStart] = useState<MapCoordinate | null>(null)
@@ -50,7 +51,13 @@ export function useCrossSectionSelection({
     pointIndex: number
     pointerId: number
   } | null>(null)
-  const [view, setView] = useState<'map' | 'chart'>('map')
+  const [drawingIssue, setDrawingIssue] = useState('')
+  const scale = engine.condition(baselineId)?.projected?.ftPerMerc
+  const selectedLine = useMemo(() => {
+    if (storedLine?.source !== 'manual' || scale === undefined) return storedLine
+    const lengthFeet = mapPolylineLengthFeet(storedLine.points, scale)
+    return storedLine.lengthFeet === lengthFeet ? storedLine : { ...storedLine, lengthFeet }
+  }, [scale, storedLine])
 
   const canvasPoint = (event: PointerEvent<HTMLCanvasElement>) => {
     const canvas = event.currentTarget
@@ -64,6 +71,7 @@ export function useCrossSectionSelection({
   const cancelDrawing = useCallback(() => {
     setDrawing(false)
     setDrawingStart(null)
+    setDrawingIssue('')
   }, [])
 
   const chooseAssessmentLine = useCallback(
@@ -99,7 +107,6 @@ export function useCrossSectionSelection({
     cancelDrawing()
     setSelectedLine(null)
     setSelectedAssessmentLineId('')
-    setView('map')
   }, [cancelDrawing])
 
   const startDrawing = useCallback(() => {
@@ -107,11 +114,9 @@ export function useCrossSectionSelection({
       cancelDrawing()
       return
     }
-    setView('map')
     setDrawing(true)
     setDrawingStart(null)
-    setSelectedLine(null)
-    setSelectedAssessmentLineId('')
+    setDrawingIssue('')
   }, [cancelDrawing, drawing])
 
   const reverseLine = useCallback(() => {
@@ -130,7 +135,6 @@ export function useCrossSectionSelection({
       setSelectedLine(line)
       setSelectedAssessmentLineId(assessmentLineId)
       cancelDrawing()
-      setView('map')
     },
     [cancelDrawing],
   )
@@ -160,15 +164,18 @@ export function useCrossSectionSelection({
       }
       const label = `Manual Section ${Date.now().toString().slice(-4)}`
       const manualPoints = [drawingStart, mapPoint]
-      const feetPerMapUnit =
-        engine.condition(baselineId)?.projected?.ftPerMerc ?? 1
+      const lengthFeet = mapPolylineLengthFeet(manualPoints, scale ?? 1)
+      if (lengthFeet === 0) {
+        setDrawingIssue('Choose an endpoint B away from endpoint A.')
+        return
+      }
       setSelectedLine({
         id: `manual-${Date.now()}`,
         label,
         points: manualPoints,
         direction: 'a-to-b',
         source: 'manual',
-        lengthFeet: mapPolylineLengthFeet(manualPoints, feetPerMapUnit),
+        lengthFeet,
       })
       onSectionNameChange(label)
       setSelectedAssessmentLineId('')
@@ -226,14 +233,13 @@ export function useCrossSectionSelection({
       engine.commonBounds(),
       mapSettings,
     )
-    const feetPerMapUnit = engine.condition(baselineId)?.projected?.ftPerMerc ?? 1
     setSelectedLine((current) => {
       if (!current || current.source !== 'manual') return current
       return moveManualCrossSectionEndpoint(
         current,
         draggingEndpoint.pointIndex,
         mapPoint,
-        feetPerMapUnit,
+        scale ?? 1,
       )
     })
     event.preventDefault()
@@ -254,8 +260,8 @@ export function useCrossSectionSelection({
     drawingStart,
     drawing,
     draggingEndpoint: draggingEndpoint != null,
-    view,
-    setView,
+    drawingIssue,
+    cancelDrawing,
     chooseAssessmentLine,
     clearSelectedLine,
     startDrawing,

@@ -1,4 +1,4 @@
-export type SmsInputKind = 'model-h5' | 'summary' | 'cross-section-profiles' | 'longitudinal-profile'
+export type SmsInputKind = 'model-h5' | 'wse-difference' | 'cross-section-comparison' | 'summary' | 'cross-section-profiles' | 'longitudinal-profile'
 
 const GUIDES: Record<SmsInputKind, {
   source: string
@@ -16,6 +16,28 @@ const GUIDES: Record<SmsInputKind, {
       'Keep a shared scenario name in both filenames, such as Existing-Geometry.h5 and Existing-Datasets.h5. A hydraulic plan map needs one scenario; a comparison needs two.',
     ],
     check: 'Geometry and results must describe the same nodes. The app uses the final stored timestep of each selected run.',
+  },
+  'wse-difference': {
+    source: '2D mesh + SRH-2D solution datasets for two scenarios',
+    purpose: 'Use the geometry H5 and its matching datasets H5 from each scenario. An Observation coverage is unnecessary for WSE Difference.',
+    steps: [
+      'In SMS 13.4.8, open each completed model with the 2D mesh and results loaded.',
+      'Find the geometry and datasets H5 files for the scenario. To save separate copies, use File > Save As and choose the appropriate HDF5 (.h5) format for each file.',
+      'Use English-unit runs with water-surface elevation and water depth in feet. Keep a shared scenario name in both filenames, such as Existing-Geometry.h5 and Existing-Datasets.h5.',
+      'Repeat for the second scenario. The Review step shows the detected runs so you can match the intended event.',
+    ],
+    check: 'Geometry and results for each scenario must describe the same nodes. The comparison uses the final stored timestep in each selected run.',
+  },
+  'cross-section-comparison': {
+    source: '2D mesh + SRH-2D solution datasets for two scenarios',
+    purpose: 'This workspace samples both meshes along one line drawn or chosen in the app.',
+    steps: [
+      'In SMS 13.4.8, open each completed scenario with its 2D mesh and solution results.',
+      'Find the matching geometry and datasets H5 for each scenario. To save copies, use File > Save As and choose the appropriate HDF5 (.h5) format.',
+      'Use English-unit results with water-surface elevation and water depth in feet. Include velocity in feet per second for discharge-weighted averages when available.',
+      'Keep a shared scenario name in each file pair, such as Existing-Geometry.h5 and Existing-Datasets.h5. You can add an optional zipped centerline shapefile for stationing assessment lines.',
+    ],
+    check: 'Confirm both runs before placing the line. Draw across both meshes or choose a generated WSE assessment line.',
   },
   summary: {
     source: '1D hydraulic cross sections + hydraulic centerline',
@@ -45,21 +67,24 @@ const GUIDES: Record<SmsInputKind, {
       'In an Observation coverage, draw or select an arc following the channel alignment. Select it to review the arc direction; Feature Objects > Reverse Arc Direction changes the SMS direction.',
       'Create an Observation Profile in the Plot Wizard. Select the alignment, ground elevation, required WSE datasets, and intended result timestep.',
       'Use the plot display options to Export Text / Data to the clipboard or a file. Paste those Profile Values below or add the .txt file.',
-      'Match the series names and Ground/WSE roles in Scenario. Set the initial station under Axes; use Reverse horizontal axis under Layout to change the display order.',
+      'Match the series names and Ground/WSE roles in Review. Enter an initial station in feet if needed. Use Reverse horizontal axis under Figure > Layout to change the display order.',
     ],
     check: 'Use one continuous alignment and retain the exported Distance / Value pairs. An unnamed curve must be identified from SMS before assigning it a flood-event label.',
   },
 }
 
-export function SmsInputGuide({ kind }: { kind: SmsInputKind }) {
+export function SmsInputGuide({ kind, detailsOnly = false }: { kind: SmsInputKind; detailsOnly?: boolean }) {
   const guide = GUIDES[kind]
   return (
     <aside className="sms-input-guide" aria-label="SMS input guidance">
-      <span className="sms-input-guide-label">Source in SMS</span>
-      <strong>{guide.source}</strong>
-      <p>{guide.purpose}</p>
+      {!detailsOnly && <>
+        <span className="sms-input-guide-label">Source in SMS</span>
+        <strong>{guide.source}</strong>
+        <p>{guide.purpose}</p>
+      </>}
       <details>
-        <summary>How to prepare this input</summary>
+        <summary>{detailsOnly ? 'Find these files in SMS' : 'How to prepare this input'}</summary>
+        {detailsOnly && <p><strong>{guide.source}</strong> {guide.purpose}</p>}
         <ol>{guide.steps.map((step) => <li key={step}>{step}</li>)}</ol>
         <p className="sms-input-guide-check">{guide.check}</p>
       </details>

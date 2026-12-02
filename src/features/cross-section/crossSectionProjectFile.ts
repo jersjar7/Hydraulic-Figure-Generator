@@ -7,6 +7,8 @@ import {
   type CrossSectionFigureSettings,
 } from './crossSectionSettings'
 import { assertValidChartStyle } from '../../core/chartStyle'
+import { assessmentWorkflow } from '../../core/projectFiles/documentValidation'
+import type { PersistedAssessmentWorkflow } from '../assessment-lines/useAssessmentWorkflow'
 import {
   crossSectionChartAxes,
   crossSectionChartLayout,
@@ -16,7 +18,14 @@ import {
 
 export const CROSS_SECTION_PROJECT_VERSION = 2
 
+export type CrossSectionAssessmentDraft = PersistedAssessmentWorkflow & {
+  interval: number
+  run?: number
+}
+
 export type CrossSectionProjectState = {
+  reviewedComparison?: string
+  assessment?: CrossSectionAssessmentDraft
   settings: CrossSectionFigureSettings
   selectedLine: CrossSectionLine | null
   selectedAssessmentLineId: string
@@ -62,6 +71,11 @@ function hydrateSettings(value: unknown): CrossSectionFigureSettings {
   const settings = {
     ...defaults,
     ...incoming,
+    title: incoming.title === '100-Year Water-Surface Elevation Comparison' ? defaults.title : incoming.title ?? defaults.title,
+    existingGroundLabel: incoming.existingGroundLabel === 'Existing Ground' ? defaults.existingGroundLabel : incoming.existingGroundLabel ?? defaults.existingGroundLabel,
+    proposedGroundLabel: incoming.proposedGroundLabel === 'Proposed Ground' ? defaults.proposedGroundLabel : incoming.proposedGroundLabel ?? defaults.proposedGroundLabel,
+    existingWseLabel: incoming.existingWseLabel === 'Existing 100-Year WSE' ? defaults.existingWseLabel : incoming.existingWseLabel ?? defaults.existingWseLabel,
+    proposedWseLabel: incoming.proposedWseLabel === 'Proposed 100-Year WSE' ? defaults.proposedWseLabel : incoming.proposedWseLabel ?? defaults.proposedWseLabel,
     existingGroundStyle: {
       ...defaults.existingGroundStyle,
       ...incoming.existingGroundStyle,
@@ -133,7 +147,17 @@ export function parseCrossSectionProject(
   ) {
     throw new Error('The saved hydraulic project state is malformed.')
   }
+  const assessment = parsed.assessment
+  const stationing = assessment ? assessmentWorkflow(assessment, 'Cross-section assessment') : undefined
   return {
+    ...(typeof parsed.reviewedComparison === 'string' ? { reviewedComparison: parsed.reviewedComparison } : {}),
+    ...(assessment && stationing && {
+      assessment: {
+        ...stationing,
+        interval: Number.isFinite(assessment.interval) && assessment.interval > 0 ? assessment.interval : 1,
+        ...(Number.isInteger(assessment.run) && Number(assessment.run) >= 0 ? { run: assessment.run } : {}),
+      },
+    }),
     settings: hydrateSettings(parsed.settings),
     selectedLine: parsed.selectedLine ?? null,
     selectedAssessmentLineId:

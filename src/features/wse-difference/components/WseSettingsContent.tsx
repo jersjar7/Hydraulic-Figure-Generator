@@ -63,6 +63,7 @@ type Props = {
   onClearAssessmentLines(): void
   onAssessmentCenterlineChange(id: string): void
   exportActions: ReactNode
+  layers: ReactNode
   onDownload(): void | Promise<void>
 }
 
@@ -104,6 +105,7 @@ export function WseSettingsContent({
   onClearAssessmentLines,
   onAssessmentCenterlineChange,
   exportActions,
+  layers,
   onDownload,
 }: Props) {
   const context: WseSettingsSectionContext = {
@@ -191,6 +193,7 @@ export function WseSettingsContent({
       model: annotationController.model,
       actions: annotationController.actions,
     },
+    layers,
     export: {
       actions: exportActions,
       canDownload: sceneReady,

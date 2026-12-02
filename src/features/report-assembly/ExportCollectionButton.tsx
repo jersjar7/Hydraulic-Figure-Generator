@@ -6,16 +6,20 @@ export function ExportCollectionButton() {
   const { activeFigureId, reportAssembly, setActiveFigureId } =
     useHydraulicProjectWorkspace()
   const active = activeFigureId === REPORT_ASSEMBLY_WORKSPACE_ID
+  const label = `Export Collection (${reportAssembly.figureCount})`
 
   return (
     <button
       className={`button secondary compact export-collection-button${active ? ' active' : ''}`}
       type="button"
       aria-current={active ? 'page' : undefined}
+      aria-label={label}
+      title={label}
       onClick={() => setActiveFigureId(REPORT_ASSEMBLY_WORKSPACE_ID)}
     >
       <Images size={16} aria-hidden="true" />
-      <span>Export Collection ({reportAssembly.figureCount})</span>
+      <span>{label}</span>
+      <span className="report-collection-short-label" aria-hidden="true">Collection</span>
     </button>
   )
 }

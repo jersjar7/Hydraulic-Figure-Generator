@@ -22,12 +22,24 @@ export function useHydraulicProfileDocument() {
     key: Key,
     value: SetStateAction<HydraulicProfileProjectState[Key]>,
   ) => {
-    setSnapshot((current) => ({
-      ...current,
-      [key]: typeof value === 'function'
+    setSnapshot((current) => {
+      const next = typeof value === 'function'
         ? (value as (previous: HydraulicProfileProjectState[Key]) => HydraulicProfileProjectState[Key])(current[key])
-        : value,
-    }))
+        : value
+      if (Object.is(current[key], next)) return current
+      const edited = { ...current, [key]: next }
+      if (key === 'summaryText') edited.reviewedSources = {}
+      else if (key === 'profileText' || key === 'datasetConfiguration') {
+        // Older files shared one configuration. Detach it before changing the section mapping.
+        edited.longitudinalDatasetConfiguration ??= current.longitudinalDatasetConfiguration === undefined
+          ? current.datasetConfiguration
+          : null
+        edited.reviewedSources = { ...current.reviewedSources, 'cross-sections': false }
+      } else if (key === 'longitudinalProfileText' || key === 'longitudinalDatasetConfiguration') {
+        edited.reviewedSources = { ...current.reviewedSources, longitudinal: false }
+      }
+      return edited
+    })
   }, [])
 
   const hydrate = useCallback((next: HydraulicProfileProjectState) => {
@@ -51,6 +63,10 @@ export function useHydraulicProfileDocument() {
     setLongitudinalProfileText: ((value) => setField('longitudinalProfileText', value)) as Dispatch<SetStateAction<string>>,
     setView: ((value) => setField('view', value)) as Dispatch<SetStateAction<HydraulicProfileView>>,
     setDatasetConfiguration: ((value) => setField('datasetConfiguration', value)) as Dispatch<SetStateAction<HydraulicProfileDatasetConfiguration | null>>,
+    setLongitudinalDatasetConfiguration: (value: HydraulicProfileDatasetConfiguration | null) =>
+      setField('longitudinalDatasetConfiguration', value),
+    confirmSourceReview: (view: HydraulicProfileView) =>
+      setField('reviewedSources', (current) => ({ ...current, [view]: true })),
     setSelectedSectionId: ((value) => setField('selectedSectionId', value)) as Dispatch<SetStateAction<string>>,
     setCrossSectionCulverts: ((value) => setField('crossSectionCulverts', value)) as Dispatch<SetStateAction<HydraulicCrossSectionCulvert[]>>,
     setLongitudinalCulverts: ((value) => setField('longitudinalCulverts', value)) as Dispatch<SetStateAction<HydraulicLongitudinalCulvert[]>>,

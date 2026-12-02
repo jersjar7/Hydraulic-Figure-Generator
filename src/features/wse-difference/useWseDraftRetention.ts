@@ -12,6 +12,8 @@ import type { WseProjectState } from './wseProjectDocument'
 import { wseWorkspaceDraft } from './wseWorkspaceDraft'
 
 type Options = {
+  reviewedComparison?: string
+  restoreReview(key?: string): void
   projectSession: HydraulicProjectWorkspaceValue['projectSession']
   projectDocument: HydraulicProjectWorkspaceValue['projectDocument']
   figureDocument: ReturnType<typeof useWseFigureDocument>
@@ -22,6 +24,8 @@ type Options = {
 }
 
 export function useWseDraftRetention({
+  reviewedComparison,
+  restoreReview,
   projectSession,
   projectDocument,
   figureDocument,
@@ -32,6 +36,7 @@ export function useWseDraftRetention({
 }: Options) {
   const assessment = assessmentWorkflow.state
   const snapshot: WseProjectState = {
+    reviewedComparison,
     document: figureDocument.document,
     project: projectDocument.document,
     scenarioSelection: {
@@ -60,6 +65,7 @@ export function useWseDraftRetention({
     module: wseWorkspaceDraft,
     snapshot,
     hydrate: (draft) => {
+      restoreReview(draft.reviewedComparison)
       figureDocument.loadDocument(draft.document)
       projectDocument.loadDocument(draft.project)
       projectSession.loadSelection(draft.scenarioSelection)

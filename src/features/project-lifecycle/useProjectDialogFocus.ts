@@ -6,7 +6,9 @@ export function useProjectDialogFocus(mode: ProjectLifecycleDialog, busy: boolea
   useEffect(() => {
     if (!mode) return
     const previous = document.activeElement
-    const target = mode === 'new' ? 'input' : '.project-continue-canvas'
+    const target = mode === 'new' || mode === 'first-save' ? 'input'
+      : mode === 'welcome' ? '.project-continue-canvas'
+      : '.project-dialog-buttons button, .project-start-dialog > .button.primary'
     dialogRef.current?.querySelector<HTMLElement>(target)?.focus()
     return () => {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus()

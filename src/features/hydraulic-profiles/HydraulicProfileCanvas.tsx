@@ -1,4 +1,3 @@
-import { LineChart } from 'lucide-react'
 import {
   useRef,
   type PointerEventHandler,
@@ -25,7 +24,6 @@ type Props = {
   orientation: 'landscape' | 'portrait'
   canvasRef: RefObject<HTMLCanvasElement | null>
   onStationSelect(sectionId: string): void
-  onViewChange(view: HydraulicProfileView): void
   onPointerDown?: PointerEventHandler<HTMLCanvasElement>
   onPointerMove?: PointerEventHandler<HTMLCanvasElement>
   onPointerUp?: PointerEventHandler<HTMLCanvasElement>
@@ -42,7 +40,6 @@ export function HydraulicProfileCanvas({
   orientation,
   canvasRef,
   onStationSelect,
-  onViewChange,
   onPointerDown,
   onPointerMove,
   onPointerUp,
@@ -57,24 +54,6 @@ export function HydraulicProfileCanvas({
   )
   return (
     <>
-      <div className="cross-section-view-tabs" role="tablist" aria-label="Hydraulic profile figure type">
-        <button className={view === 'cross-sections' ? 'active' : ''} type="button" role="tab" aria-selected={view === 'cross-sections'} onClick={() => onViewChange('cross-sections')}>Cross sections</button>
-        <button className={view === 'longitudinal' ? 'active' : ''} type="button" role="tab" aria-selected={view === 'longitudinal'} onClick={() => onViewChange('longitudinal')}>Longitudinal profile</button>
-      </div>
-      {view === 'cross-sections' && !scene ? (
-        <div className="map-empty">
-          <div className="empty-symbol"><LineChart size={28} /></div>
-          <h2>Build a hydraulic profile</h2>
-          <p>Paste the SMS Summary Table and Profile Values, then review and confirm the detected dataset mapping.</p>
-        </div>
-      ) : null}
-      {view === 'longitudinal' && !longitudinalScene ? (
-        <div className="map-empty">
-          <div className="empty-symbol"><LineChart size={28} /></div>
-          <h2>Build a longitudinal profile</h2>
-          <p>Add Longitudinal SMS Profile Values matching the dataset definitions.</p>
-        </div>
-      ) : null}
       {view === 'cross-sections' && scenes.length > 0 ? <HydraulicProfileStationNavigator scenes={scenes} selectedSectionId={selectedSectionId} onSelect={onStationSelect} /> : null}
       <div className={`map-canvas-frame${view === 'cross-sections' && scenes.length > 0 ? ' profile-canvas-with-stations' : ''}`} ref={frameRef}>
         <canvas

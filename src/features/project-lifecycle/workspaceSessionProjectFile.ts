@@ -10,10 +10,17 @@ export type HydraulicInputReference = Readonly<{
   datasetFileName: string
 }>
 
+export type SavedReportSourceEdit = Readonly<{
+  workspaceId: string
+  figureId: string
+  previousDraft?: WorkspaceDraftSnapshot
+}>
+
 export type WorkspaceSessionProjectState = Readonly<{
   drafts: readonly WorkspaceDraftSnapshot[]
   reportFigureEditTargets: ReportFigureEditTargets
   hydraulicInputs: readonly HydraulicInputReference[]
+  reportSourceEdit?: SavedReportSourceEdit
 }>
 
 type WorkspaceSessionEnvelope = WorkspaceSessionProjectState & {
@@ -65,6 +72,19 @@ function parseEditTargets(value: unknown): ReportFigureEditTargets {
   return { ...(value as Record<string, string>) }
 }
 
+function parseSourceEdit(value: unknown): SavedReportSourceEdit {
+  const edit = value as Partial<SavedReportSourceEdit> | null
+  if (!edit || typeof edit.workspaceId !== 'string' || !edit.workspaceId.trim()
+    || typeof edit.figureId !== 'string' || !edit.figureId.trim()) {
+    throw new Error('The saved report source edit is malformed.')
+  }
+  const previousDraft = edit.previousDraft === undefined ? undefined : parseDraft(edit.previousDraft)
+  if (previousDraft && previousDraft.workspaceId !== edit.workspaceId) {
+    throw new Error('The saved report source edit has a mismatched workspace draft.')
+  }
+  return { workspaceId: edit.workspaceId, figureId: edit.figureId, ...(previousDraft ? { previousDraft } : {}) }
+}
+
 function parseHydraulicInput(value: unknown): HydraulicInputReference {
   if (!value || typeof value !== 'object') {
     throw new Error('A saved hydraulic input reference is malformed.')
@@ -109,5 +129,6 @@ export function parseWorkspaceSessionProject(
     drafts,
     reportFigureEditTargets: parseEditTargets(parsed.reportFigureEditTargets),
     hydraulicInputs,
+    ...(parsed.reportSourceEdit === undefined ? {} : { reportSourceEdit: parseSourceEdit(parsed.reportSourceEdit) }),
   }
 }

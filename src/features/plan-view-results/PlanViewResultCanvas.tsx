@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import type { PointerEventHandler } from 'react'
 import type {
   AnnotationTool,
@@ -6,11 +6,10 @@ import type {
   PlanViewResultScene,
 } from '../../core/types'
 import { fittedCanvasStyle } from '../figures/useFittedCanvasAspect'
-import { PlanViewSetupGuide } from './PlanViewSetupGuide'
 
 type Props = {
   scene: PlanViewResultScene | null
-  onOpenInputs(): void
+  placeholder: ReactNode
   canvasRef: RefObject<HTMLCanvasElement | null>
   canvasFrameRef: RefObject<HTMLDivElement | null>
   displaySize: { width: number; height: number }
@@ -27,7 +26,7 @@ type Props = {
 
 export function PlanViewResultCanvas({
   scene,
-  onOpenInputs,
+  placeholder,
   canvasRef,
   canvasFrameRef,
   displaySize,
@@ -43,9 +42,7 @@ export function PlanViewResultCanvas({
 }: Props) {
   return (
     <>
-      {!scene ? (
-        <PlanViewSetupGuide onOpenInputs={onOpenInputs} />
-      ) : null}
+      {!scene && placeholder}
       <div className="map-canvas-frame" ref={canvasFrameRef}>
         <canvas
           ref={canvasRef}

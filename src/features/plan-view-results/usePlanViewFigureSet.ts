@@ -269,16 +269,26 @@ export function usePlanViewFigureSet({
 
   const generate = useCallback(async () => {
     if (draftItems.length === 0 || generating) return
+    const previous = new Map(figureSet.items.map((item) => [item.id, item]))
+    const items = draftItems.map((item) => {
+      const prior = previous.get(item.id)
+      return prior ? {
+        ...item,
+        settings: prior.settings,
+        included: prior.included,
+        caption: prior.caption,
+      } : item
+    })
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
     scenesRef.current.clear()
-    setFigureSet((current) => ({ ...current, items: draftItems }))
+    setFigureSet((current) => ({ ...current, items }))
     setRuntime(Object.fromEntries(
-      draftItems.map((item) => [item.id, { status: 'queued' as const }]),
+      items.map((item) => [item.id, { status: 'queued' as const }]),
     ))
     setGenerating(true)
-    const summary = await runBoundedFigureQueue(draftItems, {
+    const summary = await runBoundedFigureQueue(items, {
       concurrency: 2,
       signal: controller.signal,
       itemId: (item) => item.id,
@@ -318,6 +328,7 @@ export function usePlanViewFigureSet({
     appendNotices,
     draftItems,
     engine,
+    figureSet.items,
     generating,
     overlays,
     stationingSource,
@@ -327,6 +338,7 @@ export function usePlanViewFigureSet({
   const cancel = useCallback(() => abortRef.current?.abort(), [])
 
   const markStale = useCallback(() => {
+    scenesRef.current.clear()
     setRuntime((current) => Object.fromEntries(
       Object.entries(current).map(([id, item]) => [
         id,
@@ -374,6 +386,7 @@ export function usePlanViewFigureSet({
     runtime,
     activeScenarioId,
     draftCount: draftItems.length,
+    reviewRequired: figureSet.items.some((item) => item.included && runtime[item.id]?.status !== 'ready'),
     generating,
     setActiveScenarioId,
     setName: (name: string) => setFigureSet((current) => ({ ...current, name })),

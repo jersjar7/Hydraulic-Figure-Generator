@@ -31,6 +31,7 @@ function condition() {
       lat: new Float64Array(4),
       mx: new Float64Array([0, 100, 0, 100]),
       my: new Float64Array([0, 0, 100, 100]),
+      modelXyFeet: new Float64Array([0, 0, 100, 0, 0, 100, 100, 100]),
       bbox: { x0: 0, x1: 100, y0: 0, y1: 100 },
       xyBbox: { x0: 0, x1: 100, y0: 0, y1: 100 },
       ftPerMerc: 1,

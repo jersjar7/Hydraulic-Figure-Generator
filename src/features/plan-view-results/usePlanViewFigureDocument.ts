@@ -74,7 +74,7 @@ export function usePlanViewFigureDocument({
 
   const exportWord = useCallback(async () => {
     const included = figureSet.figureSet.items.filter((item) => item.included)
-    if (included.length === 0 || exporting) return
+    if (included.length === 0 || exporting || figureSet.reviewRequired) return
     const controller = new AbortController()
     abortRef.current = controller
     setExporting(true)
@@ -121,6 +121,7 @@ export function usePlanViewFigureDocument({
     engine,
     exporting,
     figureSet.figureSet,
+    figureSet.reviewRequired,
     overlays,
     settings,
     stationingSource,

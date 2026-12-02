@@ -35,6 +35,7 @@ export const PLAN_VIEW_RESULT_PROJECT_VERSION = 11
 
 export type PlanViewResultProjectState = {
   settings: PlanViewResultSettings
+  reviewedSource?: string
   parameterStyles: PlanViewParameterStyleRegistry
   scenarioSelection: ScenarioSelection
   project: HydraulicProjectDocument
@@ -357,6 +358,7 @@ export function parsePlanViewResultProject(
   }
   return {
     settings: hydratePlanViewResultSettings(parsed.settings),
+    ...(typeof parsed.reviewedSource === 'string' ? { reviewedSource: parsed.reviewedSource } : {}),
     parameterStyles: hydrateParameterStyles(parsed.parameterStyles),
     scenarioSelection: parsed.scenarioSelection as ScenarioSelection,
     project: parsed.project,

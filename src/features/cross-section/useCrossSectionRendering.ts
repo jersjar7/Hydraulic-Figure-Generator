@@ -1,13 +1,12 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import { createWseDifferenceRenderDocument } from '../../core/mapRenderer'
 import type {
+  AssessmentMapLayer,
   CrossSectionLine,
   FigureSettings,
   HydraulicCrossSectionScene,
-  IngestNotice,
   MapOverlay,
-  WseAssessmentLineCollection,
   WseDifferenceScene,
 } from '../../core/types'
 import { wseDifferenceFigure } from '../wse-difference/wseDifferenceFigure'
@@ -26,10 +25,8 @@ type Options = {
   mapSettings: FigureSettings
   settings: CrossSectionFigureSettings
   overlays: MapOverlay[]
-  assessmentLines: WseAssessmentLineCollection
+  assessment: AssessmentMapLayer
   selectedLine: CrossSectionLine | null
-  setBusy: (busy: boolean) => void
-  appendNotices: (notices: IngestNotice[]) => void
 }
 
 export function useCrossSectionRendering({
@@ -41,13 +38,15 @@ export function useCrossSectionRendering({
   mapSettings,
   settings,
   overlays,
-  assessmentLines,
+  assessment,
   selectedLine,
-  setBusy,
-  appendNotices,
 }: Options) {
+  const [painted, setPainted] = useState<{ scene: WseDifferenceScene; settings: FigureSettings } | null>(null)
+  const [mapRenderError, setMapRenderError] = useState('')
   useEffect(() => {
     const canvas = canvasRef.current
+    setMapRenderError('')
+    if (view !== 'map' || !mapScene) setPainted(null)
     if (!canvas) return
     if (view === 'chart' && chartScene) {
       renderCrossSectionDocument(canvas, { scene: chartScene, settings })
@@ -55,50 +54,49 @@ export function useCrossSectionRendering({
     }
     if (view !== 'map' || !mapScene) return
     const controller = new AbortController()
-    setBusy(true)
+    const renderCanvas = document.createElement('canvas')
+    const bounds = engine.commonBounds()
     void wseDifferenceFigure
       .render({
-        canvas,
+        canvas: renderCanvas,
         document: createWseDifferenceRenderDocument({
           scene: mapScene,
-          commonBounds: engine.commonBounds(),
+          commonBounds: bounds,
           settings: mapSettings,
           overlays,
-          assessment: {
-            lines: assessmentLines.lines,
-          },
+          assessment,
         }),
         signal: controller.signal,
       })
       .then(() => {
         if (controller.signal.aborted) return
+        if (canvasRef.current !== canvas) return
         const context = canvas.getContext('2d')
-        if (!context) {
+        const overlayContext = renderCanvas.getContext('2d')
+        if (!context || !overlayContext) {
           throw new Error('Selection overlay canvas is unavailable.')
         }
         drawCrossSectionSelectionOverlay(
-          context,
+          overlayContext,
           selectedLine,
-          engine.commonBounds(),
+          bounds,
           mapSettings,
           settings,
         )
+        canvas.width = renderCanvas.width
+        canvas.height = renderCanvas.height
+        context.drawImage(renderCanvas, 0, 0)
+        setPainted({ scene: mapScene, settings: mapSettings })
       })
-      .catch((error) =>
-        appendNotices([
-          {
-            level: 'error',
-            text: `Selection map failed: ${error instanceof Error ? error.message : String(error)}`,
-          },
-        ]),
-      )
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false)
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setPainted(null)
+          setMapRenderError(error instanceof Error ? error.message : String(error))
+        }
       })
     return () => controller.abort()
   }, [
-    appendNotices,
-    assessmentLines,
+    assessment,
     canvasRef,
     chartScene,
     engine,
@@ -106,8 +104,8 @@ export function useCrossSectionRendering({
     mapSettings,
     overlays,
     selectedLine,
-    setBusy,
     settings,
     view,
   ])
+  return { mapPainted: painted?.scene === mapScene && painted?.settings === mapSettings, mapRenderError }
 }

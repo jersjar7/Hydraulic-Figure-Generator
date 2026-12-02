@@ -22,11 +22,13 @@ type Props<Key extends string> = {
   mapContent: ReactNode
   settingsContent: ReactNode
   settingsFooter?: ReactNode
+  sourceEditBanner?: ReactNode
   mapToolbarContent?: ReactNode
   workflowContent?: ReactNode
   canvasTools?: ReactNode
   showMapActions?: boolean
   settingsHeading?: string
+  showSettingsPanel?: boolean
   onOpenLeftPanel(): void
   onOpenRightPanel(): void
   onCloseMobilePanels(): void
@@ -51,11 +53,13 @@ export function FigureWorkspaceScaffold<Key extends string>({
   mapContent,
   settingsContent,
   settingsFooter,
+  sourceEditBanner,
   mapToolbarContent,
   workflowContent,
   canvasTools,
   showMapActions = true,
   settingsHeading,
+  showSettingsPanel = true,
   onOpenLeftPanel,
   onOpenRightPanel,
   onCloseMobilePanels,
@@ -70,12 +74,27 @@ export function FigureWorkspaceScaffold<Key extends string>({
     onSettingsSectionChange,
     1,
   )
+  const hasInputs = Boolean(projectPanel)
+  const layout = !hasInputs && !showSettingsPanel ? 'editor-canvas-only'
+    : !hasInputs ? 'editor-without-inputs'
+    : !showSettingsPanel ? 'editor-without-settings' : ''
+  const sections = sourceEditBanner ? settingsSections.map((section) => section.key === 'export'
+    ? {
+        ...section,
+        title: 'Download figure',
+        description: 'Use Update saved figure in the editing banner to save your changes to the collection.',
+      }
+    : section) : settingsSections
 
   return (
     <FigureEditorShell
       inputsCollapsed={inputsCollapsed}
-      leftPanelOpen={leftPanelOpen}
-      rightPanelOpen={rightPanelOpen}
+      leftPanelOpen={hasInputs && leftPanelOpen}
+      rightPanelOpen={showSettingsPanel && rightPanelOpen}
+      workspaceClassName={layout}
+      showInputButton={hasInputs}
+      showSettingsButton={showSettingsPanel}
+      banner={sourceEditBanner}
       onOpenLeftPanel={onOpenLeftPanel}
       onOpenRightPanel={onOpenRightPanel}
       onCloseMobilePanels={onCloseMobilePanels}
@@ -96,9 +115,9 @@ export function FigureWorkspaceScaffold<Key extends string>({
       >
         {mapContent}
       </FigureMapWorkspace>
-      <FigureSettingsSidebar<Key>
+      {showSettingsPanel && <FigureSettingsSidebar<Key>
         mobileOpen={rightPanelOpen}
-        sections={settingsSections}
+        sections={sections}
         activeSection={activeSettingsSection}
         onSectionChange={onSettingsSectionChange}
         onSectionKeyDown={handleSettingsTabKeyDown}
@@ -107,7 +126,7 @@ export function FigureWorkspaceScaffold<Key extends string>({
         heading={settingsHeading}
       >
         {settingsContent}
-      </FigureSettingsSidebar>
+      </FigureSettingsSidebar>}
     </FigureEditorShell>
   )
 }

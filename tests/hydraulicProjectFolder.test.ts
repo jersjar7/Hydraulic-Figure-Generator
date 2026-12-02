@@ -47,7 +47,7 @@ function memoryStorage() {
     },
     readText: async (directory, path) => {
       const value = (directory.handle as MemoryDirectory).files.get(path)
-      if (value == null) throw new Error(`Missing ${path}`)
+      if (value == null) throw new DOMException(`Missing ${path}`, 'NotFoundError')
       return value
     },
     writeText: async (directory, path, contents) => {
@@ -134,6 +134,15 @@ function bindings({
 }
 
 describe('multi-workspace hydraulic project folders', () => {
+  it('explains how to recover when the parent folder is selected', async () => {
+    const storage = memoryStorage()
+    await assert.rejects(openHydraulicProjectFolder({
+      storage: storage.port,
+      directory: storage.root,
+      workspaces: bindings(),
+    }), /Choose the named project folder that contains project\.hfg\.json/)
+  })
+
   it('writes every registered workspace before the manifest', async () => {
     const storage = memoryStorage()
     const opened = await createHydraulicProjectFolder({

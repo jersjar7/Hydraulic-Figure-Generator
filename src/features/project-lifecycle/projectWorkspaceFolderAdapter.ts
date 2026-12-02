@@ -22,6 +22,7 @@ export type ProjectWorkspaceHydration = {
   workspaceId: string
   fingerprint: string
   apply(): void
+  write(context: WorkspaceFileContext): Promise<void>
 }
 
 export type ProjectWorkspaceFolderBinding = {
@@ -49,6 +50,7 @@ function hydration<State>(
     workspaceId: adapter.workspaceId,
     fingerprint: adapter.fingerprint(state),
     apply: () => hydrate(state),
+    write: (context) => adapter.write({ ...context, state }),
   }
 }
 

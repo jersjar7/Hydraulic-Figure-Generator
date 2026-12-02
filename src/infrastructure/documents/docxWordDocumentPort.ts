@@ -54,6 +54,9 @@ export const docxWordDocumentPort: WordDocumentPort = {
           type: SectionType.NEXT_PAGE,
           page: {
             size: {
+              // The Word writer swaps these dimensions for landscape sections.
+              width: LETTER.portrait.width * TWIPS_PER_INCH,
+              height: LETTER.portrait.height * TWIPS_PER_INCH,
               orientation: settings.orientation === 'landscape'
                 ? PageOrientation.LANDSCAPE
                 : PageOrientation.PORTRAIT,

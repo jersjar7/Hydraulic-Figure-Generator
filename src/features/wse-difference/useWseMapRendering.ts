@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import { createWseDifferenceRenderDocument } from '../../core/mapRenderer'
 import type {
@@ -44,9 +44,13 @@ export function useWseMapRendering({
 }: WseMapRenderingOptions) {
   const renderSequence = useRef(0)
   const elementBoundsRef = useRef<MapElementBounds[]>([])
+  const [paintedScene, setPaintedScene] = useState<WseDifferenceScene | null>(null)
 
   useEffect(() => {
-    if (!scene || !canvasRef.current) return
+    if (!scene || !canvasRef.current) {
+      setPaintedScene(null)
+      return
+    }
 
     const sequence = ++renderSequence.current
     const renderCanvas = document.createElement('canvas')
@@ -69,7 +73,7 @@ export function useWseMapRendering({
         signal: controller.signal,
       })
       .then((elementBounds) => {
-        if (renderSequence.current !== sequence || !canvasRef.current) return
+        if (controller.signal.aborted || renderSequence.current !== sequence || !canvasRef.current) return
         elementBoundsRef.current = elementBounds
         const visibleCanvas = canvasRef.current
         visibleCanvas.width = renderCanvas.width
@@ -79,9 +83,11 @@ export function useWseMapRendering({
           throw new Error('This browser could not publish the rendered map.')
         }
         context.drawImage(renderCanvas, 0, 0)
+        setPaintedScene(scene)
       })
       .catch((error) => {
-        if (renderSequence.current !== sequence) return
+        if (controller.signal.aborted || renderSequence.current !== sequence) return
+        setPaintedScene(null)
         appendNotices([
           {
             level: 'error',
@@ -111,5 +117,5 @@ export function useWseMapRendering({
     settings,
   ])
 
-  return elementBoundsRef
+  return { elementBoundsRef, paintedScene }
 }

@@ -18,7 +18,7 @@ export function createCrossSectionReportFigure(
     workspaceId: crossSectionFigure.id,
     workspaceLabel: crossSectionFigure.label,
     title,
-    caption: `${baselineLabel} and ${comparisonLabel} hydraulic comparison at ${scene.line.label}.`,
+    caption: `${baselineLabel} (${scene.baseline.run.name}) and ${comparisonLabel} (${scene.comparison.run.name}) at ${scene.line.label}. Distance and elevation in feet.`,
     workspaceDraft,
   })
 }

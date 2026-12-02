@@ -11,6 +11,7 @@ type Options<WorkspaceId extends string, Draft> = {
   module: WorkspaceDraftModule<WorkspaceId, Draft>
   snapshot: Draft
   hydrate(draft: Draft): void
+  initialSource?: string
   onRestoreError?(error: Error): void
 }
 
@@ -21,6 +22,7 @@ export function useWorkspaceDraftRetention<
   module,
   snapshot,
   hydrate,
+  initialSource,
   onRestoreError,
 }: Options<WorkspaceId, Draft>) {
   const { workspaceDrafts } = useHydraulicProjectWorkspace()
@@ -37,6 +39,15 @@ export function useWorkspaceDraftRetention<
   const capture = useCallback(() => {
     return workspaceDrafts.capture(module, snapshotRef.current)
   }, [module, workspaceDrafts])
+
+  const retain = useCallback(() => {
+    if (initialSource !== undefined &&
+      module.serializeDraft(snapshotRef.current) === initialSource &&
+      !workspaceDrafts.entries().some((draft) => draft.workspaceId === module.workspaceId)) {
+      return
+    }
+    capture()
+  }, [capture, initialSource, module, workspaceDrafts])
 
   useLayoutEffect(() => {
     const setupRevision = setupRevisionRef.current + 1
@@ -67,18 +78,18 @@ export function useWorkspaceDraftRetention<
         if (
           setupRevisionRef.current === setupRevision &&
           workspaceDrafts.replacementGeneration() === replacementGeneration
-        ) capture()
+        ) retain()
       })
     }
-  }, [capture, module, workspaceDrafts])
+  }, [retain, module, workspaceDrafts])
 
   useEffect(() => {
     if (skipFirstCaptureRef.current) {
       skipFirstCaptureRef.current = false
       return
     }
-    capture()
-  }, [capture, snapshot])
+    retain()
+  }, [retain, snapshot])
 
   return { capture }
 }

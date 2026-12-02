@@ -2,7 +2,7 @@ import type { FigureElementPanelKey, IngestNotice } from '../../core/types'
 import type { FigureProductionMode } from '../figure-sets/FigureProductionModeSwitcher'
 import type { PlanViewResultSettingsSectionKey } from './planViewResultDefinition'
 
-export type PlanViewGuideStep = 'inputs' | 'review' | 'export'
+export type PlanViewGuideStep = 'inputs' | 'review' | 'figure' | 'export'
 
 export type PlanViewWorkspaceUiState = {
   guideStep: PlanViewGuideStep
@@ -73,9 +73,13 @@ export function planViewWorkspaceUiReducer(
       modelsNavigationRevision: state.modelsNavigationRevision + (inputs ? 1 : 0),
       productionMode: 'figure',
       leftOpen: inputs,
-      leftCollapsed: !inputs,
+      leftCollapsed: inputs ? false : state.leftCollapsed,
       rightOpen: !inputs,
-      activeSection: inputs ? state.activeSection : action.step === 'export' ? 'export' : 'annotations',
+      activeSection: action.step === 'export'
+        ? 'export'
+        : action.step === 'figure' && state.activeSection === 'export'
+          ? 'frame'
+          : state.activeSection,
     }
   }
 
@@ -87,7 +91,7 @@ export function planViewWorkspaceUiReducer(
     return {
       ...state,
       activeSection: next as PlanViewResultSettingsSectionKey,
-      guideStep: next === 'export' ? 'export' : 'review',
+      guideStep: next === 'export' ? 'export' : 'figure',
     }
   }
   return { ...state, [action.field]: next }

@@ -15,7 +15,7 @@ export function createWseReportFigure(
     workspaceId: wseDifferenceFigure.id,
     workspaceLabel: wseDifferenceFigure.label,
     title,
-    caption: `${title}, ${scene.proposed.run.name} minus ${scene.existing.run.name}.`,
+    caption: `${scene.proposed.condition.label} (${scene.proposed.run.name}) minus ${scene.existing.condition.label} (${scene.existing.run.name}). Final stored timesteps, in feet.`,
     workspaceDraft,
   })
 }

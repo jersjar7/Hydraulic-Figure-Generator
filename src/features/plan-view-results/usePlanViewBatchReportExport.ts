@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import type {
   IngestNotice,
@@ -35,13 +35,14 @@ export function usePlanViewBatchReportExport({
   const [adding, setAdding] = useState(false)
   const [progress, setProgress] = useState({ completed: 0, total: 0 })
   const abortRef = useRef<AbortController | null>(null)
+  useEffect(() => () => abortRef.current?.abort(), [])
   const includedItems = useMemo(
     () => figureSet.figureSet.items.filter((item) => item.included),
     [figureSet.figureSet.items],
   )
 
   const addIncluded = useCallback(async () => {
-    if (adding || includedItems.length === 0) return
+    if (adding || includedItems.length === 0 || figureSet.reviewRequired) return
     const controller = new AbortController()
     abortRef.current = controller
     setAdding(true)
@@ -54,6 +55,7 @@ export function usePlanViewBatchReportExport({
           item,
           controller.signal,
         )
+        controller.signal.throwIfAborted()
         addFigure(createCanvasReportFigure(canvas, {
           workspaceId: planViewResultFigure.id,
           workspaceLabel: planViewResultFigure.label,
@@ -86,6 +88,7 @@ export function usePlanViewBatchReportExport({
     appendNotices,
     createDraft,
     engine,
+    figureSet.reviewRequired,
     includedItems,
     overlays,
     stationingSource,

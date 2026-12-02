@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { ControlSection } from '../../components/ControlSection'
 import { Toggle } from '../../components/settings/Toggle'
 import type {
-  HydraulicProfileDatasetConfiguration,
   HydraulicCrossSectionCulvert,
   HydraulicLongitudinalCulvert,
   HydraulicLongitudinalScene,
@@ -35,14 +34,12 @@ type Props = {
   settings: HydraulicProfileFigureSettings
   profileSection: HydraulicProfileSection | null
   canDownload: boolean
-  datasetConfiguration: HydraulicProfileDatasetConfiguration | null
   view: HydraulicProfileView
   longitudinalScene: HydraulicLongitudinalScene | null
   crossSectionCulvert: HydraulicCrossSectionCulvert | null
   longitudinalCulverts: HydraulicLongitudinalCulvert[]
   exportActions: ReactNode
   onSettingsChange(update: (settings: HydraulicProfileFigureSettings) => HydraulicProfileFigureSettings): void
-  onDatasetConfigurationChange(configuration: HydraulicProfileDatasetConfiguration): void
   onCrossSectionCulvertChange(culvert: HydraulicCrossSectionCulvert | null): void
   onLongitudinalCulvertsChange(culverts: HydraulicLongitudinalCulvert[]): void
   generatedCount: number
@@ -59,14 +56,12 @@ export function HydraulicProfileSettingsPanel({
   settings,
   profileSection,
   canDownload,
-  datasetConfiguration,
   view,
   longitudinalScene,
   crossSectionCulvert,
   longitudinalCulverts,
   exportActions,
   onSettingsChange,
-  onDatasetConfigurationChange,
   onCrossSectionCulvertChange,
   onLongitudinalCulvertsChange,
   generatedCount,
@@ -75,15 +70,13 @@ export function HydraulicProfileSettingsPanel({
 }: Props) {
   const update = <Key extends keyof HydraulicProfileFigureSettings>(key: Key, value: HydraulicProfileFigureSettings[Key]) =>
     onSettingsChange((current) => ({ ...current, [key]: value }))
-  const updateLineName = (slot: number, name: string) => {
-    if (!datasetConfiguration) return
-    onDatasetConfigurationChange({
-      ...datasetConfiguration,
-      definitions: datasetConfiguration.definitions.map((definition) =>
-        definition.slot === slot ? { ...definition, name } : definition,
-      ),
-    })
-  }
+  const updateLineName = (slot: number, name: string) => onSettingsChange((current) => ({
+    ...current,
+    lineLabels: {
+      ...current.lineLabels,
+      [view]: { ...current.lineLabels?.[view], [slot]: name },
+    },
+  }))
   const profileLines = view === 'longitudinal'
     ? longitudinalScene?.lines ?? []
     : profileSection?.lines ?? []
@@ -128,7 +121,7 @@ export function HydraulicProfileSettingsPanel({
         </> : null}
         {section === 'lines' ? <>
           <ChartSeriesControls
-            series={hydraulicProfileChartSeries(settings, profileLines)}
+            series={hydraulicProfileChartSeries(settings, profileLines, view)}
             onLabelChange={updateLineName}
             onStyleChange={(slot, style) => onSettingsChange((current) => updateHydraulicProfileLineStyle(current, slot, style))}
             onVisibilityChange={(slot, visible) => onSettingsChange((current) => updateHydraulicProfileLineVisibility(current, slot, visible))}
@@ -159,7 +152,7 @@ export function HydraulicProfileSettingsPanel({
           />
         ) : null}
         {section === 'export' ? <>
-          {generatedCount > 1 ? <button className="button primary full" type="button" disabled={!canDownload} onClick={onAddAllToExport}><Images size={17} /> Add all {generatedCount} stations to export</button> : null}
+          {generatedCount > 1 ? <button className="button primary full" type="button" disabled={!canDownload} onClick={onAddAllToExport}><Images size={17} aria-hidden="true" /> Add all {generatedCount} stations to Export Collection</button> : null}
           {exportActions}
           <button className="button secondary full" type="button" disabled={!canDownload} onClick={onDownload}><Download size={17} /> Download PNG</button>
         </> : null}

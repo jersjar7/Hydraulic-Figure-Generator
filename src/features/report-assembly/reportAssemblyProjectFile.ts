@@ -8,6 +8,7 @@ import type {
 type SerializedReportAssembly = {
   version?: number
   title?: string
+  orientation?: ReportAssemblyDocument['orientation']
   groups?: ReportWorkspaceGroup[]
 }
 
@@ -44,9 +45,15 @@ export function parseReportAssembly(text: string): ReportAssemblyDocument {
         figure.heightPx <= 0 ||
         typeof figure.createdAt !== 'string'
       ) throw new Error('The Export Collection contains a malformed figure.')
+      const { reportTextOverrides, ...savedFigure } = figure
+      const overrides = {
+        ...(reportTextOverrides?.title === true ? { title: true as const } : {}),
+        ...(reportTextOverrides?.caption === true ? { caption: true as const } : {}),
+      }
       ids.add(figure.id)
       return {
-        ...figure,
+        ...savedFigure,
+        ...(Object.keys(overrides).length ? { reportTextOverrides: overrides } : {}),
         workspaceDraft: parsed.version === 1
           ? null
           : parseWorkspaceDraft(figure.workspaceDraft, figure.workspaceId),
@@ -54,7 +61,13 @@ export function parseReportAssembly(text: string): ReportAssemblyDocument {
     })
     return { ...group, figures }
   })
-  return { version: 2, title: parsed.title, groups }
+  const orientation = parsed.orientation
+  return {
+    version: 2,
+    title: parsed.title,
+    groups,
+    ...(orientation === 'landscape' || orientation === 'portrait' ? { orientation } : {}),
+  }
 }
 
 function parseWorkspaceDraft(

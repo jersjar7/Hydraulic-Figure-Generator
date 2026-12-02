@@ -53,7 +53,7 @@ function complete(condition: ConditionData) {
   )
 }
 
-function ConditionStatus({
+export function ConditionStatus({
   condition,
   scenarios,
   onRemove,

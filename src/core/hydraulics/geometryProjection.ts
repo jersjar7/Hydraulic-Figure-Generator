@@ -1,9 +1,11 @@
-import proj4 from 'proj4'
+import proj4, { type ProjectionDefinition } from 'proj4'
 import type {
   Bounds,
   Geometry,
   ProjectedGeometry,
 } from '../types'
+
+const METERS_PER_FOOT = 0.3048
 
 function boundsFromArrays(x: Float64Array, y: Float64Array): Bounds {
   let x0 = Number.POSITIVE_INFINITY
@@ -40,9 +42,14 @@ export function projectGeometry(geometry: Geometry): ProjectedGeometry {
     )
   }
 
-  const transform = (() => {
+  const { transform, geographic, metersPerUnit } = (() => {
     try {
-      return proj4(geometry.wkt, 'WGS84')
+      const source = new proj4.Proj(geometry.wkt) as InstanceType<typeof proj4.Proj> & ProjectionDefinition
+      return {
+        transform: proj4(source, 'WGS84'),
+        geographic: source.projName === 'longlat',
+        metersPerUnit: source.to_meter ?? 1,
+      }
     } catch (error) {
       throw new Error(
         `${geometry.meshName} contains valid mesh geometry, but its coordinate system could not be read. Assign the projection in SMS and re-export, or provide a valid CRS override. ${error instanceof Error ? error.message : String(error)}`,
@@ -82,8 +89,22 @@ export function projectGeometry(geometry: Geometry): ProjectedGeometry {
 
   const bbox = boundsFromArrays(mx, my)
   const xyBbox = boundsFromXy(geometry.xy)
-  const ftPerMercX = (xyBbox.x1 - xyBbox.x0) / (bbox.x1 - bbox.x0 || 1)
-  const ftPerMercY = (xyBbox.y1 - xyBbox.y0) / (bbox.y1 - bbox.y0 || 1)
+  const centerLatitude = Math.atan(Math.sinh((bbox.y0 + bbox.y1) / (2 * earthRadius)))
+  const feetPerMercatorUnit = Math.cos(centerLatitude) / METERS_PER_FOOT
+  const feetPerModelUnit = metersPerUnit / METERS_PER_FOOT
+  let modelXyFeet = geometry.xy
+  if (geographic) {
+    // Use a local east/north grid at the mesh latitude for longitude/latitude inputs.
+    modelXyFeet = new Float64Array(geometry.xy.length)
+    for (let index = 0; index < geometry.N; index += 1) {
+      modelXyFeet[index * 2] = (mx[index] - bbox.x0) * feetPerMercatorUnit
+      modelXyFeet[index * 2 + 1] = (my[index] - bbox.y0) * feetPerMercatorUnit
+    }
+  } else if (feetPerModelUnit !== 1) {
+    modelXyFeet = Float64Array.from(geometry.xy, (coordinate) => coordinate * feetPerModelUnit)
+  }
+  const modelXPerMapX = (xyBbox.x1 - xyBbox.x0) / (bbox.x1 - bbox.x0 || 1)
+  const modelYPerMapY = (xyBbox.y1 - xyBbox.y0) / (bbox.y1 - bbox.y0 || 1)
 
   return {
     ...geometry,
@@ -91,8 +112,11 @@ export function projectGeometry(geometry: Geometry): ProjectedGeometry {
     lat,
     mx,
     my,
+    modelXyFeet,
     bbox,
     xyBbox,
-    ftPerMerc: Math.abs((ftPerMercX + ftPerMercY) / 2),
+    ftPerMerc: geographic
+      ? feetPerMercatorUnit
+      : ((modelXPerMapX + modelYPerMapY) / 2) * feetPerModelUnit,
   }
 }

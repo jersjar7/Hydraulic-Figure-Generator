@@ -8,6 +8,7 @@ import type {
 } from '../../core/contracts/chartStyle'
 import {
   createDefaultLongitudinalStationingSettings,
+  type HydraulicProfileView,
   type LongitudinalStationingSettings,
 } from '../../core/types'
 
@@ -38,6 +39,7 @@ export type HydraulicProfileFigureSettings = {
   lineStyles: HydraulicProfileLineStyle[]
   lineVisibility: boolean[]
   lineOrder: number[]
+  lineLabels?: Partial<Record<HydraulicProfileView, Record<number, string>>>
   legendPosition: ChartLegendPosition
   legendBackgroundColor: string
   legendBackgroundOpacity: number

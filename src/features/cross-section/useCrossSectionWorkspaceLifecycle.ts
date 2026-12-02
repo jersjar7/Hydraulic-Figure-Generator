@@ -16,14 +16,19 @@ import type { useCrossSectionWorkspaceUi } from './useCrossSectionWorkspaceUi'
 import { useCrossSectionDraftRetention } from './useCrossSectionDraftRetention'
 
 type Options = {
+  reviewedComparison?: string
+  restoreReview(key?: string): void
+  invalidateReview(): void
   projectSession: HydraulicProjectWorkspaceValue['projectSession']
   projectDocument: HydraulicProjectWorkspaceValue['projectDocument']
   assessmentWorkflow: ReturnType<typeof useAssessmentWorkflow>
   assessmentInterval: number
+  assessmentRunOverride: number | null
   settings: CrossSectionFigureSettings
   selectedLine: CrossSectionLine | null
   selectedAssessmentLineId: string
   setAssessmentInterval: Dispatch<SetStateAction<number>>
+  setAssessmentRunOverride: Dispatch<SetStateAction<number | null>>
   setSettings: Dispatch<SetStateAction<CrossSectionFigureSettings>>
   setMapSettings: Dispatch<SetStateAction<FigureSettings>>
   generation: ReturnType<typeof useCrossSectionGeneration>
@@ -33,7 +38,17 @@ type Options = {
 }
 
 export function useCrossSectionWorkspaceLifecycle(options: Options) {
+  const { centerlineId, direction, startStation, overrides } = options.assessmentWorkflow.state
   const workspaceDraft = useCrossSectionDraftRetention({
+    reviewedComparison: options.reviewedComparison,
+    restoreReview: options.restoreReview,
+    assessment: { centerlineId, direction, startStation, overrides, interval: options.assessmentInterval, run: options.assessmentRunOverride ?? undefined },
+    restoreAssessment: (assessment) => {
+      const interval = assessment?.interval ?? 1
+      options.setAssessmentInterval(interval)
+      options.setAssessmentRunOverride(assessment?.run ?? null)
+      options.assessmentWorkflow.load(assessment ?? {}, interval)
+    },
     settings: options.settings,
     selectedLine: options.selectedLine,
     selectedAssessmentLineId: options.selectedAssessmentLineId,
@@ -54,6 +69,7 @@ export function useCrossSectionWorkspaceLifecycle(options: Options) {
     changeRun: options.projectSession.changeRun,
     setOverlays: options.projectDocument.setOverlays,
     onFilesChanged: () => {
+      options.invalidateReview()
       options.generation.invalidateFigures()
       options.assessmentWorkflow.invalidate(options.assessmentInterval)
     },
@@ -69,12 +85,14 @@ export function useCrossSectionWorkspaceLifecycle(options: Options) {
     options.assessmentWorkflow.clear(interval)
   }
   const resetProject = () => {
+    options.restoreReview()
     options.projectSession.reset()
     options.projectDocument.resetDocument()
     options.assessmentWorkflow.reset(1)
     options.setSettings(createDefaultCrossSectionSettings())
     options.setMapSettings(createDefaultCrossSectionMapSettings())
     options.setAssessmentInterval(1)
+    options.setAssessmentRunOverride(null)
     options.generation.invalidateFigures()
     options.selection.loadSelection(null, '')
     options.ui.resetForProject()

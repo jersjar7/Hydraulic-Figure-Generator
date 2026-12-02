@@ -31,11 +31,15 @@ function projectState(): CrossSectionProjectState {
 }
 
 describe('cross-section project files', () => {
-  it('round-trips the figure, line, scenarios, and shared project state', () => {
+  it('round-trips the figure, line, reviewed scenarios, and assessment setup', () => {
     const state = projectState()
     state.settings.existingWseLabel = 'Baseline WSE'
     state.settings.legendPosition = 'bottom-left'
     state.settings.yMinimum = 12.5
+    state.reviewedComparison = '[["EX",0],["PR",1]]'
+    state.assessment = {
+      centerlineId: 'centerline-1', direction: 'b-to-a', startStation: 2350, interval: 0.5, run: 0,
+    }
     assert.deepEqual(
       parseCrossSectionProject(serializeCrossSectionProject(state)),
       state,

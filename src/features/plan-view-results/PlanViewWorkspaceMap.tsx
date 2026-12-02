@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import type { PointerEventHandler } from 'react'
 import type {
   AnnotationTool,
@@ -16,7 +16,9 @@ import type { usePlanViewFigureSet } from './usePlanViewFigureSet'
 type Props = {
   mode: FigureProductionMode
   scene: PlanViewResultScene | null
-  onOpenInputs(): void
+  placeholder: ReactNode
+  missingGeometry: boolean
+  waitingForDatasets: boolean
   canvasRef: RefObject<HTMLCanvasElement | null>
   canvasFrameRef: RefObject<HTMLDivElement | null>
   displaySize: CanvasDisplaySize
@@ -40,7 +42,9 @@ type Props = {
 export function PlanViewWorkspaceMap({
   mode,
   scene,
-  onOpenInputs,
+  placeholder,
+  missingGeometry,
+  waitingForDatasets,
   canvasRef,
   canvasFrameRef,
   displaySize,
@@ -84,7 +88,15 @@ export function PlanViewWorkspaceMap({
   return (
     <PlanViewResultCanvas
       scene={scene}
-      onOpenInputs={onOpenInputs}
+      placeholder={placeholder ?? (
+        <p className="plan-view-preview-hint">
+          {missingGeometry
+            ? 'Add the matching geometry H5 under SMS scenarios to preview the results.'
+            : waitingForDatasets
+              ? 'Add the matching datasets H5 under SMS scenarios to restore the saved map.'
+              : 'The map appears here when the selected SMS inputs are ready.'}
+        </p>
+      )}
       canvasRef={canvasRef}
       canvasFrameRef={canvasFrameRef}
       displaySize={displaySize}

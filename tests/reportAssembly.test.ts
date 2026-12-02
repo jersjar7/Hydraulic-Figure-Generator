@@ -66,6 +66,7 @@ describe('cross-workspace report assembly', () => {
       figure('profile-1', 'profiles', 'Profiles'),
     )
     document = updateReportFigure(document, 'profile-1', { caption: 'Reviewed caption' })
+    document = { ...document, orientation: 'portrait' }
     assert.equal(document.groups[0].figures[0].caption, 'Reviewed caption')
     assert.deepEqual(parseReportAssembly(serializeReportAssembly(document)), document)
     assert.equal(removeReportFigure(document, 'profile-1').groups.length, 0)
@@ -76,7 +77,8 @@ describe('cross-workspace report assembly', () => {
     const second = figure('profile-2', 'profiles', 'Profiles')
     let document = addReportFigure(createReportAssemblyDocument(), first)
     document = addReportFigure(document, second)
-    const replacement = createReplacementReportFigure(first, {
+    document = updateReportFigure(document, first.id, { caption: 'Report-only caption' })
+    const replacement = createReplacementReportFigure(document.groups[0].figures[0], {
       workspaceId: 'profiles',
       workspaceLabel: 'Profiles',
       title: 'Updated profile',
@@ -99,6 +101,7 @@ describe('cross-workspace report assembly', () => {
     )
     assert.equal(document.groups[0].figures[0].createdAt, first.createdAt)
     assert.equal(document.groups[0].figures[0].title, 'Updated profile')
+    assert.equal(document.groups[0].figures[0].caption, 'Report-only caption')
     assert.equal(document.groups[0].figures[0].imageDataUrl, 'data:image/png;base64,AQ==')
     assert.equal(first.title, 'profile-1')
   })

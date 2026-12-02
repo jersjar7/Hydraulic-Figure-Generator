@@ -5,11 +5,15 @@ import type {
 import type { CrossSectionLine } from '../../core/types'
 import type { HydraulicProjectWorkspaceValue } from '../project-workspace/hydraulicProjectWorkspaceContext'
 import { useWorkspaceDraftRetention } from '../project-workspace/useWorkspaceDraftRetention'
-import type { CrossSectionProjectState } from './crossSectionProjectFile'
+import type { CrossSectionAssessmentDraft, CrossSectionProjectState } from './crossSectionProjectFile'
 import type { CrossSectionFigureSettings } from './crossSectionSettings'
 import { crossSectionWorkspaceDraft } from './crossSectionWorkspaceDraft'
 
 type Options = {
+  reviewedComparison?: string
+  restoreReview(key?: string): void
+  assessment: CrossSectionAssessmentDraft
+  restoreAssessment(assessment?: CrossSectionAssessmentDraft): void
   settings: CrossSectionFigureSettings
   selectedLine: CrossSectionLine | null
   selectedAssessmentLineId: string
@@ -21,6 +25,10 @@ type Options = {
 }
 
 export function useCrossSectionDraftRetention({
+  reviewedComparison,
+  restoreReview,
+  assessment,
+  restoreAssessment,
   settings,
   selectedLine,
   selectedAssessmentLineId,
@@ -31,6 +39,8 @@ export function useCrossSectionDraftRetention({
   invalidateFigures,
 }: Options) {
   const snapshot: CrossSectionProjectState = {
+    reviewedComparison,
+    assessment,
     settings,
     selectedLine,
     selectedAssessmentLineId,
@@ -50,6 +60,8 @@ export function useCrossSectionDraftRetention({
     project: projectDocument.document,
   }
   const hydrate = (draft: CrossSectionProjectState) => {
+    restoreReview(draft.reviewedComparison)
+    restoreAssessment(draft.assessment)
     setSettings(draft.settings)
     loadSelection(draft.selectedLine, draft.selectedAssessmentLineId)
     projectSession.loadSelection(draft.scenarioSelection)

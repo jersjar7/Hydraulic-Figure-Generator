@@ -21,6 +21,7 @@ describe('settings section module registry', () => {
         'assessmentLines',
         'stationing',
         'annotations',
+        'layers',
         'export',
       ],
     )

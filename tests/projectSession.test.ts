@@ -47,4 +47,21 @@ describe('project session scenario roles', () => {
       },
     )
   })
+
+  it('uses Existing as the initial baseline when Proposed arrived first', () => {
+    const provisional = reconcileScenarioRoles(['PR'], {
+      baselineId: 'EX', comparisonId: 'PR', assessmentId: 'EX',
+    })
+    const pair = reconcileScenarioRoles(['PR', 'EX'], provisional)
+    assert.equal(pair.baselineId, 'EX')
+    assert.equal(pair.comparisonId, 'PR')
+  })
+
+  it('keeps the saved baseline and comparison when the comparison is reattached first', () => {
+    const saved = { baselineId: 'BETA', comparisonId: 'ALPHA', assessmentId: 'BETA' }
+    const expected = ['ALPHA', 'BETA']
+    const partial = reconcileScenarioRoles(['ALPHA'], saved, expected)
+    assert.deepEqual(partial, saved)
+    assert.deepEqual(reconcileScenarioRoles(['ALPHA', 'BETA'], partial, expected), saved)
+  })
 })

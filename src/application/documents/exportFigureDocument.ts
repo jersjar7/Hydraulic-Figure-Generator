@@ -46,6 +46,7 @@ export async function exportFigureDocument<Item extends FigureDocumentSource>({
   }
   if (signal?.aborted) throw new DOMException('Export cancelled.', 'AbortError')
   const contents = await writer.create({ settings, pages })
+  if (signal?.aborted) throw new DOMException('Export cancelled.', 'AbortError')
   files.downloadBinary({
     contents,
     fileName,

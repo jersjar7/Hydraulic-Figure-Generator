@@ -1,121 +1,157 @@
-import { FileOutput, Images, LoaderCircle, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Images, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import '../../App.css'
 import { flattenReportFigures } from '../../application/report-assembly/reportAssembly'
 import { FigureEditorShell } from '../../components/editor/FigureEditorShell'
 import type { ReportFigureArtifact } from '../../core/types'
+import { figureWorkspaceById } from '../figures/workspaceRegistry'
+import { ComparisonGuideNavigation } from '../project-workspace/components/HydraulicComparisonSetup'
 import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicProjectWorkspace'
-import { exportReportAssembly } from './exportReportAssembly'
+import { ReportExportPanel } from './ReportExportPanel'
 import { ReportFigurePreview } from './ReportFigurePreview'
+import { ReportSourceEditBanner } from './ReportSourceEditBanner'
 import { ReportWorkspaceRow } from './ReportWorkspaceRow'
+import { useReportWordExport } from './useReportWordExport'
+
+type CollectionStep = 'collection' | 'review' | 'export'
 
 export function ReportAssemblyWorkspace() {
   const {
-    reportAssembly,
-    openReportFigureDraft,
+    reportAssembly, openReportFigureDraft, reportSourceEdit, finishReportSourceEdit,
+    lastFigureWorkspaceId, setActiveFigureId, collectionSelection: selectedId,
+    setCollectionSelection: setSelectedId,
   } = useHydraulicProjectWorkspace()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [exporting, setExporting] = useState(false)
-  const [progress, setProgress] = useState({ completed: 0, total: 0 })
-  const [status, setStatus] = useState('')
-  const [openingId, setOpeningId] = useState<string | null>(null)
+  const [exportOpen, setExportOpen] = useState(false)
+  const [openingId, setOpeningId] = useState<string>()
   const [openError, setOpenError] = useState('')
-  const figures = useMemo(
-    () => flattenReportFigures(reportAssembly.document),
-    [reportAssembly.document],
-  )
-  const selected = figures.find((figure) => figure.id === selectedId) ?? null
-  const exportWord = async () => {
-    if (exporting || figures.length === 0) return
-    setExporting(true)
-    setStatus('')
-    setProgress({ completed: 0, total: figures.length })
-    try {
-      const result = await exportReportAssembly(
-        reportAssembly.document,
-        (completed, total) => setProgress({ completed, total }),
-      )
-      setStatus(`Exported ${result.pageCount} figures to Word.`)
-    } catch (error) {
-      setStatus(`Word export failed: ${error instanceof Error ? error.message : String(error)}`)
-    } finally {
-      setExporting(false)
+  const opening = useRef<AbortController | null>(null)
+  const lastReviewed = useRef(selectedId)
+  const word = useReportWordExport()
+  useEffect(() => () => { opening.current?.abort() }, [])
+
+  const { document } = reportAssembly
+  const figures = useMemo(() => flattenReportFigures(document), [document])
+  const figureNumbers = useMemo(() => new Map(figures.map(({ id }, index) => [id, index + 1])), [figures])
+  const selected = figures.find(({ id }) => id === selectedId)
+  const step: CollectionStep = selected ? 'review' : exportOpen ? 'export' : 'collection'
+  const workspaceLabel = figureWorkspaceById(lastFigureWorkspaceId)?.figure.label ?? 'figure workspace'
+  const openWorkspace = () => setActiveFigureId(lastFigureWorkspaceId)
+
+  const stopOpening = () => {
+    opening.current?.abort()
+    opening.current = null
+    setOpeningId(undefined)
+    setOpenError('')
+  }
+  const review = (figureId: string) => {
+    stopOpening()
+    lastReviewed.current = figureId
+    setExportOpen(false)
+    setSelectedId(figureId)
+  }
+  const openStep = (next: CollectionStep) => {
+    const preferred = figures.find(({ id }) => id === (selectedId ?? lastReviewed.current)) ?? figures[0]
+    if (next === 'review') {
+      if (preferred) review(preferred.id)
+      return
     }
+    stopOpening()
+    setSelectedId(null)
+    setExportOpen(next === 'export')
   }
   const remove = (figureId: string) => {
+    stopOpening()
+    if (reportSourceEdit?.figureId === figureId) finishReportSourceEdit()
     reportAssembly.removeFigure(figureId)
-    if (selectedId === figureId) setSelectedId(null)
+    if (selectedId === figureId || reportSourceEdit?.figureId === figureId) {
+      const index = figures.findIndex(({ id }) => id === figureId)
+      setSelectedId(selectedId === figureId ? figures[index + 1]?.id ?? figures[index - 1]?.id ?? null : null)
+    }
+  }
+  const clear = () => {
+    if (!window.confirm('Remove every figure from the Export Collection?')) return
+    stopOpening()
+    if (reportSourceEdit) finishReportSourceEdit()
+    reportAssembly.clear()
+    setSelectedId(null)
   }
   const openAsDraft = async (figure: ReportFigureArtifact) => {
-    if (openingId) return
+    if (opening.current) return
+    const request = new AbortController()
+    opening.current = request
     setOpeningId(figure.id)
     setOpenError('')
     try {
-      await openReportFigureDraft(figure)
+      await openReportFigureDraft(figure, request.signal)
     } catch (error) {
-      setOpenError(error instanceof Error ? error.message : String(error))
-      setOpeningId(null)
+      if (!request.signal.aborted) setOpenError(error instanceof Error ? error.message : String(error))
+    } finally {
+      if (opening.current === request) {
+        opening.current = null
+        if (!request.signal.aborted) setOpeningId(undefined)
+      }
     }
   }
 
   return (
-    <>
-      <FigureEditorShell
-        inputsCollapsed={false}
-        leftPanelOpen={false}
-        rightPanelOpen={false}
-        workspaceClassName="report-assembly-shell"
-        showPanelButtons={false}
-        onOpenLeftPanel={() => undefined}
-        onOpenRightPanel={() => undefined}
-        onCloseMobilePanels={() => undefined}
-      >
-        <div className="report-assembly-page">
-          <header className="report-assembly-toolbar">
-            <div className="report-assembly-title">
-              <Images size={20} aria-hidden="true" />
-              <div><span className="eyebrow">Report assembly</span><h2>Export Collection</h2></div>
-            </div>
-            <label className="report-title-field"><span>Document title</span><input value={reportAssembly.document.title} onChange={(event) => reportAssembly.setTitle(event.currentTarget.value)} /></label>
-            <span className="report-total">{figures.length} figure{figures.length === 1 ? '' : 's'}</span>
-            {status ? <span className="report-status" role="status">{status}</span> : null}
-            <button className="button secondary compact" type="button" disabled={figures.length === 0 || exporting} onClick={() => { if (window.confirm('Remove every figure from the Export Collection?')) reportAssembly.clear() }}><Trash2 size={15} /> Clear</button>
-            <button className="button primary compact" type="button" disabled={figures.length === 0 || exporting} onClick={exportWord}>{exporting ? <LoaderCircle className="spin" size={16} /> : <FileOutput size={16} />}{exporting ? `Exporting ${progress.completed}/${progress.total}` : 'Export Word'}</button>
-          </header>
-          <div className="report-assembly-content">
-            {reportAssembly.document.groups.length === 0 ? (
-              <div className="report-assembly-empty"><Images size={34} /><h2>No figures added yet</h2><p>Generate a figure in any workspace and choose <strong>Add to export</strong>.</p></div>
-            ) : reportAssembly.document.groups.map((group, index) => (
-              <ReportWorkspaceRow
-                key={group.workspaceId}
-                group={group}
-                groupIndex={index}
-                groupCount={reportAssembly.document.groups.length}
-                onOpen={(figure) => {
-                  setOpenError('')
-                  setSelectedId(figure.id)
-                }}
-                onRemove={remove}
-                onMoveFigure={(sourceId, targetId) => reportAssembly.moveFigure(group.workspaceId, sourceId, targetId)}
-                onMoveFigureBy={(figureId, delta) => reportAssembly.moveFigureBy(group.workspaceId, figureId, delta)}
-                onMoveWorkspace={reportAssembly.moveWorkspace}
-                onMoveWorkspaceBy={(delta) => reportAssembly.moveWorkspaceBy(group.workspaceId, delta)}
-              />
-            ))}
-          </div>
+    <FigureEditorShell inputsCollapsed={false} leftPanelOpen={false} rightPanelOpen={false}
+      workspaceClassName="report-assembly-shell" showPanelButtons={false}
+      onOpenLeftPanel={() => undefined} onOpenRightPanel={() => undefined} onCloseMobilePanels={() => undefined}>
+      <div className="report-assembly-page">
+        <header className="report-assembly-toolbar">
+          <div className="report-assembly-title"><Images size={18} aria-hidden="true" /><h2>Export Collection</h2></div>
+          <span className="report-total">{figures.length} {figures.length === 1 ? 'figure' : 'figures'}</span>
+        </header>
+        <ComparisonGuideNavigation label="Collection steps" step={step} steps={[
+          { key: 'collection', label: 'Collection' },
+          { key: 'review', label: 'Review figures', locked: !figures.length },
+          { key: 'export', label: 'Export report' },
+        ]} busy={false} onStep={openStep} />
+        {reportSourceEdit && <ReportSourceEditBanner />}
+        <div className="report-assembly-content" key={step}>
+          {selected ? (
+            <ReportFigurePreview figure={selected} figures={figures} onSelect={review}
+              onChange={(update) => reportAssembly.updateFigure(selected.id, update)}
+              onOpenDraft={() => { void openAsDraft(selected) }} opening={openingId === selected.id} openError={openError}
+              otherEditInProgress={Boolean(reportSourceEdit && reportSourceEdit.figureId !== selected.id)}
+              editingThisFigure={reportSourceEdit?.figureId === selected.id}
+              onRemove={() => remove(selected.id)} onClose={() => openStep('collection')} />
+          ) : step === 'export' ? (
+            <ReportExportPanel document={document} figures={figures} word={word}
+              onTitle={reportAssembly.setTitle} onOrientation={reportAssembly.setOrientation}
+              onReview={(figure) => review(figure.id)} onCollection={() => openStep('collection')} />
+          ) : figures.length === 0 ? (
+            <section className="report-assembly-empty" aria-labelledby="report-empty-heading">
+              <div className="plan-view-setup">
+                <h3 id="report-empty-heading">Add your first figure</h3>
+                <p>Open a figure workspace, prepare a figure, then choose Add to Export Collection in its Export step.</p>
+                <button className="button primary" type="button" onClick={openWorkspace}>Open {workspaceLabel}</button>
+              </div>
+            </section>
+          ) : (
+            <>
+              <div className="report-arrange-header">
+                <p>Move groups or reorder figures within a group. Word uses this same order.</p>
+                {reportSourceEdit?.workspaceId !== lastFigureWorkspaceId && <button className="button secondary compact" type="button" title={`Open ${workspaceLabel}`} onClick={openWorkspace}>
+                  <Plus size={15} aria-hidden="true" /> Add another figure
+                </button>}
+                <button className="button ghost compact" type="button" onClick={clear}>
+                  <Trash2 size={15} aria-hidden="true" /> Clear collection
+                </button>
+              </div>
+              {document.groups.map((group, index) => (
+                <ReportWorkspaceRow key={group.workspaceId} group={group} groupIndex={index}
+                  groupCount={document.groups.length} figureNumbers={figureNumbers}
+                  onOpen={(figure) => review(figure.id)} onRemove={remove}
+                  onMoveFigure={(sourceId, targetId) => reportAssembly.moveFigure(group.workspaceId, sourceId, targetId)}
+                  onMoveFigureBy={(figureId, delta) => reportAssembly.moveFigureBy(group.workspaceId, figureId, delta)}
+                  onMoveWorkspace={reportAssembly.moveWorkspace}
+                  onMoveWorkspaceBy={(delta) => reportAssembly.moveWorkspaceBy(group.workspaceId, delta)} />
+              ))}
+            </>
+          )}
         </div>
-        {selected ? (
-          <ReportFigurePreview
-            figure={selected as ReportFigureArtifact}
-            onChange={(update) => reportAssembly.updateFigure(selected.id, update)}
-            onOpenDraft={() => void openAsDraft(selected)}
-            opening={openingId === selected.id}
-            openError={openError}
-            onRemove={() => remove(selected.id)}
-            onClose={() => setSelectedId(null)}
-          />
-        ) : null}
-      </FigureEditorShell>
-    </>
+      </div>
+    </FigureEditorShell>
   )
 }

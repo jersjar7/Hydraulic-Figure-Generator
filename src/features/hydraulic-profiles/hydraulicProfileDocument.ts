@@ -1,15 +1,15 @@
 import { createDefaultHydraulicProfileSettings } from './hydraulicProfileSettings'
 import type { HydraulicProfileProjectState } from './hydraulicProfileProjectFile'
-import { createHydraulicProfilePresetConfiguration } from './hydraulicProfilePresets'
 
 export function createInitialHydraulicProfileDocument(): HydraulicProfileProjectState {
   return {
-    conditionLabel: 'Proposed Conditions',
+    conditionLabel: '',
     summaryText: '',
     profileText: '',
     longitudinalProfileText: '',
     view: 'cross-sections',
-    datasetConfiguration: createHydraulicProfilePresetConfiguration('proposed'),
+    datasetConfiguration: null,
+    longitudinalDatasetConfiguration: null,
     selectedSectionId: '',
     crossSectionCulverts: [],
     longitudinalCulverts: [],

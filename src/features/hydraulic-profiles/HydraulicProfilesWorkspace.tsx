@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import '../../App.css'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
 import type { HydraulicProfileView } from '../../core/types'
@@ -13,19 +13,20 @@ import { HYDRAULIC_PROFILE_WORKSPACE_SETTINGS } from './hydraulicProfileSettings
 import { hydraulicProfileWorkspaceDraft } from './hydraulicProfileWorkspaceDraft'
 import { createHydraulicProfileOutputController } from './hydraulicProfileOutputController'
 import { ReportFigureExportActions } from '../project-workspace/ReportFigureExportActions'
+import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
+import { ReportSourceEditBanner } from '../report-assembly/ReportSourceEditBanner'
 import { useHydraulicProfileAnalysis } from './useHydraulicProfileAnalysis'
 import { useHydraulicProfileGeneration } from './useHydraulicProfileGeneration'
 import { useHydraulicProfileRendering } from './useHydraulicProfileRendering'
 import { useHydraulicProfilesWorkspaceUi } from './useHydraulicProfilesWorkspaceUi'
 import type { LongitudinalStationLabelBounds } from '../chart-tools/longitudinalStationLabels'
 import { useLongitudinalStationLabelInteractions } from '../chart-tools/useLongitudinalStationLabelInteractions'
+import { HydraulicProfileGuideNavigation, type ProfileGuideStep } from './HydraulicProfileGuideNavigation'
+import { checkHydraulicProfileSources } from './hydraulicProfileSourceReview'
+import { parseHydraulicProfileProject } from './hydraulicProfileProjectFile'
 
 export function HydraulicProfilesWorkspace() {
-  const {
-    reportAssembly,
-    hydraulicProfiles,
-    projectCommands,
-  } = useHydraulicProjectWorkspace()
+  const { reportAssembly, hydraulicProfiles, projectCommands } = useHydraulicProjectWorkspace()
   const {
     snapshot: {
       conditionLabel,
@@ -34,6 +35,8 @@ export function HydraulicProfilesWorkspace() {
       longitudinalProfileText,
       view,
       datasetConfiguration,
+      longitudinalDatasetConfiguration,
+      reviewedSources,
       selectedSectionId,
       crossSectionCulverts,
       longitudinalCulverts,
@@ -45,6 +48,8 @@ export function HydraulicProfilesWorkspace() {
     setLongitudinalProfileText,
     setView,
     setDatasetConfiguration,
+    setLongitudinalDatasetConfiguration,
+    confirmSourceReview,
     setSelectedSectionId,
     setCrossSectionCulverts,
     setLongitudinalCulverts,
@@ -59,17 +64,14 @@ export function HydraulicProfilesWorkspace() {
   const ui = useHydraulicProfilesWorkspaceUi()
   const {
     runtimeNotices,
-    leftOpen,
-    leftCollapsed,
     rightOpen,
     activeSection,
-    setLeftOpen,
-    setLeftCollapsed,
     setRightOpen,
     setActiveSection,
     appendNotices,
     resetForProject,
   } = ui
+  const [requestedStep, setRequestedStep] = useState<ProfileGuideStep | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const longitudinalLabelBoundsRef = useRef<LongitudinalStationLabelBounds[]>([])
 
@@ -79,6 +81,7 @@ export function HydraulicProfilesWorkspace() {
     profileText,
     longitudinalProfileText,
     datasetConfiguration,
+    longitudinalDatasetConfiguration,
     selectedSectionId,
     crossSectionCulverts,
     longitudinalCulverts,
@@ -86,12 +89,18 @@ export function HydraulicProfilesWorkspace() {
   })
   const {
     parsedSummary,
-    parsedLongitudinal,
     dataset,
     selectedSection,
     currentCrossSectionCulvert,
     longitudinalCandidate,
   } = analysis
+  const source = checkHydraulicProfileSources(view, analysis)
+  const reviewed = Boolean(reviewedSources?.[view] && !source.reviewIssue)
+  const step = source.inputIssue ? 'inputs'
+    : requestedStep === null ? reviewed ? 'figure' : 'inputs'
+    : (requestedStep === 'figure' || requestedStep === 'export') && !reviewed ? 'review' : requestedStep
+  const figureOpen = step === 'figure' || step === 'export'
+  const changeConfiguration = view === 'longitudinal' ? setLongitudinalDatasetConfiguration : setDatasetConfiguration
   const generation = useHydraulicProfileGeneration({
     conditionLabel,
     dataset,
@@ -100,11 +109,8 @@ export function HydraulicProfilesWorkspace() {
     currentCrossSectionCulvert,
     longitudinalCandidate,
   })
-  const {
-    scenes,
-    scene,
-    longitudinalScene,
-  } = generation
+  const { scenes, scene, longitudinalScene } = figureOpen
+    ? generation : { scenes: [], scene: null, longitudinalScene: null }
   useHydraulicProfileRendering({
     canvasRef,
     longitudinalLabelBoundsRef,
@@ -138,15 +144,30 @@ export function HydraulicProfilesWorkspace() {
     addFigure: reportAssembly.addFigure,
     appendNotices,
   })
+  const reportActions = useReportFigureSave({
+    workspaceId: hydraulicProfileFigure.id,
+    canExport: view === 'longitudinal' ? Boolean(longitudinalScene) : Boolean(scene),
+    createFigure: output.createExportFigure,
+    validateUpdate: (target) => {
+      if (target.workspaceDraft && parseHydraulicProfileProject(target.workspaceDraft.source).view !== view) {
+        throw new Error('This is a different profile type. Use Save as new figure to keep both.')
+      }
+    },
+    onSuccess: (text) => appendNotices([{ level: 'success', text }]),
+  })
 
   const reset = () => {
     projectCommands.confirmWorkspaceReset(() => {
       resetDocument()
       resetForProject()
+      setRequestedStep(null)
     })
   }
 
   const changeView = (nextView: HydraulicProfileView) => {
+    if (view === nextView) return
+    setRequestedStep(null)
+    setActiveSection('layout')
     setView(nextView)
     setSettings((current) => ({
       ...current,
@@ -165,38 +186,67 @@ export function HydraulicProfilesWorkspace() {
       ? [...current.filter(({ sectionId }) => sectionId !== selectedSection.id), culvert]
       : current.filter(({ sectionId }) => sectionId !== selectedSection.id))
   }
+  const navigate = (next: ProfileGuideStep) => {
+    if (next === 'review' && source.inputIssue) return
+    if ((next === 'figure' || next === 'export') && !reviewed) return
+    setRequestedStep(next)
+    if (next === 'export') setActiveSection('export')
+    if (next === 'figure') setActiveSection('layout')
+    setRightOpen(next === 'export')
+  }
+  const confirmSource = () => {
+    if (source.reviewIssue) return
+    confirmSourceReview(view)
+    setRequestedStep('figure')
+    setActiveSection('layout')
+  }
 
   return (
-    <>
-      <FigureWorkspaceScaffold<HydraulicProfileSettingsSectionKey>
-        figureLabel={hydraulicProfileFigure.label}
-      comparisonDescription={view === 'longitudinal' ? `${conditionLabel} | Longitudinal profile` : selectedSection ? `${conditionLabel} | Station ${selectedSection.stationLabel}` : 'SMS Summary Table + Profile Values'}
-      inputsCollapsed={leftCollapsed}
-      leftPanelOpen={leftOpen}
+    <FigureWorkspaceScaffold<HydraulicProfileSettingsSectionKey>
+      sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
+      figureLabel={hydraulicProfileFigure.label}
+      comparisonDescription={[
+        conditionLabel.trim(),
+        view === 'longitudinal' ? 'Longitudinal profile' : selectedSection ? `Station ${selectedSection.stationLabel}` : 'SMS Summary Table + Profile Values',
+      ].filter(Boolean).join(' | ')}
+      inputsCollapsed={false}
+      leftPanelOpen={false}
       rightPanelOpen={rightOpen}
       busy={false}
       notices={notices}
       settingsSections={HYDRAULIC_PROFILE_WORKSPACE_SETTINGS}
       activeSettingsSection={activeSection}
+      showSettingsPanel={figureOpen}
       showMapActions={false}
-      onOpenLeftPanel={() => { setLeftCollapsed(false); setLeftOpen(true) }}
+      onOpenLeftPanel={() => navigate('inputs')}
       onOpenRightPanel={() => setRightOpen(true)}
-      onCloseMobilePanels={() => { setLeftOpen(false); setRightOpen(false) }}
+      onCloseMobilePanels={() => setRightOpen(false)}
       onCloseSettingsPanel={() => setRightOpen(false)}
-      onSettingsSectionChange={setActiveSection}
+      onSettingsSectionChange={(section) => {
+        setRequestedStep(section === 'export' ? 'export' : 'figure')
+        setActiveSection(section)
+      }}
       onZoomOut={() => undefined}
       onZoomIn={() => undefined}
       onFitFrame={() => undefined}
-      projectPanel={
+      projectPanel={null}
+      workflowContent={<HydraulicProfileGuideNavigation
+        view={view} step={step} canReview={!source.inputIssue} reviewed={reviewed}
+        onStep={navigate} onView={changeView} onDownload={figureOpen ? output.download : undefined}
+      />}
+      mapContent={figureOpen
+        ? <HydraulicProfileCanvas scene={scene} longitudinalScene={longitudinalScene} view={view} scenes={scenes} selectedSectionId={scene?.section.id ?? selectedSectionId} orientation={settings.orientation} canvasRef={canvasRef} onStationSelect={setSelectedSectionId} {...longitudinalLabelInteractions} />
+        : (
         <HydraulicProfileInputPanel
-          mobileOpen={leftOpen}
-          collapsed={leftCollapsed}
+          key={`${view}-${step}`}
+          mobileOpen={false}
+          collapsed={false}
           conditionLabel={conditionLabel}
           summaryText={summaryText}
           profileText={profileText}
           longitudinalProfileText={longitudinalProfileText}
-          longitudinalSeriesCount={parsedLongitudinal.value.length}
-          dataset={dataset}
+          longitudinalSeriesCount={analysis.parsedLongitudinal.value.length}
+          dataset={view === 'longitudinal' ? { ...dataset, configuration: source.configuration } : dataset}
           summaryRows={parsedSummary.value}
           selectedSectionId={selectedSectionId}
           onConditionLabelChange={setConditionLabel}
@@ -204,45 +254,44 @@ export function HydraulicProfilesWorkspace() {
           onProfileTextChange={setProfileText}
           onLongitudinalProfileTextChange={setLongitudinalProfileText}
           onSelectedSectionChange={setSelectedSectionId}
-          onDatasetConfigurationChange={setDatasetConfiguration}
-          onCollapse={() => setLeftCollapsed(true)}
-          onExpand={() => setLeftCollapsed(false)}
-          onMobileClose={() => setLeftOpen(false)}
+          onDatasetConfigurationChange={changeConfiguration}
+          onCollapse={() => undefined}
+          onExpand={() => undefined}
+          onMobileClose={() => undefined}
           onReset={reset}
+          guided={{
+            view, step,
+            issue: step === 'inputs' ? source.inputIssue : source.reviewIssue,
+            inputIssues: source.inputIssues,
+            initialStation: settings.longitudinalStationing.initialStation,
+            onInitialStationChange: (initialStation) => setSettings((current) => ({
+              ...current, longitudinalStationing: { ...current.longitudinalStationing, initialStation },
+            })),
+            onNext: step === 'inputs' ? () => navigate('review') : confirmSource,
+            onInputs: () => navigate('inputs'),
+          }}
         />
-      }
-      mapContent={<HydraulicProfileCanvas scene={scene} longitudinalScene={longitudinalScene} view={view} scenes={scenes} selectedSectionId={scene?.section.id ?? selectedSectionId} orientation={settings.orientation} canvasRef={canvasRef} onStationSelect={setSelectedSectionId} onViewChange={changeView} {...longitudinalLabelInteractions} />}
+      )}
       settingsContent={
         <HydraulicProfileSettingsPanel
           section={activeSection}
           settings={settings}
           profileSection={selectedSection}
           canDownload={view === 'longitudinal' ? Boolean(longitudinalScene) : Boolean(scene)}
-          datasetConfiguration={dataset.configuration}
           view={view}
           longitudinalScene={longitudinalScene ?? longitudinalCandidate}
           crossSectionCulvert={currentCrossSectionCulvert}
           longitudinalCulverts={longitudinalCulverts}
           onSettingsChange={setSettings}
-          onDatasetConfigurationChange={setDatasetConfiguration}
           onCrossSectionCulvertChange={updateCrossSectionCulvert}
           onLongitudinalCulvertsChange={setLongitudinalCulverts}
-          exportActions={
-            <ReportFigureExportActions
-              workspaceId={hydraulicProfileFigure.id}
-              canExport={view === 'longitudinal' ? Boolean(longitudinalScene) : Boolean(scene)}
-              createFigure={output.createExportFigure}
-              addLabel={view === 'longitudinal' ? 'Add longitudinal profile to export' : 'Add current station to export'}
-              addVariant={view === 'cross-sections' && scenes.length > 1 ? 'secondary' : 'primary'}
-              onSuccess={(text) => appendNotices([{ level: 'success', text }])}
-            />
-          }
-          generatedCount={view === 'cross-sections' ? scenes.length : 0}
+          exportActions={<ReportFigureExportActions actions={reportActions}
+            addVariant={view === 'cross-sections' && scenes.length > 1 ? 'secondary' : 'primary'} />}
+          generatedCount={view === 'cross-sections' && !reportActions.target ? scenes.length : 0}
           onAddAllToExport={output.addAllToExport}
           onDownload={output.download}
         />
       }
-      />
-    </>
+    />
   )
 }

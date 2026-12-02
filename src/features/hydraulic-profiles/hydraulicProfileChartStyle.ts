@@ -5,7 +5,7 @@ import type {
   ChartLineStyle,
   ChartSeriesControl,
 } from '../../core/contracts/chartStyle'
-import type { HydraulicProfileLine } from '../../core/types'
+import type { HydraulicProfileLine, HydraulicProfileView } from '../../core/types'
 import {
   defaultHydraulicProfileLineStyle,
   hydraulicProfileLineStyle,
@@ -62,13 +62,14 @@ export function hydraulicProfileChartAxes(
 export function hydraulicProfileChartSeries(
   settings: HydraulicProfileFigureSettings,
   lines: readonly HydraulicProfileLine[],
+  view: HydraulicProfileView = 'cross-sections',
 ): ChartSeriesControl<number>[] {
   const lineBySlot = new Map(lines.map((line) => [line.datasetSlot, line]))
   return orderedSlots(settings, lines).map((slot) => {
     const line = lineBySlot.get(slot)!
     return {
       id: slot,
-      label: line.name,
+      label: settings.lineLabels?.[view]?.[slot] ?? line.name,
       visible: settings.lineVisibility[slot] ?? true,
       style: hydraulicProfileLineStyle(settings, slot),
     }

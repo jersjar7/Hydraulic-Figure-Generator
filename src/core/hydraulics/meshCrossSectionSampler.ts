@@ -210,13 +210,13 @@ function interpolateModelPoint(
   const third = geometry.tris[location.triangleOffset + 2]
   return {
     x:
-      geometry.xy[first * 2] * location.a +
-      geometry.xy[second * 2] * location.b +
-      geometry.xy[third * 2] * location.c,
+      geometry.modelXyFeet[first * 2] * location.a +
+      geometry.modelXyFeet[second * 2] * location.b +
+      geometry.modelXyFeet[third * 2] * location.c,
     y:
-      geometry.xy[first * 2 + 1] * location.a +
-      geometry.xy[second * 2 + 1] * location.b +
-      geometry.xy[third * 2 + 1] * location.c,
+      geometry.modelXyFeet[first * 2 + 1] * location.a +
+      geometry.modelXyFeet[second * 2 + 1] * location.b +
+      geometry.modelXyFeet[third * 2 + 1] * location.c,
   }
 }
 

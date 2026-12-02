@@ -14,8 +14,12 @@ import type { useMapElementController } from '../figures/useMapElementController
 import { planViewResultWorkspaceDraft } from './planViewResultWorkspaceDraft'
 import type { PlanViewParameterStyleRegistry } from './planViewParameterStyles'
 
+const initialSource = planViewResultWorkspaceDraft.serializeDraft(planViewResultWorkspaceDraft.createInitialDraft())
+
 type Options = {
   settings: PlanViewResultSettings
+  reviewedSource: string | undefined
+  restoreSourceReview(key: string | undefined): void
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
   parameterStyles: PlanViewParameterStyleRegistry
   setParameterStyles: Dispatch<SetStateAction<PlanViewParameterStyleRegistry>>
@@ -34,6 +38,7 @@ type Options = {
 export function usePlanViewWorkspacePersistence(options: Options) {
   const snapshot = {
     settings: options.settings,
+    reviewedSource: options.reviewedSource,
     parameterStyles: options.parameterStyles,
     scenarioSelection: {
       baselineId: options.projectSession.baselineId,
@@ -56,6 +61,7 @@ export function usePlanViewWorkspacePersistence(options: Options) {
     loaded: ReturnType<typeof planViewResultWorkspaceDraft.parseDraft>,
   ) => {
     options.setSettings(loaded.settings)
+    options.restoreSourceReview(loaded.reviewedSource)
     options.setParameterStyles(loaded.parameterStyles)
     options.projectDocument.loadDocument(loaded.project)
     options.projectSession.loadSelection(loaded.scenarioSelection)
@@ -69,6 +75,7 @@ export function usePlanViewWorkspacePersistence(options: Options) {
   }
   const draftRetention = useWorkspaceDraftRetention({
     module: planViewResultWorkspaceDraft,
+    initialSource,
     snapshot,
     hydrate: hydrateDraft,
   })

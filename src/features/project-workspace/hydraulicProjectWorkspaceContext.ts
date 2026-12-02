@@ -10,6 +10,7 @@ import type { useHydraulicProjectCommands } from '../project-lifecycle/useHydrau
 import type { WorkspaceDraftRepository } from '../figures/workspaceDraftRepository'
 import type { ReportFigureArtifact } from '../../core/types'
 import type { ReportFigureEditTargets } from '../../application/report-assembly/reportFigureEditSession'
+import type { ReportSourceEdit } from './useWorkspaceEditingSession'
 
 export type AppWorkspaceId =
   | FigureId
@@ -17,6 +18,7 @@ export type AppWorkspaceId =
 
 export type HydraulicProjectWorkspaceValue = {
   activeFigureId: AppWorkspaceId
+  lastFigureWorkspaceId: FigureId
   setActiveFigureId: (figureId: AppWorkspaceId) => void
   projectSession: ReturnType<typeof useProjectSession>
   projectDocument: ReturnType<typeof useHydraulicProjectDocument>
@@ -24,9 +26,12 @@ export type HydraulicProjectWorkspaceValue = {
   hydraulicProfiles: ReturnType<typeof useHydraulicProfileDocument>
   workspaceDrafts: WorkspaceDraftRepository
   reportFigureEditTargets: ReportFigureEditTargets
-  linkReportFigureEditTarget(figure: ReportFigureArtifact): void
-  unlinkReportFigureEditTarget(workspaceId: FigureId): void
-  openReportFigureDraft(figure: ReportFigureArtifact): Promise<void>
+  reportSourceEdit?: ReportSourceEdit
+  finishReportSourceEdit(savedFigureId?: string): void
+  openReportFigureDraft(figure: ReportFigureArtifact, signal?: AbortSignal): Promise<void>
+  completePlanFigureEdit(figureId: string, discard?: boolean): void
+  collectionSelection: string | null
+  setCollectionSelection(figureId: string | null): void
   projectLifecycle: ReturnType<typeof useHydraulicProjectLifecycle>
   projectCommands: ReturnType<typeof useHydraulicProjectCommands>
 }

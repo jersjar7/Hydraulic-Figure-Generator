@@ -3,14 +3,8 @@ import { FigureProductionModeSwitcher, type FigureProductionMode } from '../figu
 type Props = {
   value: FigureProductionMode
   onChange(mode: FigureProductionMode): void
-  onResetInteractions(): void
-  onStopEditing(): void
 }
 
-export function PlanViewProductionNavigation({ value, onChange, onResetInteractions, onStopEditing }: Props) {
-  return <FigureProductionModeSwitcher value={value} onChange={(mode) => {
-    onResetInteractions()
-    onChange(mode)
-    if (mode !== 'figure') onStopEditing()
-  }} />
+export function PlanViewProductionNavigation({ value, onChange }: Props) {
+  return <FigureProductionModeSwitcher value={value} onChange={onChange} />
 }

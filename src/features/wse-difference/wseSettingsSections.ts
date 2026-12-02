@@ -1,5 +1,6 @@
 import {
   ImageDown,
+  Layers3,
   MapPin,
   MessageSquareText,
   Milestone,
@@ -44,6 +45,7 @@ export type WseSettingsSectionContext = {
   elements: ComponentProps<typeof FigureElementsPanel>
   stationing: ComponentProps<typeof CenterlineStationingToolPanel>
   annotations: ComponentProps<typeof AnnotationSettingsPanel>
+  layers: ReactNode
   export: {
     actions: ReactNode
     canDownload: boolean
@@ -59,6 +61,7 @@ const COMPONENTS = {
   elements: ElementsSection,
   stationing: StationingSection,
   annotations: AnnotationsSection,
+  layers: ({ context }: { context: WseSettingsSectionContext }) => context.layers,
   export: ExportSection,
 } as const
 
@@ -70,6 +73,7 @@ const ICONS = {
   elements: MapPin,
   stationing: Milestone,
   annotations: MessageSquareText,
+  layers: Layers3,
   export: ImageDown,
 } as const
 

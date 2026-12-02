@@ -110,6 +110,7 @@ describe('figure module registry', () => {
         'assessmentLines',
         'stationing',
         'annotations',
+        'layers',
         'export',
       ],
     )

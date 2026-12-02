@@ -16,6 +16,29 @@ const fixtureNames = [
 ]
 
 describe('synthetic SMS H5 contract', () => {
+  it('discards an in-flight H5 read when the project is replaced', async () => {
+    const engine = new HydraulicEngine()
+    const oldFile = new File([await readFile(join(fixtureDirectory, fixtureNames[0]))], fixtureNames[0])
+    const newFile = new File([await readFile(join(fixtureDirectory, fixtureNames[2]))], fixtureNames[2])
+    const readStarted = Promise.withResolvers<void>()
+    const readContents = Promise.withResolvers<ArrayBuffer>()
+    const oldBytes = await oldFile.arrayBuffer()
+    oldFile.arrayBuffer = () => {
+      readStarted.resolve()
+      return readContents.promise
+    }
+
+    const importFromOldProject = engine.ingest([oldFile as unknown as globalThis.File])
+    await readStarted.promise
+    engine.reset()
+    await engine.ingest([newFile as unknown as globalThis.File])
+    readContents.resolve(oldBytes)
+
+    assert.deepEqual(await importFromOldProject, [])
+    assert.deepEqual(engine.scenarios().map(({ key }) => key), ['PR'])
+    engine.reset()
+  })
+
   it('uploads complete scenarios and builds a known WSE difference', async () => {
     const files = await Promise.all(
       fixtureNames.map(async (name) =>
@@ -81,6 +104,8 @@ describe('synthetic SMS H5 contract', () => {
       1,
     )
     assert.ok(crossSection.samples.length >= 25)
+    const distanceFeet = crossSection.samples.at(-1)?.distance ?? 0
+    assert.ok(distanceFeet > 49 && distanceFeet < 51, `Expected about 50 ft, received ${distanceFeet}`)
     assert.ok(crossSection.baselineAverage.value != null)
     assert.ok(crossSection.comparisonAverage.value != null)
     assert.equal(crossSection.warnings.length, 0)

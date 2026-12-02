@@ -6,6 +6,7 @@ export type ReportFigureArtifact = {
   workspaceLabel: string
   title: string
   caption: string
+  reportTextOverrides?: { title?: true; caption?: true }
   imageDataUrl: string
   widthPx: number
   heightPx: number
@@ -22,7 +23,8 @@ export type ReportWorkspaceGroup = {
 export type ReportAssemblyDocument = {
   version: 2
   title: string
+  orientation?: 'landscape' | 'portrait'
   groups: ReportWorkspaceGroup[]
 }
 
-export type NewReportFigure = Omit<ReportFigureArtifact, 'id' | 'createdAt'>
+export type NewReportFigure = Omit<ReportFigureArtifact, 'id' | 'createdAt' | 'reportTextOverrides'>

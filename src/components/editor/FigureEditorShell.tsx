@@ -11,6 +11,9 @@ type Props = {
   onCloseMobilePanels(): void
   workspaceClassName?: string
   showPanelButtons?: boolean
+  showInputButton?: boolean
+  showSettingsButton?: boolean
+  banner?: ReactNode
   children: ReactNode
 }
 
@@ -23,12 +26,15 @@ export function FigureEditorShell({
   onCloseMobilePanels,
   workspaceClassName = '',
   showPanelButtons = true,
+  showInputButton = showPanelButtons,
+  showSettingsButton = showPanelButtons,
+  banner,
   children,
 }: Props) {
   const headerNavigation = useEditorHeaderNavigation()
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${banner ? ' has-editor-banner' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
@@ -41,7 +47,7 @@ export function FigureEditorShell({
         </div>
         <div className="topbar-actions">
           {headerNavigation?.actions}
-          {showPanelButtons ? <button
+          {showInputButton ? <button
             className="icon-button mobile-panel-button"
             type="button"
             title="Open project data"
@@ -50,7 +56,7 @@ export function FigureEditorShell({
           >
             <PanelLeft size={19} />
           </button> : null}
-          {showPanelButtons ? <button
+          {showSettingsButton ? <button
             className="icon-button mobile-panel-button"
             type="button"
             title="Open figure settings"
@@ -62,6 +68,7 @@ export function FigureEditorShell({
         </div>
       </header>
 
+      {banner}
       <main
         className={`workspace${inputsCollapsed ? ' inputs-collapsed' : ''}${workspaceClassName ? ` ${workspaceClassName}` : ''}`}
       >

@@ -2,7 +2,7 @@ import type {
   Dispatch,
   SetStateAction,
 } from 'react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import type {
   ConditionKey,
@@ -51,10 +51,11 @@ export function useWseGenerationController({
   setBusy,
   appendNotices,
 }: WseGenerationControllerOptions) {
-  const mapErrorRef = useRef('')
+  const [error, setError] = useState('')
 
   useEffect(() => {
     setScene(null)
+    setError('')
   }, [
     baselineId,
     baselineRun,
@@ -68,7 +69,7 @@ export function useWseGenerationController({
   useEffect(() => {
     if (!ready) {
       setScene(null)
-      mapErrorRef.current = ''
+      setError('')
       return
     }
     if (scene) return
@@ -83,13 +84,10 @@ export function useWseGenerationController({
           comparisonRun,
           dryDepth: settings.dryDepth,
         }))
-        mapErrorRef.current = ''
+        setError('')
       } catch (error) {
         const text = error instanceof Error ? error.message : String(error)
-        if (mapErrorRef.current !== text) {
-          mapErrorRef.current = text
-          appendNotices([{ level: 'error', text }])
-        }
+        setError(text)
       }
     }, 75)
 
@@ -142,5 +140,5 @@ export function useWseGenerationController({
     }
   }
 
-  return { generateAssessmentLines }
+  return { generateAssessmentLines, error }
 }

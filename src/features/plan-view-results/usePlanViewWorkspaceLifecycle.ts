@@ -26,6 +26,8 @@ type Options = {
   projectSession: HydraulicProjectWorkspaceValue['projectSession']
   projectDocument: HydraulicProjectWorkspaceValue['projectDocument']
   settings: PlanViewResultSettings
+  reviewedSource: string | undefined
+  restoreSourceReview(key: string | undefined): void
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
   parameterStyles: PlanViewParameterStyleRegistry
   setParameterStyles: Dispatch<SetStateAction<PlanViewParameterStyleRegistry>>
@@ -46,6 +48,8 @@ type Options = {
 export function usePlanViewWorkspaceLifecycle(options: Options) {
   const { draftRetention } = usePlanViewWorkspacePersistence({
     settings: options.settings,
+    reviewedSource: options.reviewedSource,
+    restoreSourceReview: options.restoreSourceReview,
     setSettings: options.setSettings,
     parameterStyles: options.parameterStyles,
     setParameterStyles: options.setParameterStyles,
@@ -70,8 +74,14 @@ export function usePlanViewWorkspaceLifecycle(options: Options) {
     changeRole: options.projectSession.changeRole,
     changeRun: options.projectSession.changeRun,
     setOverlays: options.projectDocument.setOverlays,
-    onFilesChanged: options.singleFigure.invalidate,
-    onSelectionChanged: options.singleFigure.invalidate,
+    onFilesChanged: () => {
+      options.restoreSourceReview(undefined)
+      options.singleFigure.invalidate()
+    },
+    onSelectionChanged: () => {
+      options.restoreSourceReview(undefined)
+      options.singleFigure.invalidate()
+    },
     onAssessmentSourceChanged: () => undefined,
     setBusy: options.ui.setBusy,
     appendNotices: options.appendNotices,
@@ -87,6 +97,7 @@ export function usePlanViewWorkspaceLifecycle(options: Options) {
     options.elements.clearHistory()
     options.elementBoundsRef.current = []
     options.singleFigure.reset()
+    options.restoreSourceReview(undefined)
     options.setParameterStyles({})
     options.figureSet.reset()
     options.figureDocument.reset()

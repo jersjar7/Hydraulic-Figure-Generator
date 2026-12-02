@@ -14,6 +14,7 @@ type Props = {
   mode: FigureProductionMode
   figureSet: ReturnType<typeof usePlanViewFigureSet>
   figureDocument: ReturnType<typeof usePlanViewFigureDocument>
+  onReturnToFigure?: () => void
   batchExport: {
     includedCount: number
     adding: boolean
@@ -28,6 +29,7 @@ export function PlanViewWorkspaceFooter({
   mode,
   figureSet,
   figureDocument,
+  onReturnToFigure,
   batchExport,
 }: Props) {
   if (mode === 'document') {
@@ -41,7 +43,7 @@ export function PlanViewWorkspaceFooter({
           ? `Cancel export (${completed}/${total})`
           : 'Export quick Word document'}
         tone={figureDocument.exporting ? 'secondary' : 'primary'}
-        disabled={!figureDocument.exporting && figureDocument.pages.length === 0}
+        disabled={!figureDocument.exporting && (figureDocument.pages.length === 0 || figureSet.reviewRequired)}
         testId="export-figure-document"
         onClick={() => {
           if (figureDocument.exporting) figureDocument.cancelExport()
@@ -53,6 +55,9 @@ export function PlanViewWorkspaceFooter({
   if (mode === 'set') {
     return (
       <div className="generate-bar workspace-action-bar batch-action-footer">
+        {figureSet.reviewRequired && !figureSet.generating && (
+          <small>Refresh the previews for included figures before exporting.</small>
+        )}
         <button
           className={`button ${figureSet.generating ? 'secondary' : 'primary'} full workspace-primary-action`}
           type="button"
@@ -81,7 +86,7 @@ export function PlanViewWorkspaceFooter({
             aria-label={batchExport.adding
               ? `Cancel Export Collection transfer (${batchExport.progress.completed}/${batchExport.progress.total})`
               : `Add included to Export Collection (${batchExport.includedCount})`}
-            disabled={batchExport.includedCount === 0 && !batchExport.adding}
+            disabled={!batchExport.adding && (batchExport.includedCount === 0 || figureSet.reviewRequired)}
             onClick={batchExport.adding ? batchExport.onCancel : batchExport.onAdd}
           >
             {batchExport.adding
@@ -90,13 +95,13 @@ export function PlanViewWorkspaceFooter({
             <span>
               {batchExport.adding
                 ? `Cancel (${batchExport.progress.completed}/${batchExport.progress.total})`
-                : `Add to Collection (${batchExport.includedCount})`}
+                : `Add included to Export Collection (${batchExport.includedCount})`}
             </span>
           </button>
           <button
             className="button secondary compact"
             type="button"
-            disabled={batchExport.includedCount === 0 || batchExport.adding}
+            disabled={batchExport.includedCount === 0 || batchExport.adding || figureSet.reviewRequired}
             onClick={batchExport.onQuickWord}
           >
             <FileOutput size={15} aria-hidden="true" />
@@ -106,5 +111,10 @@ export function PlanViewWorkspaceFooter({
       </div>
     )
   }
-  return null
+  if (!onReturnToFigure) return null
+  return (
+    <div className="plan-view-figure-footer">
+      <button className="button secondary compact" type="button" onClick={onReturnToFigure}>Return to figure</button>
+    </div>
+  )
 }

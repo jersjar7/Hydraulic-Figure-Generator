@@ -6,13 +6,14 @@ import {
   CROSS_SECTION_PROJECT_VERSION,
   parseCrossSectionProject,
   serializeCrossSectionProject,
+  type CrossSectionProjectState,
 } from './crossSectionProjectFile'
 import { createDefaultCrossSectionSettings } from './crossSectionSettings'
 
 export const crossSectionWorkspaceDraft = defineWorkspaceDraftModule({
   workspaceId: CROSS_SECTION_FIGURE_ID,
   schemaVersion: CROSS_SECTION_PROJECT_VERSION,
-  createInitialDraft: () => ({
+  createInitialDraft: (): CrossSectionProjectState => ({
     settings: createDefaultCrossSectionSettings(),
     selectedLine: null,
     selectedAssessmentLineId: '',

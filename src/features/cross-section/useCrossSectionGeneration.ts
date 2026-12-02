@@ -34,7 +34,6 @@ type Options = {
   assessmentWorkflow: ReturnType<typeof useAssessmentWorkflow>
   setBusy: Dispatch<SetStateAction<boolean>>
   appendNotices(notices: IngestNotice[]): void
-  showChart(): void
 }
 
 export function useCrossSectionGeneration({
@@ -52,13 +51,12 @@ export function useCrossSectionGeneration({
   assessmentWorkflow,
   setBusy,
   appendNotices,
-  showChart,
 }: Options) {
   const [mapScene, setMapScene] = useState<WseDifferenceScene | null>(null)
   const [chartScene, setChartScene] =
     useState<HydraulicCrossSectionScene | null>(null)
-  const mapErrorRef = useRef('')
-  const chartErrorRef = useRef('')
+  const [mapError, setMapError] = useState('')
+  const [chartError, setChartError] = useState('')
   const chartWarningRef = useRef('')
 
   const invalidateChart = useCallback(() => setChartScene(null), [])
@@ -78,16 +76,12 @@ export function useCrossSectionGeneration({
         comparisonRun,
         dryDepth: settings.dryDepth,
       }))
-      mapErrorRef.current = ''
+      setMapError('')
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error)
-      if (mapErrorRef.current !== text) {
-        mapErrorRef.current = text
-        appendNotices([{ level: 'error', text }])
-      }
+      setMapError(text)
     }
   }, [
-    appendNotices,
     baselineId,
     baselineRun,
     comparisonId,
@@ -99,6 +93,7 @@ export function useCrossSectionGeneration({
 
   useEffect(() => {
     setMapScene(null)
+    setMapError('')
   }, [
     baselineId,
     baselineRun,
@@ -132,7 +127,7 @@ export function useCrossSectionGeneration({
         sampleSpacing: settings.sampleSpacing,
       })
       setChartScene(scene)
-      chartErrorRef.current = ''
+      setChartError('')
       const warningSignature = scene.warnings.join('\n')
       if (warningSignature && chartWarningRef.current !== warningSignature) {
         appendNotices(
@@ -140,13 +135,9 @@ export function useCrossSectionGeneration({
         )
       }
       chartWarningRef.current = warningSignature
-      showChart()
     } catch (error) {
       const text = `Cross section failed: ${error instanceof Error ? error.message : String(error)}`
-      if (chartErrorRef.current !== text) {
-        chartErrorRef.current = text
-        appendNotices([{ level: 'error', text }])
-      }
+      setChartError(text)
     }
   }, [
     appendNotices,
@@ -159,11 +150,11 @@ export function useCrossSectionGeneration({
     selectedLine,
     settings.dryDepth,
     settings.sampleSpacing,
-    showChart,
   ])
 
   useEffect(() => {
     setChartScene(null)
+    setChartError('')
   }, [
     baselineId,
     baselineRun,
@@ -207,7 +198,9 @@ export function useCrossSectionGeneration({
 
   return {
     mapScene,
+    mapError,
     chartScene,
+    chartError,
     invalidateChart,
     invalidateFigures,
     generateAssessmentLines,

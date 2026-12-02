@@ -58,6 +58,13 @@ export type CrossSectionFigureSettings = {
   seriesOrder: CrossSectionSeriesKey[]
 }
 
+export const CROSS_SECTION_DEFAULT_SERIES_LABELS = {
+  'existing-ground': '{baseline} Ground',
+  'proposed-ground': '{comparison} Ground',
+  'existing-wse': '{baselineRun} WSE',
+  'proposed-wse': '{comparisonRun} WSE',
+} as const
+
 export function createDefaultCrossSectionSettings(): CrossSectionFigureSettings {
   const axes = createDefaultChartAxesSettings('Elevation (feet)')
   const legend = createDefaultChartLegendSettings()
@@ -65,7 +72,7 @@ export function createDefaultCrossSectionSettings(): CrossSectionFigureSettings 
     orientation: 'landscape',
     dryDepth: 0,
     sampleSpacing: 1,
-    title: '100-Year Water-Surface Elevation Comparison',
+    title: 'Water-Surface Elevation Comparison',
     sectionName: 'Assessment Section',
     lookingDirection: 'downstream',
     downstreamSide: 'right',
@@ -114,10 +121,10 @@ export function createDefaultCrossSectionSettings(): CrossSectionFigureSettings 
     legendBackgroundColor: legend.backgroundColor,
     legendBackgroundOpacity: legend.backgroundOpacity,
     legendBorderColor: legend.borderColor,
-    existingGroundLabel: 'Existing Ground',
-    proposedGroundLabel: 'Proposed Ground',
-    existingWseLabel: 'Existing 100-Year WSE',
-    proposedWseLabel: 'Proposed 100-Year WSE',
+    existingGroundLabel: CROSS_SECTION_DEFAULT_SERIES_LABELS['existing-ground'],
+    proposedGroundLabel: CROSS_SECTION_DEFAULT_SERIES_LABELS['proposed-ground'],
+    existingWseLabel: CROSS_SECTION_DEFAULT_SERIES_LABELS['existing-wse'],
+    proposedWseLabel: CROSS_SECTION_DEFAULT_SERIES_LABELS['proposed-wse'],
     seriesOrder: [
       'existing-ground',
       'proposed-ground',

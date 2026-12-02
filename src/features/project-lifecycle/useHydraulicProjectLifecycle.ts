@@ -13,7 +13,8 @@ import {
   type ProjectWorkspaceFolderBinding,
 } from './projectWorkspaceFolderAdapter'
 
-export type ProjectLifecycleDialog = 'welcome' | 'new' | null
+export type ProjectLifecycleDialog = 'welcome' | 'new' | 'first-save' | 'replace' | 'open' | null
+type Replacement = 'new' | 'open'
 
 type Options = {
   workspaces: ProjectWorkspaceFolderBinding[]
@@ -65,6 +66,7 @@ export function useHydraulicProjectLifecycle({
   const [project, setProject] = useState<OpenedHydraulicProject | null>(null)
   const [savedFingerprint, setSavedFingerprint] = useState(initialFingerprint.current)
   const [dialog, setDialog] = useState<ProjectLifecycleDialog>('welcome')
+  const [replacement, setReplacement] = useState<Replacement | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [hydrationRevision, setHydrationRevision] = useState(0)
@@ -86,10 +88,10 @@ export function useHydraulicProjectLifecycle({
   [isDirty])
 
   const requestNewProject = useCallback(() => {
-    if (!confirmDiscard()) return
     setError('')
-    setDialog('new')
-  }, [confirmDiscard])
+    setReplacement(isDirty ? 'new' : null)
+    setDialog(isDirty ? 'replace' : 'new')
+  }, [isDirty])
 
   const createProject = useCallback(async (projectName: string) => {
     setBusy(true)
@@ -100,23 +102,35 @@ export function useHydraulicProjectLifecycle({
         mode: 'readwrite',
       })
       if (!parent) return false
+      const firstSave = dialog === 'first-save'
       const initialWorkspaceId = persistedActiveWorkspace(
         availableWorkspaceIds,
-        newProjectWorkspaceId,
+        firstSave ? activeWorkspaceId : newProjectWorkspaceId,
       )
+      const resets = firstSave ? [] : workspaces.map((workspace) => workspace.reset())
+      const folderWorkspaces = firstSave ? workspaces : workspaces.map((workspace, index) => ({
+        ...workspace,
+        fingerprint: resets[index].fingerprint,
+        write: resets[index].write,
+      }))
       const opened = await createHydraulicProjectFolder({
         storage,
         parent,
         projectName,
-        workspaces,
+        workspaces: folderWorkspaces,
         activeWorkspaceId: initialWorkspaceId,
         timestamp: now(),
       })
       setProject(opened)
       setInitialSetup(false)
-      setSavedFingerprint(projectFingerprint(workspaces, initialWorkspaceId))
-      setActiveWorkspace(initialWorkspaceId as AppWorkspaceId)
-      setDialog(null)
+      setSavedFingerprint(projectFingerprint(folderWorkspaces, initialWorkspaceId))
+      if (!firstSave) {
+        resets.forEach((reset) => reset.apply())
+        setHydrationRevision((revision) => revision + 1)
+        setActiveWorkspace(initialWorkspaceId as AppWorkspaceId)
+      }
+      setReplacement(null)
+      setDialog(firstSave ? replacement : null)
       return true
     } catch (caught) {
       setError(errorMessage(caught))
@@ -124,10 +138,15 @@ export function useHydraulicProjectLifecycle({
     } finally {
       setBusy(false)
     }
-  }, [availableWorkspaceIds, newProjectWorkspaceId, now, setActiveWorkspace, storage, workspaces])
+  }, [activeWorkspaceId, availableWorkspaceIds, dialog, newProjectWorkspaceId, now, replacement, setActiveWorkspace, storage, workspaces])
 
   const openProject = useCallback(async () => {
-    if (!confirmDiscard()) return false
+    if (isDirty && dialog !== 'open') {
+      setError('')
+      setReplacement('open')
+      setDialog('replace')
+      return false
+    }
     setBusy(true)
     setError('')
     try {
@@ -147,20 +166,21 @@ export function useHydraulicProjectLifecycle({
       ) as AppWorkspaceId
       setSavedFingerprint(projectFingerprint(opened.hydrations, workspaceId))
       setActiveWorkspace(workspaceId)
+      setReplacement(null)
       setDialog(null)
       return true
     } catch (caught) {
       setError(errorMessage(caught))
-      setDialog('welcome')
+      setDialog('open')
       return false
     } finally {
       setBusy(false)
     }
-  }, [availableWorkspaceIds, confirmDiscard, setActiveWorkspace, storage, workspaces])
+  }, [availableWorkspaceIds, dialog, isDirty, setActiveWorkspace, storage, workspaces])
 
   const saveProject = useCallback(async () => {
     if (!project) {
-      setDialog('new')
+      setDialog('first-save')
       return false
     }
     setBusy(true)
@@ -188,12 +208,28 @@ export function useHydraulicProjectLifecycle({
     }
   }, [activeWorkspaceId, availableWorkspaceIds, fingerprint, now, project, storage, workspaces])
 
+  const proceedWithReplacement = () => {
+    setDialog(replacement)
+    setReplacement(null)
+  }
+
+  const saveBeforeReplacement = async () => {
+    try {
+      if (await saveProject()) proceedWithReplacement()
+    } catch {
+      // Keep the decision open. saveProject records the error for retry.
+    }
+  }
+
   return {
     project,
     projectName: project?.manifest.projectName ?? '',
     isDirty,
     isSupported: storage.isSupported(),
     dialog,
+    replacement,
+    proceedWithReplacement,
+    saveBeforeReplacement,
     busy,
     error,
     hydrationRevision,
@@ -207,6 +243,7 @@ export function useHydraulicProjectLifecycle({
       if (initialSetup) setSavedFingerprint(fingerprint)
       setInitialSetup(false)
       setError('')
+      setReplacement(null)
       setDialog(null)
     },
     showWelcome: () => { setError(''); setDialog('welcome') },

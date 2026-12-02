@@ -225,7 +225,7 @@ export function renderCrossSectionDocument(
     'existing-wse': (sample: HydraulicCrossSectionScene['samples'][number]) => sample.baselineWse,
     'proposed-wse': (sample: HydraulicCrossSectionScene['samples'][number]) => sample.comparisonWse,
   }
-  const series = crossSectionChartSeries(settings)
+  const series = crossSectionChartSeries(settings, scene)
   series.filter((item) => item.visible).forEach((item) => drawProfile(
     context,
     scene.samples,
@@ -239,14 +239,14 @@ export function renderCrossSectionDocument(
     const averages = [
       {
         average: scene.baselineAverage,
-        label: 'Avg. Existing WSE',
+        label: `Avg. ${scene.baseline.condition.label} WSE`,
         color: settings.existingWseStyle.color,
         labelX: plot.left + 18,
         labelOffsetY: -22,
       },
       {
         average: scene.comparisonAverage,
-        label: 'Avg. Proposed WSE',
+        label: `Avg. ${scene.comparison.condition.label} WSE`,
         color: settings.proposedWseStyle.color,
         labelX: plot.left + plot.width * 0.28,
         labelOffsetY: 22,

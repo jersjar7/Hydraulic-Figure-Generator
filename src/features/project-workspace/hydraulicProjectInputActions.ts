@@ -49,7 +49,9 @@ export function createHydraulicProjectInputActions({
     setBusy(true)
     onFilesChanged()
     try {
-      appendNotices(await importHydraulicFiles(files, { ingest }))
+      const notices = await importHydraulicFiles(files, { ingest })
+      appendNotices(notices)
+      return notices
     } finally {
       setBusy(false)
     }

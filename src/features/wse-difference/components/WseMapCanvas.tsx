@@ -8,7 +8,8 @@ import { fittedCanvasStyle } from '../../figures/useFittedCanvasAspect'
 
 type WseMapCanvasProps = {
   scene: WseDifferenceScene | null
-  figureLabel: string
+  buildError: string
+  onReview(): void
   canvasRef: RefObject<HTMLCanvasElement | null>
   canvasFrameRef: RefObject<HTMLDivElement | null>
   displaySize: { width: number; height: number }
@@ -27,7 +28,8 @@ type WseMapCanvasProps = {
 
 export function WseMapCanvas({
   scene,
-  figureLabel,
+  buildError,
+  onReview,
   canvasRef,
   canvasFrameRef,
   displaySize,
@@ -50,11 +52,11 @@ export function WseMapCanvas({
           <div className="empty-symbol">
             <MapPin size={28} />
           </div>
-          <h2>Build a {figureLabel} figure</h2>
-          <p>
-            Add at least two scenario geometry and datasets pairs on the left,
-            assign the Baseline and Comparison roles, then generate the map.
-          </p>
+          <h2>{buildError ? 'Could not build the comparison' : 'Preparing the WSE Difference map'}</h2>
+          {buildError && <>
+            <p role="alert">{buildError}</p>
+            <button className="button primary" type="button" onClick={onReview}>Review comparison</button>
+          </>}
         </div>
       ) : null}
       <div className="map-canvas-frame" ref={canvasFrameRef}>

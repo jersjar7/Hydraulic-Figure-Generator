@@ -99,6 +99,14 @@ export function HydraulicProfileStructuresPanel({
   }
 
   const points = longitudinalScene?.lines.flatMap((line) => line.distances.map((distance, index) => ({ distance, elevation: line.elevations[index] }))).filter((point): point is { distance: number; elevation: number } => point.elevation != null && Number.isFinite(point.distance)) ?? []
+  const stationStart = longitudinalScene?.stationStart ?? 0
+  const updateStation = (end: 'leftStation' | 'rightStation', station: number) => {
+    if (!selected || !Number.isFinite(station)) return
+    const distance = station - stationStart
+    updateLongitudinal(end === 'leftStation'
+      ? { leftStation: Math.min(distance, selected.rightStation - 0.01) }
+      : { rightStation: Math.max(distance, selected.leftStation + 0.01) })
+  }
   const add = () => {
     if (points.length === 0) return
     const culvert = createDefaultLongitudinalCulvert(
@@ -118,10 +126,10 @@ export function HydraulicProfileStructuresPanel({
         <Field label="Selected culvert"><select value={selectedId} onChange={(event) => setSelectedId(event.currentTarget.value)}>{longitudinalCulverts.map((culvert) => <option value={culvert.id} key={culvert.id}>{culvert.name}</option>)}</select></Field>
         <Field label="Legend name"><input value={selected.name} onChange={(event) => updateLongitudinal({ name: event.currentTarget.value })} /></Field>
         <div className="field-grid two">
-          <Field label="Left station"><input type="number" step="0.1" value={selected.leftStation} onChange={(event) => updateLongitudinal({ leftStation: Math.min(Number(event.currentTarget.value), selected.rightStation - 0.01) })} /></Field>
-          <Field label="Right station"><input type="number" step="0.1" value={selected.rightStation} onChange={(event) => updateLongitudinal({ rightStation: Math.max(Number(event.currentTarget.value), selected.leftStation + 0.01) })} /></Field>
-          <Field label="Left invert"><input type="number" step="0.1" value={selected.invertLeft} onChange={(event) => updateLongitudinal({ invertLeft: Number(event.currentTarget.value) })} /></Field>
-          <Field label="Right invert"><input type="number" step="0.1" value={selected.invertRight} onChange={(event) => updateLongitudinal({ invertRight: Number(event.currentTarget.value) })} /></Field>
+          <Field label="Lower station (ft)"><input type="number" step="any" value={stationStart + selected.leftStation} onChange={(event) => updateStation('leftStation', event.currentTarget.valueAsNumber)} /></Field>
+          <Field label="Upper station (ft)"><input type="number" step="any" value={stationStart + selected.rightStation} onChange={(event) => updateStation('rightStation', event.currentTarget.valueAsNumber)} /></Field>
+          <Field label="Lower-station invert (ft)"><input type="number" step="0.1" value={selected.invertLeft} onChange={(event) => updateLongitudinal({ invertLeft: Number(event.currentTarget.value) })} /></Field>
+          <Field label="Upper-station invert (ft)"><input type="number" step="0.1" value={selected.invertRight} onChange={(event) => updateLongitudinal({ invertRight: Number(event.currentTarget.value) })} /></Field>
           <Field label="Height"><input type="number" min="0.1" step="0.1" value={selected.height} onChange={(event) => updateLongitudinal({ height: Math.max(0.1, Number(event.currentTarget.value) || 0.1) })} /></Field>
           <Field label="Color"><input type="color" value={selected.color} onChange={(event) => updateLongitudinal({ color: event.currentTarget.value })} /></Field>
           <Field label="Line style"><select value={chartLinePattern({ color: selected.color, width: selected.lineWidth, dash: selected.dash })} onChange={(event) => updateLongitudinal({ dash: chartLineDash(event.currentTarget.value as 'solid' | 'dashed' | 'dotted' | 'dash-dot') })}><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="dash-dot">Dash-dot</option></select></Field>

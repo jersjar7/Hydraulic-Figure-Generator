@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { AnnotationCanvasToolbar } from '../annotations/components/AnnotationCanvasToolbar'
 import '../../App.css'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
-import { HydraulicProjectPanel } from '../../components/project-data/HydraulicProjectPanel'
+import { LayersWorkspace } from '../../components/project-data/LayersWorkspace'
 import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicProjectWorkspace'
 import { wseDifferenceFigure } from './wseDifferenceFigure'
 import type { WseDifferenceScene } from '../../core/types'
@@ -16,25 +16,30 @@ import { useWseFigureElementController } from './useWseFigureElementController'
 import { WSE_SETTINGS_SECTIONS } from './wseSettingsSections'
 import { WseMapCanvas } from './components/WseMapCanvas'
 import { WseSettingsContent } from './components/WseSettingsContent'
+import { CalculationSettingsPanel } from './components/CalculationSettingsPanel'
 import { useWseGenerationController } from './useWseGenerationController'
 import { createWseScenarioContext } from './wseScenarioContext'
 import { ReportFigureExportActions } from '../project-workspace/ReportFigureExportActions'
+import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
+import { ReportSourceEditBanner } from '../report-assembly/ReportSourceEditBanner'
 import { useWseWorkspaceLifecycle } from './useWseWorkspaceLifecycle'
 import { createWseWorkspaceOutputController } from './wseWorkspaceOutputController'
 import { useWseAssessmentComposition } from './useWseAssessmentComposition'
 import { useWseWorkspaceMapInteractions } from './useWseWorkspaceMapInteractions'
-import type { ScenarioRoleOption } from '../../components/project-data/projectWorkflowTypes'
+import { ComparisonGuideNavigation, HydraulicComparisonInputs, HydraulicComparisonReview } from '../project-workspace/components/HydraulicComparisonSetup'
+import { getComparisonSourceReview } from '../project-workspace/comparisonSourceReview'
+import { useWseGuidedSetup, type WseGuideStep } from './useWseGuidedSetup'
 const ACTIVE_FIGURE = wseDifferenceFigure
-const SCENARIO_ROLES: readonly ScenarioRoleOption[] = [
-  { role: 'baseline', label: 'Baseline', required: true },
-  { role: 'comparison', label: 'Comparison', required: true },
-]
 export function WseDifferenceWorkspace() {
   const {
     projectSession,
     projectDocument,
     projectCommands,
   } = useHydraulicProjectWorkspace()
+  const source = getComparisonSourceReview(projectSession)
+  const guide = useWseGuidedSetup(source)
+  const figureOpen = guide.step === 'figure' || guide.step === 'export'
+  const [uploadIssue, setUploadIssue] = useState('')
   const figureDocument = useWseFigureDocument()
   const editorUi = useWseEditorUi()
   const {
@@ -50,7 +55,6 @@ export function WseDifferenceWorkspace() {
   const { overlays } = projectDocument
   const {
     engine,
-    ready,
     baselineId: baselineScenarioId,
     comparisonId: comparisonScenarioId,
     assessmentId: assessmentScenarioId,
@@ -74,8 +78,6 @@ export function WseDifferenceWorkspace() {
     stationLabelDragging,
     notices,
     busy,
-    leftOpen,
-    leftCollapsed,
     rightOpen,
     activeSettingsSection,
     activeElement,
@@ -89,8 +91,6 @@ export function WseDifferenceWorkspace() {
     setSelectedAnnotationId,
     setAnnotationStart,
     setBusy,
-    setLeftOpen,
-    setLeftCollapsed,
     setRightOpen,
     setActiveSettingsSection,
     setActiveElement,
@@ -104,6 +104,7 @@ export function WseDifferenceWorkspace() {
   const canvasDisplaySize = useFittedCanvasSize(
     canvasFrameRef,
     settings.orientation,
+    figureOpen,
   )
   const assessment = useWseAssessmentComposition({
     modelWkt: assessmentCondition?.geometry?.wkt,
@@ -159,7 +160,7 @@ export function WseDifferenceWorkspace() {
 
   const generation = useWseGenerationController({
     engine,
-    ready,
+    ready: guide.reviewed,
     baselineId: baselineScenarioId,
     baselineRun,
     comparisonId: comparisonScenarioId,
@@ -175,9 +176,9 @@ export function WseDifferenceWorkspace() {
     appendNotices,
   })
 
-  const elementBoundsRef = useWseMapRendering({
+  const { elementBoundsRef, paintedScene } = useWseMapRendering({
     canvasRef,
-    scene,
+    scene: figureOpen ? scene : null,
     engine,
     settings,
     overlays,
@@ -208,6 +209,9 @@ export function WseDifferenceWorkspace() {
   })
 
   const lifecycle = useWseWorkspaceLifecycle({
+    reviewedComparison: guide.reviewed ? guide.reviewedComparison : undefined,
+    restoreReview: guide.restore,
+    invalidateReview: guide.invalidate,
     projectSession,
     projectDocument,
     figureDocument,
@@ -222,7 +226,6 @@ export function WseDifferenceWorkspace() {
     appendNotices,
   })
   const output = createWseWorkspaceOutputController({
-    canvasRef,
     scene,
     engine,
     settings,
@@ -233,30 +236,51 @@ export function WseDifferenceWorkspace() {
     setBusy,
     appendNotices,
   })
+  const exportReady = Boolean(figureOpen && scene && paintedScene === scene && !busy)
+  const reportActions = useReportFigureSave({
+    workspaceId: ACTIVE_FIGURE.id, canExport: exportReady, createFigure: output.createExportFigure,
+    onSuccess: (text) => appendNotices([{ level: 'success', text }]),
+  })
+  const openStep = (step: WseGuideStep) => {
+    guide.open(step)
+    if (step === 'export') setActiveSettingsSection('export')
+    if (step === 'figure' && activeSettingsSection === 'export') setActiveSettingsSection('frame')
+    setRightOpen(step === 'export')
+  }
+  const onFiles = async (files: File[]) => {
+    setUploadIssue('')
+    const results = await lifecycle.projectInputs.handleH5Files(files)
+    const problems = results.filter(({ level }) => level === 'error' || level === 'warning')
+    setUploadIssue(problems.map(({ text }) => text).join(' '))
+  }
+  const layers = <LayersWorkspace
+    busy={busy} overlays={overlays} showOverlays={settings.showOverlays}
+    onOverlayFiles={lifecycle.projectInputs.handleOverlayFiles}
+    onShowOverlaysChange={(visible) => updateSetting('showOverlays', visible)}
+    onUpdateOverlay={lifecycle.projectInputs.updateOverlay}
+    onRemoveOverlay={lifecycle.projectInputs.removeOverlay}
+  />
 
   return (
     <FigureWorkspaceScaffold<SettingsSectionKey>
+      sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
       figureLabel={ACTIVE_FIGURE.label}
-      comparisonDescription={`${comparisonLabel} minus ${baselineLabel}`}
-      inputsCollapsed={leftCollapsed}
-      leftPanelOpen={leftOpen}
+      comparisonDescription={source.canReview ? `${comparisonLabel} minus ${baselineLabel}` : ''}
+      inputsCollapsed={false}
+      leftPanelOpen={false}
       rightPanelOpen={rightOpen}
       busy={busy}
       notices={notices}
       settingsSections={WSE_SETTINGS_SECTIONS}
       activeSettingsSection={activeSettingsSection}
-      onOpenLeftPanel={() => {
-        setLeftCollapsed(false)
-        setLeftOpen(true)
-      }}
+      showSettingsPanel={figureOpen}
+      showMapActions={figureOpen}
+      onOpenLeftPanel={() => openStep('inputs')}
       onOpenRightPanel={() => setRightOpen(true)}
-      onCloseMobilePanels={() => {
-        setLeftOpen(false)
-        setRightOpen(false)
-      }}
+      onCloseMobilePanels={() => setRightOpen(false)}
       onCloseSettingsPanel={() => setRightOpen(false)}
-      onSettingsSectionChange={setActiveSettingsSection}
-      canvasTools={<AnnotationCanvasToolbar {...annotationController} onOpenProperties={() => { setActiveSettingsSection('annotations'); setRightOpen(true) }} />}
+      onSettingsSectionChange={(section) => { guide.open(section === 'export' ? 'export' : 'figure'); setActiveSettingsSection(section) }}
+      canvasTools={figureOpen && scene ? <AnnotationCanvasToolbar {...annotationController} onOpenProperties={() => { guide.open('figure'); setActiveSettingsSection('annotations'); setRightOpen(true) }} /> : undefined}
       onZoomOut={() =>
         updateSetting('zoom', Math.max(0.35, settings.zoom - 0.1))
       }
@@ -264,33 +288,25 @@ export function WseDifferenceWorkspace() {
         updateSetting('zoom', Math.min(4, settings.zoom + 0.1))
       }
       onFitFrame={figureElements.resetView}
-      projectPanel={
-        <HydraulicProjectPanel
-          inputCapabilities={wseDifferenceFigure.editor.inputs}
-          mobileOpen={leftOpen}
-          collapsed={leftCollapsed}
-          busy={busy}
-          projectSession={projectSession}
-          scenarioRoles={SCENARIO_ROLES}
-          overlays={overlays}
-          showOverlays={settings.showOverlays}
-          projectInputs={lifecycle.projectInputs}
-          onCollapse={() => setLeftCollapsed(true)}
-          onExpand={() => setLeftCollapsed(false)}
-          onMobileClose={() => setLeftOpen(false)}
-          onShowOverlaysChange={(visible) =>
-            updateSetting('showOverlays', visible)
-          }
-          onStationingChanged={lifecycle.resetStationingLabels}
-          onReset={() =>
-            projectCommands.confirmWorkspaceReset(lifecycle.resetProject)
-          }
+      projectPanel={null}
+      workflowContent={<ComparisonGuideNavigation step={guide.step} steps={guide.steps} busy={busy} onStep={openStep}
+        onDownload={exportReady ? output.downloadMap : undefined} />}
+      mapContent={guide.step === 'inputs' ? (
+        <HydraulicComparisonInputs session={projectSession} projectInputs={lifecycle.projectInputs} source={source}
+          busy={busy} uploadIssue={uploadIssue} onFiles={onFiles} onReview={() => openStep('review')}
+          onReset={() => projectCommands.confirmWorkspaceReset(() => { setUploadIssue(''); lifecycle.resetProject() })}
+          optionalTools={<><CalculationSettingsPanel settings={settings} onSettingsChange={updateSetting}
+            onDryDepthChange={lifecycle.changeDryDepth} />{layers}</>}
         />
-      }
-      mapContent={
+      ) : guide.step === 'review' ? (
+        <HydraulicComparisonReview session={projectSession} projectInputs={lifecycle.projectInputs} source={source} busy={busy}
+          onInputs={() => openStep('inputs')}
+          onConfirm={() => { guide.confirm(); setActiveSettingsSection('frame') }} />
+      ) : (
         <WseMapCanvas
           scene={scene}
-          figureLabel={ACTIVE_FIGURE.label}
+          buildError={generation.error}
+          onReview={() => openStep('review')}
           canvasRef={canvasRef}
           canvasFrameRef={canvasFrameRef}
           displaySize={canvasDisplaySize}
@@ -308,7 +324,7 @@ export function WseDifferenceWorkspace() {
             if (!elementDragging) setHoveredElement(null)
           }}
         />
-      }
+      )}
       settingsContent={
         <WseSettingsContent
           activeSection={activeSettingsSection}
@@ -331,7 +347,7 @@ export function WseDifferenceWorkspace() {
           )}
           centerlineDirection={activeCenterlineEntry?.direction ?? 'a-to-b'}
           startStation={activeCenterlineEntry?.startStation ?? 0}
-          sceneReady={Boolean(scene)}
+          sceneReady={exportReady}
           figureElements={figureElements}
           annotationController={annotationController}
           updateSettings={updateSetting}
@@ -361,16 +377,8 @@ export function WseDifferenceWorkspace() {
           onAssessmentCenterlineChange={
             lifecycle.stationingSourceActions.selectCenterline
           }
-          exportActions={
-            <ReportFigureExportActions
-              workspaceId={ACTIVE_FIGURE.id}
-              canExport={Boolean(scene && canvasRef.current)}
-              createFigure={output.createExportFigure}
-              onSuccess={(text) =>
-                appendNotices([{ level: 'success', text }])
-              }
-            />
-          }
+          layers={layers}
+          exportActions={<ReportFigureExportActions actions={reportActions} />}
           onDownload={output.downloadMap}
         />
       }

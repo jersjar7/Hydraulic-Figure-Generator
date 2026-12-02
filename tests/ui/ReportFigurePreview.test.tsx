@@ -36,6 +36,8 @@ function renderPreview(
       openError={openError}
       onRemove={vi.fn()}
       onClose={vi.fn()}
+      figures={[item]}
+      onSelect={vi.fn()}
     />,
   )
   return onOpenDraft
@@ -45,7 +47,7 @@ describe('ReportFigurePreview', () => {
   it('launches an editable figure as a workspace starting point', () => {
     const onOpenDraft = renderPreview(figure())
 
-    fireEvent.click(screen.getByRole('button', { name: 'Use as starting point' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit figure in workspace' }))
 
     expect(onOpenDraft).toHaveBeenCalledTimes(1)
   })
@@ -53,12 +55,12 @@ describe('ReportFigurePreview', () => {
   it('keeps legacy figures previewable but disables workspace launch', () => {
     renderPreview(figure(false))
 
-    expect(screen.getByRole('button', { name: 'Use as starting point' }))
+    expect(screen.getByRole('button', { name: 'Edit figure in workspace' }))
       .toBeDisabled()
     expect(screen.getByText(
       'Editable source is unavailable for this legacy figure.',
     )).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Use as starting point' }))
+    expect(screen.getByRole('button', { name: 'Edit figure in workspace' }))
       .toHaveAccessibleDescription(
         'Editable source is unavailable for this legacy figure.',
       )

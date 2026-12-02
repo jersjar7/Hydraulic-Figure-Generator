@@ -12,6 +12,9 @@
   .mobile-panel-button, .mobile-close { display: inline-flex; }
   .desktop-collapse { display: none; }
   .mobile-scrim { position: fixed; inset: 48px 0 0; z-index: 45; display: block; background: #0a192a57; border: 0; }
+  .has-editor-banner > .workspace { position: relative; }
+  .has-editor-banner .sidebar { position: absolute; top: 0; }
+  .has-editor-banner > .mobile-scrim { position: absolute; grid-area: 3 / 1; inset: 0; }
   .brand h1 { display: none; }
 }
 @media (max-width: 720px) {
