@@ -318,8 +318,8 @@ export function ModelsWorkspace({
         <SmsInputGuide kind="model-h5" />
         {missingInputReferences.length > 0 ? (
           <div className="input-recovery-note" role="status">
-            <strong>Re-add local H5 files</strong>
-            <span>Project settings were restored. Source files stay outside the project folder.</span>
+            <strong>SMS files needed</strong>
+            <span>Reconnect these H5 inputs, then save to keep local copies in your project folder.</span>
             <ul>
               {missingInputReferences.map((input) => (
                 <li key={input.scenarioKey}>

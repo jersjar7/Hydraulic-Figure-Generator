@@ -16,7 +16,7 @@ import {
 import { hydraulicProfileFolderAdapter } from '../src/features/project-lifecycle/hydraulicProfileFolderAdapter'
 import { bindProjectWorkspace } from '../src/features/project-lifecycle/projectWorkspaceFolderAdapter'
 import { reportAssemblyFolderAdapter } from '../src/features/project-lifecycle/reportAssemblyFolderAdapter'
-import { workspaceSessionFolderAdapter } from '../src/features/project-lifecycle/workspaceSessionFolderAdapter'
+import { createWorkspaceSessionFolderState, workspaceSessionFolderAdapter } from '../src/features/project-lifecycle/workspaceSessionFolderAdapter'
 import {
   createWorkspaceSessionProjectState,
   type WorkspaceSessionProjectState,
@@ -24,7 +24,7 @@ import {
 
 type MemoryDirectory = {
   name: string
-  files: Map<string, string>
+  files: Map<string, string | Blob>
   children: Map<string, MemoryDirectory>
 }
 
@@ -47,10 +47,19 @@ function memoryStorage() {
     },
     readText: async (directory, path) => {
       const value = (directory.handle as MemoryDirectory).files.get(path)
-      if (value == null) throw new DOMException(`Missing ${path}`, 'NotFoundError')
+      if (typeof value !== 'string') throw new DOMException(`Missing ${path}`, 'NotFoundError')
       return value
     },
     writeText: async (directory, path, contents) => {
+      writes.push(path)
+      ;(directory.handle as MemoryDirectory).files.set(path, contents)
+    },
+    readFile: async (directory, path) => {
+      const value = (directory.handle as MemoryDirectory).files.get(path)
+      if (!(value instanceof Blob)) throw new DOMException(`Missing ${path}`, 'NotFoundError')
+      return new File([value], path.split('/').at(-1)!)
+    },
+    writeFile: async (directory, path, contents) => {
       writes.push(path)
       ;(directory.handle as MemoryDirectory).files.set(path, contents)
     },
@@ -102,6 +111,7 @@ function bindings({
   hydrateProfile = () => undefined,
   hydrateReport = () => undefined,
   sessionState = createWorkspaceSessionProjectState(),
+  smsFiles = new Map<string, File>(),
   hydrateSession = () => undefined,
 }: {
   profileState?: HydraulicProfileProjectState
@@ -109,6 +119,7 @@ function bindings({
   hydrateProfile?: (state: HydraulicProfileProjectState) => void
   hydrateReport?: (state: ReportAssemblyDocument) => void
   sessionState?: WorkspaceSessionProjectState
+  smsFiles?: ReadonlyMap<string, File>
   hydrateSession?: (state: WorkspaceSessionProjectState) => void
 } = {}) {
   return [
@@ -126,9 +137,9 @@ function bindings({
     }),
     bindProjectWorkspace({
       adapter: workspaceSessionFolderAdapter,
-      state: sessionState,
-      hydrate: hydrateSession,
-      createInitialState: createWorkspaceSessionProjectState,
+      state: { project: sessionState, smsFiles },
+      hydrate: (state) => hydrateSession(state.project),
+      createInitialState: createWorkspaceSessionFolderState,
     }),
   ]
 }
@@ -238,6 +249,53 @@ describe('multi-workspace hydraulic project folders', () => {
 
     assert.equal(manifest.workspaces['future-workspace'].documentPath, 'workspaces/future.json')
     assert.equal(manifest.activeWorkspaceId, 'report-assembly')
+  })
+
+  it('reuses saved SMS copies and keeps the previous input references if a replacement fails', async () => {
+    const storage = memoryStorage()
+    const copyId = '00000000-0000-4000-8000-000000000001'
+    const replacementId = '00000000-0000-4000-8000-000000000002'
+    const filename = 'EX-Geo.h5'
+    const copyPath = `inputs/sms/${copyId}.h5`
+    const sessionPath = 'workspaces/workspace-session.hfg.json'
+    const original = new File([new Uint8Array([137, 72, 68, 70, 255, 0])], filename)
+    const sessionState = {
+      ...createWorkspaceSessionProjectState(),
+      hydraulicInputs: [{
+        scenarioKey: 'EX',
+        scenarioLabel: 'Existing',
+        geometryFileName: filename,
+        datasetFileName: '',
+        geometryCopyId: copyId,
+      }],
+    }
+    const workspaces = bindings({ sessionState, smsFiles: new Map([[copyId, original]]) })
+    const activeWorkspaceId = 'plan-view-hydraulic-results'
+    const timestamp = '2026-08-06T08:00:00.000Z'
+    const opened = await createHydraulicProjectFolder({
+      storage: storage.port, parent: storage.root, projectName: 'SMS project',
+      workspaces, activeWorkspaceId, timestamp,
+    })
+    const { directory, manifest } = opened
+    assert.ok(storage.writes.indexOf(copyPath) < storage.writes.indexOf(sessionPath))
+    const savedCopy = await storage.port.readFile(directory, copyPath)
+    assert.deepEqual(await savedCopy.bytes(), await original.bytes())
+
+    const save = { storage: storage.port, directory, manifest, activeWorkspaceId, timestamp }
+    await saveHydraulicProjectFolder({ ...save, workspaces })
+    assert.equal(storage.writes.filter(path => path === copyPath).length, 1)
+    const savedSession = await storage.port.readText(directory, sessionPath)
+    const replacementWorkspaces = bindings({
+      sessionState: {
+        ...sessionState,
+        hydraulicInputs: [{ ...sessionState.hydraulicInputs[0], geometryCopyId: replacementId }],
+      },
+      smsFiles: new Map([[replacementId, new File(['different binary contents'], filename)]]),
+    })
+    storage.port.writeFile = async () => { throw new Error('Disk write interrupted') }
+    await assert.rejects(saveHydraulicProjectFolder({ ...save, workspaces: replacementWorkspaces }), /Could not save the local copy of EX-Geo.h5/)
+    assert.equal(await storage.port.readText(directory, sessionPath), savedSession)
+    assert.deepEqual(await (await storage.port.readFile(directory, copyPath)).bytes(), await original.bytes())
   })
 
   it('resets newly registered workspaces when opening an older project', async () => {

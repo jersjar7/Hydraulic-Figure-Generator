@@ -133,6 +133,23 @@
 }
 .plan-view-missing-sources { margin-top: 10px; overflow-wrap: anywhere; }
 
+.plan-view-reconnect-inline {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  color: #334c62;
+  background: #f2f7fc;
+  border-bottom: 1px solid #c8d6e0;
+  font-size: 12px;
+}
+
+.plan-view-reconnect-inline summary { padding: 6px 0; cursor: pointer; }
+.plan-view-reconnect-inline .plan-view-upload-actions { margin: 0; }
+.plan-view-reconnect-inline .plan-view-upload-message { flex-basis: 100%; margin: 0; color: #a32828; }
+.plan-view-missing-sources ul { padding-left: 1.2rem; }
+
 @media (max-width: 620px) {
   .map-workspace.has-workflow {
     grid-template-rows: auto auto minmax(0, 1fr);

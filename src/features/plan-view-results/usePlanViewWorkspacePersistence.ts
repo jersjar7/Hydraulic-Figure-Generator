@@ -24,7 +24,6 @@ type Options = {
   setSettings: Dispatch<SetStateAction<PlanViewResultSettings>>
   parameterStyles: PlanViewParameterStyleRegistry
   setParameterStyles: Dispatch<SetStateAction<PlanViewParameterStyleRegistry>>
-  scenarios: ReturnType<typeof useHydraulicProjectWorkspace>['projectSession']['scenarios']
   projectSession: ReturnType<typeof useHydraulicProjectWorkspace>['projectSession']
   projectDocument: ReturnType<typeof useHydraulicProjectWorkspace>['projectDocument']
   figureSet: ReturnType<typeof usePlanViewFigureSet>
@@ -48,7 +47,7 @@ export function usePlanViewWorkspacePersistence(options: Options) {
       assessmentId: options.projectSession.assessmentId,
       runByScenario: options.projectSession.runByScenario,
       labels: Object.fromEntries(
-        options.scenarios.map((scenario) => [scenario.key, scenario.label]),
+        options.projectSession.inputReferences.map(({ scenarioKey, scenarioLabel }) => [scenarioKey, scenarioLabel]),
       ),
       crsOverrides: options.projectSession.crsOverrides,
     },

@@ -45,6 +45,8 @@ function memoryStorage() {
       writes.push(path)
       ;(directory.handle as MemoryDirectory).files.set(path, contents)
     },
+    readFile: async () => { throw new Error('Unexpected binary read') },
+    writeFile: async () => { throw new Error('Unexpected binary write') },
   }
   return { port, root: reference(root), writes }
 }

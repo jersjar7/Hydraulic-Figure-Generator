@@ -1083,6 +1083,104 @@ test('Plan-View opens the file chooser from a quiet narrow canvas and reveals in
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390)
 })
 
+test('Plan-View restores local SMS copies and reconnects only the missing input', async ({ page }) => {
+  const projectName = 'Saved Plan-View maps'
+  const geometryName = 'Existing-Geometry.h5'
+  const datasetsName = 'Existing-Datasets.h5'
+  await page.addInitScript(({ projectName }) => {
+    Object.defineProperty(window, 'showDirectoryPicker', {
+      value: async ({ id }: { id: string }) => {
+        const root = await navigator.storage.getDirectory()
+        return id.includes('new-project') ? root : root.getDirectoryHandle(projectName)
+      },
+    })
+  }, { projectName })
+  await page.route(/^https:/, (route) => route.abort())
+  await page.setViewportSize({ width: 1440, height: 920 })
+  await page.goto('.')
+  await continueWithoutProject(page, null)
+  await uploadComparisonFiles(page, datasetsName, geometryName)
+
+  const preview = page.getByRole('combobox', { name: 'Preview figure' })
+  const canvas = page.getByLabel('Generated plan-view hydraulic result figure')
+  const reconnect = page.getByRole('region', { name: 'SMS files needed' })
+  const depth = { label: 'Existing - Existing 100YR - Water Depth' }
+  const title = page.getByRole('textbox', { name: 'Figure title' })
+  const openTitle = async () => {
+    await page.getByRole('tab', { name: 'Elements', exact: true }).click()
+    await page.getByRole('tablist', { name: 'Figure elements' })
+      .getByRole('tab', { name: 'Title', exact: true }).click()
+  }
+  const reopen = async () => {
+    await page.reload()
+    await page.getByRole('dialog', { name: 'Project setup' })
+      .getByRole('button', { name: 'Open project', exact: true }).click()
+  }
+
+  await preview.selectOption(depth)
+  await openTitle()
+  await title.fill('Saved depth map')
+  await page.getByRole('button', { name: 'Save project', exact: true }).click()
+  await page.getByLabel('Project name').fill(projectName)
+  await page.getByRole('button', { name: 'Choose location' }).click()
+  await expect(page.getByLabel(`${projectName}: Saved`)).toBeVisible()
+
+  await reopen()
+  await expect(preview.locator('option')).toHaveCount(5)
+  await expect(canvas).toHaveClass(/is-visible/)
+  await expect(reconnect).toHaveCount(0)
+  await expect(page.getByLabel(`${projectName}: Saved`)).toBeVisible()
+  await preview.selectOption(depth)
+  await openTitle()
+  await expect(title).toHaveValue('Saved depth map')
+
+  await page.evaluate(async (projectName) => {
+    const root = await navigator.storage.getDirectory()
+    const project = await root.getDirectoryHandle(projectName)
+    const workspaces = await project.getDirectoryHandle('workspaces')
+    const document = await workspaces.getFileHandle('workspace-session.hfg.json')
+    const session = JSON.parse(await (await document.getFile()).text())
+    const inputs = await project.getDirectoryHandle('inputs')
+    const sms = await inputs.getDirectoryHandle('sms')
+    await sms.removeEntry(`${session.hydraulicInputs[0].datasetCopyId}.h5`)
+  }, projectName)
+
+  await reopen()
+  await expect(canvas).toHaveClass(/is-visible/)
+  await expect(preview.locator('option')).toHaveCount(3)
+  const reconnectButton = reconnect.getByRole('button', { name: 'Reconnect SMS files', exact: true })
+  await expect(reconnectButton).toBeVisible()
+  await reconnect.getByText('SMS files needed', { exact: true }).click()
+  await expect(reconnect.getByText(datasetsName, { exact: true })).toBeVisible()
+  await expect(reconnect.getByText(geometryName, { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Generate batch figures', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Cancel generation', exact: true })).toHaveCount(0)
+  const chooser = page.waitForEvent('filechooser')
+  await reconnectButton.click()
+  await (await chooser).setFiles(h5Fixture(datasetsName))
+  await expect(preview.locator('option')).toHaveCount(5)
+  await expect(reconnect).toHaveCount(0)
+  await preview.selectOption(depth)
+  await openTitle()
+  await expect(title).toHaveValue('Saved depth map')
+  await page.getByRole('button', { name: 'Save project', exact: true }).click()
+  await expect(page.getByLabel(`${projectName}: Saved`)).toBeVisible()
+
+  await reopen()
+  await expect(preview.locator('option')).toHaveCount(5)
+  await expect(reconnect).toHaveCount(0)
+  await page.evaluate(async (projectName) => {
+    const root = await navigator.storage.getDirectory()
+    const project = await root.getDirectoryHandle(projectName)
+    const inputs = await project.getDirectoryHandle('inputs')
+    await inputs.removeEntry('sms', { recursive: true })
+  }, projectName)
+  await reopen()
+  await expect(reconnectButton).toBeVisible()
+  await expect(reconnect.getByText(geometryName, { exact: true })).toBeVisible()
+  await expect(reconnect.getByText(datasetsName, { exact: true })).toBeVisible()
+})
+
 test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   page,
 }) => {
@@ -1372,7 +1470,7 @@ test('Plan-View renders topography, mesh, and combined geometry outputs', async 
   await expect(mapContent).toContainText('Topography')
   await expect(mapContent).toContainText('Mesh Elements')
   await expect(mapContent).toContainText('Topography + Mesh Elements')
-  await expect(page.getByText('Re-add local H5 files', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Reconnect SMS files', exact: true })).toHaveCount(0)
 
   for (const value of [
     '__topography__',

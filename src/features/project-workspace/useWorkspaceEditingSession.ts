@@ -12,13 +12,14 @@ import type {
   WorkspaceDraftSnapshot,
 } from '../../core/types'
 import { PLAN_VIEW_RESULTS_FIGURE_ID } from '../../core/figureIds'
+import { HydraulicEngine, type HydraulicSourceIdentity } from '../../core/hydraulicEngine'
 import { REPORT_ASSEMBLY_WORKSPACE_ID } from '../report-assembly/reportAssemblyWorkspaceId'
 import { createWorkspaceDraftRepository } from '../figures/workspaceDraftRepository'
 import { figureWorkspaceById, type FigureId } from '../figures/workspaceRegistry'
 import type { useProjectSession } from '../project-session/useProjectSession'
 import { bindProjectWorkspace } from '../project-lifecycle/projectWorkspaceFolderAdapter'
-import { workspaceSessionFolderAdapter } from '../project-lifecycle/workspaceSessionFolderAdapter'
-import { createWorkspaceSessionProjectState, type SavedReportSourceEdit } from '../project-lifecycle/workspaceSessionProjectFile'
+import { createWorkspaceSessionFolderState, savedSmsInputs, workspaceSessionFolderAdapter } from '../project-lifecycle/workspaceSessionFolderAdapter'
+import type { SavedReportSourceEdit } from '../project-lifecycle/workspaceSessionProjectFile'
 import { stageReportFigureDraft } from './stageReportFigureDraft'
 import type { AppWorkspaceId } from './hydraulicProjectWorkspaceContext'
 
@@ -55,6 +56,7 @@ export function useWorkspaceEditingSession({
   const [collectionSelection, setCollectionSelection] = useState<string | null>(null)
   const {
     inputReferences,
+    smsFiles,
     loadInputReferences,
     reset: resetProjectSession,
   } = projectSession
@@ -64,12 +66,37 @@ export function useWorkspaceEditingSession({
     return bindProjectWorkspace({
       adapter: workspaceSessionFolderAdapter,
       state: {
-        drafts: workspaceDrafts.entries(),
-        reportFigureEditTargets,
-        hydraulicInputs: inputReferences,
-        ...(reportSourceEdit ? { reportSourceEdit } : {}),
+        project: {
+          drafts: workspaceDrafts.entries(),
+          reportFigureEditTargets,
+          hydraulicInputs: inputReferences,
+          ...(reportSourceEdit ? { reportSourceEdit } : {}),
+        },
+        smsFiles,
       },
-      hydrate: (session) => {
+      prepare: async (state) => {
+        const { project: session, smsFiles: savedFiles } = state
+        if (savedFiles.size === 0) return state
+        const restoredEngine = new HydraulicEngine()
+        const expectedSources = new Map<File, HydraulicSourceIdentity>()
+        for (const source of savedSmsInputs(session)) {
+          const file = savedFiles.get(source.copyId)
+          if (file) expectedSources.set(file, source)
+        }
+        const crsOverrides = Object.fromEntries(session.hydraulicInputs.flatMap(({ scenarioKey, crsOverride }) =>
+          crsOverride ? [[scenarioKey, crsOverride]] : []))
+        try {
+          await restoredEngine.ingest([...expectedSources.keys()], crsOverrides, expectedSources)
+        } catch {
+          // Reopen with the saved references so the user can still access the project.
+          restoredEngine.reset()
+        }
+        for (const { scenarioKey, scenarioLabel } of session.hydraulicInputs) {
+          restoredEngine.renameCondition(scenarioKey, scenarioLabel)
+        }
+        return { ...state, restoredEngine }
+      },
+      hydrate: ({ project: session, restoredEngine }) => {
         const saved = session.reportSourceEdit
         const workspace = saved ? figureWorkspaceById(saved.workspaceId) : null
         setReportSourceEdit(saved && workspace ? { ...saved, workspaceId: workspace.id } : undefined)
@@ -77,13 +104,14 @@ export function useWorkspaceEditingSession({
         resetProjectSession()
         resetProjectDocument()
         workspaceDrafts.replace(session.drafts)
-        loadInputReferences(session.hydraulicInputs)
+        loadInputReferences(session.hydraulicInputs, restoredEngine)
       },
-      createInitialState: createWorkspaceSessionProjectState,
+      createInitialState: createWorkspaceSessionFolderState,
     })
   }, [
     draftRevision,
     inputReferences,
+    smsFiles,
     loadInputReferences,
     reportFigureEditTargets,
     reportSourceEdit,

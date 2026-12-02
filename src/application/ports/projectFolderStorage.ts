@@ -22,9 +22,15 @@ export interface ProjectFolderStoragePort {
     name: string,
   ): Promise<ProjectDirectoryReference>
   readText(directory: ProjectDirectoryReference, path: string): Promise<string>
+  readFile(directory: ProjectDirectoryReference, path: string): Promise<File>
   writeText(
     directory: ProjectDirectoryReference,
     path: string,
     contents: string,
+  ): Promise<void>
+  writeFile(
+    directory: ProjectDirectoryReference,
+    path: string,
+    file: Blob,
   ): Promise<void>
 }

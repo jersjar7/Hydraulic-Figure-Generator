@@ -7,8 +7,9 @@ import type {
 type BrowserFileHandle = {
   getFile(): Promise<File>
   createWritable(): Promise<{
-    write(contents: string): Promise<void>
+    write(contents: string | Blob): Promise<void>
     close(): Promise<void>
+    abort(): Promise<void>
   }>
 }
 
@@ -57,6 +58,29 @@ async function resolveParent(
   return { parent, fileName }
 }
 
+async function readFile(directory: ProjectDirectoryReference, path: string) {
+  const { parent, fileName } = await resolveParent(nativeDirectory(directory), path, false)
+  const file = await parent.getFileHandle(fileName)
+  return file.getFile()
+}
+
+async function writeFile(
+  directory: ProjectDirectoryReference,
+  path: string,
+  contents: string | Blob,
+) {
+  const { parent, fileName } = await resolveParent(nativeDirectory(directory), path, true)
+  const file = await parent.getFileHandle(fileName, { create: true })
+  const writable = await file.createWritable()
+  try {
+    await writable.write(contents)
+    await writable.close()
+  } catch (error) {
+    await writable.abort().catch(() => undefined)
+    throw error
+  }
+}
+
 export const browserProjectFolderStoragePort: ProjectFolderStoragePort = {
   isSupported: () => typeof (window as DirectoryPickerWindow).showDirectoryPicker === 'function',
   pickDirectory: async (options) => {
@@ -80,16 +104,8 @@ export const browserProjectFolderStoragePort: ProjectFolderStoragePort = {
   },
   createDirectory: async (parent, name) =>
     reference(await nativeDirectory(parent).getDirectoryHandle(name, { create: true })),
-  readText: async (directory, path) => {
-    const { parent, fileName } = await resolveParent(nativeDirectory(directory), path, false)
-    const file = await parent.getFileHandle(fileName)
-    return (await file.getFile()).text()
-  },
-  writeText: async (directory, path, contents) => {
-    const { parent, fileName } = await resolveParent(nativeDirectory(directory), path, true)
-    const file = await parent.getFileHandle(fileName, { create: true })
-    const writable = await file.createWritable()
-    await writable.write(contents)
-    await writable.close()
-  },
+  readText: async (directory, path) => (await readFile(directory, path)).text(),
+  readFile,
+  writeText: writeFile,
+  writeFile,
 }

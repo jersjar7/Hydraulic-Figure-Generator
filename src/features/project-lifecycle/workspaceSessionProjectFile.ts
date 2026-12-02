@@ -8,6 +8,9 @@ export type HydraulicInputReference = Readonly<{
   scenarioLabel: string
   geometryFileName: string
   datasetFileName: string
+  geometryCopyId?: string
+  datasetCopyId?: string
+  crsOverride?: string
 }>
 
 export type SavedReportSourceEdit = Readonly<{
@@ -90,17 +93,25 @@ function parseHydraulicInput(value: unknown): HydraulicInputReference {
     throw new Error('A saved hydraulic input reference is malformed.')
   }
   const input = value as Partial<HydraulicInputReference>
+  const validCopyId = (id: unknown) =>
+    typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)
   if (
     typeof input.scenarioKey !== 'string' || !input.scenarioKey.trim() ||
     typeof input.scenarioLabel !== 'string' || !input.scenarioLabel.trim() ||
     typeof input.geometryFileName !== 'string' ||
-    typeof input.datasetFileName !== 'string'
+    typeof input.datasetFileName !== 'string' ||
+    (input.geometryCopyId !== undefined && (!input.geometryFileName || !validCopyId(input.geometryCopyId))) ||
+    (input.datasetCopyId !== undefined && (!input.datasetFileName || !validCopyId(input.datasetCopyId))) ||
+    (input.crsOverride !== undefined && typeof input.crsOverride !== 'string')
   ) throw new Error('A saved hydraulic input reference is malformed.')
   return {
     scenarioKey: input.scenarioKey,
     scenarioLabel: input.scenarioLabel,
     geometryFileName: input.geometryFileName,
     datasetFileName: input.datasetFileName,
+    ...(input.geometryCopyId ? { geometryCopyId: input.geometryCopyId } : {}),
+    ...(input.datasetCopyId ? { datasetCopyId: input.datasetCopyId } : {}),
+    ...(input.crsOverride ? { crsOverride: input.crsOverride } : {}),
   }
 }
 
@@ -125,6 +136,11 @@ export function parseWorkspaceSessionProject(
     new Set(hydraulicInputs.map((input) => input.scenarioKey)).size !==
     hydraulicInputs.length
   ) throw new Error('Saved hydraulic inputs must have unique scenario IDs.')
+  const copies = hydraulicInputs.flatMap(({ geometryCopyId, datasetCopyId }) =>
+    [geometryCopyId, datasetCopyId].filter(Boolean))
+  if (new Set(copies).size !== copies.length) {
+    throw new Error('Saved hydraulic input copies must have unique IDs.')
+  }
   return {
     drafts,
     reportFigureEditTargets: parseEditTargets(parsed.reportFigureEditTargets),

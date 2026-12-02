@@ -50,7 +50,7 @@ export function reconcileScenarioRoles(
 }
 
 export function useProjectSession() {
-  const [engine] = useState(() => new HydraulicEngine())
+  const [engine, setEngine] = useState(() => new HydraulicEngine())
   const [dataVersion, setDataVersion] = useState(0)
   const [baselineId, setBaselineId] = useState<ConditionKey>('EX')
   const [comparisonId, setComparisonId] = useState<ConditionKey>('PR')
@@ -73,23 +73,41 @@ export function useProjectSession() {
     [dataVersion, engine],
   )
 
-  const currentInputReferences = useMemo<HydraulicInputReference[]>(() =>
-    scenarios.map((scenario) => ({
-      scenarioKey: scenario.key,
-      scenarioLabel: scenario.label,
-      geometryFileName: scenario.geometryFileName ?? '',
-      datasetFileName: scenario.datasetFileName ?? '',
-    })),
-  [scenarios])
+  const { currentInputReferences, smsFiles } = useMemo(() => {
+    const smsFiles = new Map<string, File>()
+    const currentInputReferences: HydraulicInputReference[] = scenarios.map((scenario) => {
+      const geometry = engine.sourceFile(scenario.key, 'geometry')
+      const datasets = engine.sourceFile(scenario.key, 'datasets')
+      if (geometry) smsFiles.set(geometry.copyId, geometry.file)
+      if (datasets) smsFiles.set(datasets.copyId, datasets.file)
+      return {
+        scenarioKey: scenario.key,
+        scenarioLabel: scenario.label,
+        geometryFileName: scenario.geometryFileName ?? '',
+        datasetFileName: scenario.datasetFileName ?? '',
+        ...(geometry ? { geometryCopyId: geometry.copyId } : {}),
+        ...(datasets ? { datasetCopyId: datasets.copyId } : {}),
+        ...(scenario.crsOverride ? { crsOverride: scenario.crsOverride } : {}),
+      }
+    })
+    return { currentInputReferences, smsFiles }
+  }, [engine, scenarios])
   const inputReferences = useMemo(() => {
     if (expectedInputs.length === 0) return currentInputReferences
     const referencesByScenario = new Map(expectedInputs.map((input) => [input.scenarioKey, input]))
     for (const loaded of currentInputReferences) {
       const saved = referencesByScenario.get(loaded.scenarioKey)
+      const geometryCopyId = loaded.geometryFileName ? loaded.geometryCopyId : saved?.geometryCopyId
+      const datasetCopyId = loaded.datasetFileName ? loaded.datasetCopyId : saved?.datasetCopyId
+      const crsOverride = loaded.geometryFileName ? loaded.crsOverride : saved?.crsOverride
       referencesByScenario.set(loaded.scenarioKey, {
-        ...loaded,
+        scenarioKey: loaded.scenarioKey,
+        scenarioLabel: loaded.scenarioLabel,
         geometryFileName: loaded.geometryFileName || saved?.geometryFileName || '',
         datasetFileName: loaded.datasetFileName || saved?.datasetFileName || '',
+        ...(geometryCopyId ? { geometryCopyId } : {}),
+        ...(datasetCopyId ? { datasetCopyId } : {}),
+        ...(crsOverride ? { crsOverride } : {}),
       })
     }
     return [...referencesByScenario.values()]
@@ -237,8 +255,12 @@ export function useProjectSession() {
   )
 
   const loadInputReferences = useCallback(
-    (references: readonly HydraulicInputReference[]) => {
+    (references: readonly HydraulicInputReference[], restoredEngine?: HydraulicEngine) => {
       setExpectedInputs(references.map((reference) => ({ ...reference })))
+      savedLabelsRef.current = Object.fromEntries(references.map(({ scenarioKey, scenarioLabel }) => [scenarioKey, scenarioLabel]))
+      savedCrsOverridesRef.current = Object.fromEntries(references.flatMap(({ scenarioKey, crsOverride }) =>
+        crsOverride ? [[scenarioKey, crsOverride]] : []))
+      if (restoredEngine) setEngine(restoredEngine)
     },
     [],
   )
@@ -264,6 +286,7 @@ export function useProjectSession() {
     runByScenario,
     crsOverrides: { ...savedCrsOverridesRef.current },
     inputReferences,
+    smsFiles,
     missingInputReferences,
     ingest,
     removeCondition,

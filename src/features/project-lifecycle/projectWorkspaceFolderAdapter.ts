@@ -21,6 +21,7 @@ export type ProjectWorkspaceFolderAdapter<State> = {
 export type ProjectWorkspaceHydration = {
   workspaceId: string
   fingerprint: string
+  prepare?(): Promise<void>
   apply(): void
   write(context: WorkspaceFileContext): Promise<void>
 }
@@ -38,6 +39,7 @@ type BindOptions<State> = {
   adapter: ProjectWorkspaceFolderAdapter<State>
   state: State
   hydrate(state: State): void
+  prepare?(state: State): Promise<State>
   createInitialState(): State
 }
 
@@ -45,11 +47,14 @@ function hydration<State>(
   adapter: ProjectWorkspaceFolderAdapter<State>,
   state: State,
   hydrate: (state: State) => void,
+  prepare?: (state: State) => Promise<State>,
 ): ProjectWorkspaceHydration {
+  let preparedState = state
   return {
     workspaceId: adapter.workspaceId,
     fingerprint: adapter.fingerprint(state),
-    apply: () => hydrate(state),
+    ...(prepare ? { prepare: async () => { preparedState = await prepare(state) } } : {}),
+    apply: () => hydrate(preparedState),
     write: (context) => adapter.write({ ...context, state }),
   }
 }
@@ -58,6 +63,7 @@ export function bindProjectWorkspace<State>({
   adapter,
   state,
   hydrate,
+  prepare,
   createInitialState,
 }: BindOptions<State>): ProjectWorkspaceFolderBinding {
   return {
@@ -65,7 +71,7 @@ export function bindProjectWorkspace<State>({
     defaultEntry: adapter.defaultEntry,
     fingerprint: adapter.fingerprint(state),
     write: (context) => adapter.write({ ...context, state }),
-    read: async (context) => hydration(adapter, await adapter.read(context), hydrate),
+    read: async (context) => hydration(adapter, await adapter.read(context), hydrate, prepare),
     reset: () => hydration(adapter, createInitialState(), hydrate),
   }
 }

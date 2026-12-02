@@ -157,5 +157,6 @@ export async function openHydraulicProjectFolder({
       ? workspace.read({ storage, directory, entry })
       : Promise.resolve(workspace.reset())
   }))
+  await Promise.all(hydrations.map((hydration) => hydration.prepare?.()))
   return { directory, manifest, hydrations }
 }

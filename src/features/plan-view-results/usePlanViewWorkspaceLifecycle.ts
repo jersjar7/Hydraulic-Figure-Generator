@@ -55,7 +55,6 @@ export function usePlanViewWorkspaceLifecycle(options: Options) {
     setSettings: options.setSettings,
     parameterStyles: options.parameterStyles,
     setParameterStyles: options.setParameterStyles,
-    scenarios: options.projectSession.scenarios,
     projectSession: options.projectSession,
     projectDocument: options.projectDocument,
     figureSet: options.figureSet,

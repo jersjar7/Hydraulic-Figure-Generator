@@ -9,6 +9,7 @@ import type {
   PlanViewResultSettings,
 } from '../../core/types'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
+import type { HydraulicInputReference } from '../project-lifecycle/workspaceSessionProjectFile'
 import {
   createPlanViewFigureSetDocument,
   changedBatchView,
@@ -30,6 +31,7 @@ import {
 type Options = {
   engine: HydraulicEngine
   scenarios: ConditionData[]
+  missingInputs: readonly HydraulicInputReference[]
   baselineId: string
   overlays: MapOverlay[]
   baseSettings: PlanViewResultSettings
@@ -87,6 +89,7 @@ const EMPTY_ANNOTATIONS: MapAnnotation[] = []
 export function usePlanViewFigureSet({
   engine,
   scenarios,
+  missingInputs,
   baselineId,
   overlays,
   baseSettings,
@@ -232,7 +235,17 @@ export function usePlanViewFigureSet({
     const controller = new AbortController()
     abortRef.current = controller
     const revision = renderRevision.current
-    setFigureSet((current) => ({ ...current, items }))
+    setFigureSet((current) => {
+      const waiting = current.items.filter(({ selection }) => {
+        const { scenarioId, resultParameter } = selection
+        const selected = scope.scenarioIds.includes(scenarioId) &&
+          scope.resultParametersByScenario[scenarioId]?.includes(resultParameter) &&
+          (selection.kind === 'geometry' || scope.runIndicesByScenario[scenarioId]?.includes(selection.runIndex))
+        return selected && missingInputs.some((input) => input.scenarioKey === scenarioId &&
+          (input.geometryFileName || (selection.kind === 'scalar' && input.datasetFileName)))
+      })
+      return { ...current, items: [...items, ...waiting] }
+    })
     setRuntime(Object.fromEntries(
       items.map((item) => [item.id, { status: 'queued' as const }]),
     ))
@@ -281,7 +294,9 @@ export function usePlanViewFigureSet({
     draftItems,
     engine,
     generating,
+    missingInputs,
     overlays,
+    scope,
     updateRuntime,
   ])
 

@@ -66,6 +66,7 @@ export function PlanViewResultWorkspace() {
   const inBatch = productionMode === 'set'
   const figureSet = usePlanViewFigureSet({
     engine, scenarios, baselineId, overlays, baseSettings: singleSettings, parameterStyles, appendNotices,
+    missingInputs: projectSession.missingInputReferences,
   })
   const batch = usePlanViewBatchPreview(engine, scenarios, figureSet, inBatch)
   const settings = batch.item?.settings ?? singleSettings
@@ -274,6 +275,17 @@ export function PlanViewResultWorkspace() {
   const inspector = planViewInspectorTabs(productionMode, batchPanel, activeSection, figureTools)
   const editorResults = batch.item ? engine.planViewResultOptions(editorScenarioId,
     batch.item.selection.kind === 'scalar' ? batch.item.selection.runIndex : 0) : resultOptions
+  const showInlineReconnect = Boolean(renderScene) || productionMode === 'document'
+  const inputMessage = notices.findLast((notice) => notice.level !== 'success')?.text
+  const reconnect = projectSession.missingInputReferences.length > 0 ? (
+    <PlanViewSetupGuide busy={busy} onFiles={lifecycle.projectInputs.handleH5Files} inputMessage={inputMessage}
+      missingSources={projectSession.missingInputReferences} compact={showInlineReconnect} />
+  ) : null
+  const workflow = inBatch ? <PlanViewBatchNavigation items={figureSet.draftItems}
+    selectedId={batch.item?.id} onSelect={(id) => editBatchPreview(id)} onEdit={() => editBatchPreview()} />
+    : <PlanViewGuidedNavigation ui={ui} active={activeStep}
+    mode={productionMode} canReview={Boolean(currentScene)} reviewed={reviewed}
+    onModeChange={changeMode} onDownload={figureTools ? output.download : undefined} busy={busy} />
   return (
     <FigureWorkspaceScaffold<WorkspaceSettingsSectionKey>
       sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
@@ -316,11 +328,7 @@ export function PlanViewResultWorkspace() {
           openTool('annotations')
         }} />
         : null}
-      workflowContent={inBatch ? <PlanViewBatchNavigation items={figureSet.draftItems}
-        selectedId={batch.item?.id} onSelect={(id) => editBatchPreview(id)} onEdit={() => editBatchPreview()} />
-        : <PlanViewGuidedNavigation ui={ui} active={activeStep}
-        mode={productionMode} canReview={Boolean(currentScene)} reviewed={reviewed}
-        onModeChange={changeMode} onDownload={figureTools ? output.download : undefined} busy={busy} />}
+      workflowContent={workflow || (showInlineReconnect && reconnect) ? <div>{workflow}{showInlineReconnect && reconnect}</div> : null}
       settingsHeading={productionMode === 'figure'
         ? figureTools ? activeStep === 'export' ? 'Export current figure' : 'Figure settings' : 'Source review'
         : productionMode === 'set' ? 'Batch figures' : 'Quick Word Export'}
@@ -344,14 +352,11 @@ export function PlanViewResultWorkspace() {
       /> : null}
       mapContent={<PlanViewWorkspaceMap
           mode={productionMode} scene={renderScene} waitingForDatasets={waitingForDatasets}
-          missingGeometry={!engine.condition(editorScenarioId)?.geometryFileName} placeholder={batch.error ? (
+          missingGeometry={!engine.condition(editorScenarioId)?.geometryFileName} placeholder={reconnect ?? (batch.error ? (
             <p className="plan-view-preview-hint" role="alert">{batch.error}</p>
           ) : hasScenarios ? null : (
-            <PlanViewSetupGuide busy={busy} onFiles={(files) => void lifecycle.projectInputs.handleH5Files(files)}
-              missingSources={projectSession.missingInputReferences}
-              inputMessage={notices.findLast((notice) => notice.level !== 'success')?.text}
-            />
-          )}
+            <PlanViewSetupGuide busy={busy} onFiles={lifecycle.projectInputs.handleH5Files} inputMessage={inputMessage} />
+          ))}
           canvasRef={canvasRef} canvasFrameRef={canvasFrameRef} displaySize={displaySize}
           figureDocument={figureDocument}
           stationLabelDragging={mapInteractions.stationLabelDragging}

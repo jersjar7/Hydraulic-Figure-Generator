@@ -50,14 +50,23 @@ export { runDisplayName } from './hydraulics/runDisplayName'
 
 type ValueCacheEntry = Float32Array | { vx: Float32Array; vy: Float32Array }
 
+export type HydraulicSourceKind = 'geometry' | 'datasets'
+export type HydraulicSourceIdentity = Readonly<{
+  scenarioKey: ConditionKey
+  kind: HydraulicSourceKind
+  copyId: string
+}>
+export type HydraulicSourceFile = Readonly<{ file: File; copyId: string }>
+
 const VELOCITY_VECTOR_PATTERN = /^Velocity(?:_ft_p_s)?$/i
+let hydraulicFileSequence = 0
 
 export class HydraulicEngine {
   private readonly conditions = new Map<ConditionKey, ConditionData>()
 
   private readonly valueCache = new Map<string, ValueCacheEntry>()
 
-  private fileSequence = 0
+  private readonly sources = new Map<ConditionKey, Partial<Record<HydraulicSourceKind, HydraulicSourceFile>>>()
 
   private resetRevision = 0
 
@@ -86,9 +95,28 @@ export class HydraulicEngine {
     condition.datasets = undefined
   }
 
+  sourceFile(scenarioKey: ConditionKey, kind: HydraulicSourceKind) {
+    return this.sources.get(scenarioKey)?.[kind]
+  }
+
+  private retainSource(
+    scenarioKey: ConditionKey,
+    kind: HydraulicSourceKind,
+    file: File,
+    expected?: HydraulicSourceIdentity,
+  ) {
+    if (expected && (expected.scenarioKey !== scenarioKey || expected.kind !== kind)) {
+      throw new Error('The saved H5 copy does not match the recorded scenario and input type.')
+    }
+    const sources = this.sources.get(scenarioKey) ?? {}
+    sources[kind] = { file, copyId: expected?.copyId ?? crypto.randomUUID() }
+    this.sources.set(scenarioKey, sources)
+  }
+
   async ingest(
     files: File[],
     projectionOverrides: Readonly<Record<ConditionKey, string>> = {},
+    expectedSources?: ReadonlyMap<File, HydraulicSourceIdentity>,
   ) {
     const revision = this.resetRevision
     const wasm = await getH5Runtime()
@@ -104,8 +132,8 @@ export class HydraulicEngine {
         const buffer = await file.arrayBuffer()
         if (revision !== this.resetRevision) return []
         const bytes = new Uint8Array(buffer)
-        this.fileSequence += 1
-        path = `hydraulic_${this.fileSequence}_${file.name.replace(/[^\w.]/g, '_')}`
+        hydraulicFileSequence += 1
+        path = `hydraulic_${hydraulicFileSequence}_${file.name.replace(/[^\w.]/g, '_')}`
         try {
           wasm.FS.unlink(path)
         } catch {
@@ -125,6 +153,7 @@ export class HydraulicEngine {
               'Geometry was found, but its scenario could not be identified. Include a shared scenario name in the geometry and datasets filenames.',
             )
           }
+          this.retainSource(descriptor.key, 'geometry', file, expectedSources?.get(file))
           const condition = this.getCondition(descriptor.key, descriptor)
           condition.geometryFileName = file.name
           condition.geometry = geometry
@@ -160,6 +189,7 @@ export class HydraulicEngine {
               'Datasets were found, but their scenario could not be identified. Include a shared scenario name in the geometry and datasets filenames.',
             )
           }
+          this.retainSource(descriptor.key, 'datasets', file, expectedSources?.get(file))
           const condition = this.getCondition(descriptor.key, descriptor)
           this.releaseDataset(condition)
           condition.datasetFileName = file.name
@@ -218,6 +248,7 @@ export class HydraulicEngine {
       this.releaseDataset(condition)
     }
     this.conditions.clear()
+    this.sources.clear()
     this.valueCache.clear()
   }
 
@@ -225,6 +256,7 @@ export class HydraulicEngine {
     const condition = this.conditions.get(key)
     if (condition) this.releaseDataset(condition)
     this.conditions.delete(key)
+    this.sources.delete(key)
     this.valueCache.clear()
   }
 
