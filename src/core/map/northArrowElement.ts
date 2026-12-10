@@ -1,4 +1,6 @@
 import type { MapElementPositions, NorthElementStyle } from '../types'
+import { chartTextFont } from '../figureTextStyle'
+import { northLabelTextStyle } from '../figureElements'
 import { anchorBox } from './mapElementLayout'
 import type { MapFrame } from './view'
 
@@ -9,7 +11,8 @@ export function drawNorthArrow(
   position: MapElementPositions['north'],
   style: NorthElementStyle,
 ) {
-  const diameter = style.size
+  const text = northLabelTextStyle(style)
+  const diameter = style.showLabel && style.fontSize ? Math.max(style.size, text.size * 4) : style.size
   const radius = diameter / 2
   const [x, y] = anchorBox(
     position.anchor,
@@ -90,8 +93,8 @@ export function drawNorthArrow(
     const labelX = centerX + Math.sin(rotation) * labelRadius
     const labelY = centerY - Math.cos(rotation) * labelRadius
     context.save()
-    context.fillStyle = style.color
-    context.font = `700 ${Math.max(12, diameter * 0.2)}px "Segoe UI", Arial, sans-serif`
+    context.fillStyle = text.color
+    context.font = chartTextFont(text)
     context.textAlign = 'center'
     context.textBaseline = 'middle'
     context.fillText('N', labelX, labelY)

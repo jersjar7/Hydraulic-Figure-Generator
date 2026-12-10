@@ -1,6 +1,7 @@
 import { SectionHeading } from './elementControls'
 import type { ElementEditorProps } from './editorTypes'
 import { numberValue } from './numberValue'
+import { ElementTextControls } from './ElementTextControls'
 
 export function ScaleBarEditor({
   settings,
@@ -107,22 +108,6 @@ export function ScaleBarEditor({
             }
           />
         </label>
-        <label className="field">
-          <span>
-            Font size <small>px</small>
-          </span>
-          <input
-            type="number"
-            min="10"
-            max="32"
-            value={style.fontSize}
-            onChange={(event) =>
-              onStyleChange('scale', {
-                fontSize: numberValue(event.target.value, 17),
-              })
-            }
-          />
-        </label>
       </div>
       <div className="field-grid two">
         <label className="field color-field">
@@ -146,16 +131,8 @@ export function ScaleBarEditor({
           />
         </label>
       </div>
-      <label className="field color-field">
-        <span>Text</span>
-        <input
-          type="color"
-          value={style.textColor}
-          onChange={(event) =>
-            onStyleChange('scale', { textColor: event.target.value })
-          }
-        />
-      </label>
+      <SectionHeading>Typography</SectionHeading>
+      <ElementTextControls element="scale" settings={settings} onStyleChange={onStyleChange} />
     </>
   )
 }

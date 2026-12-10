@@ -13,6 +13,7 @@ import { capturePlanViewParameterStyle } from '../src/features/plan-view-results
 
 describe('plan-view result project files', () => {
   it('round-trips settings, scenario selection, and shared overlays', () => {
+    const defaults = createDefaultPlanViewResultSettings()
     const state = {
       settings: {
         ...createDefaultPlanViewResultSettings(),
@@ -21,6 +22,10 @@ describe('plan-view result project files', () => {
         legendMax: 2,
         contourPattern: 'dotted' as const,
         meshLinePattern: 'dashed' as const,
+        elementStyles: {
+          ...defaults.elementStyles,
+          diffLegend: { ...defaults.elementStyles.diffLegend, fontSize: 39.25, fontFamily: 'Georgia' as const, fontWeight: 700 as const },
+        },
         velocityVectors: {
           ...createDefaultPlanViewResultSettings().velocityVectors,
           visible: true,
@@ -36,6 +41,8 @@ describe('plan-view result project files', () => {
         },
         centerlineStationing: {
           ...createDefaultPlanViewResultSettings().centerlineStationing,
+          labelFontFamily: 'Verdana' as const,
+          labelFontWeight: 700 as const,
           overrides: {
             'main:station:1200.000000': {
               framePoint: { x: 0.3, y: 0.7 },

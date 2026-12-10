@@ -6,6 +6,7 @@ import type {
   MapCoordinate,
   StationLabelLeaderAttachment,
 } from '../types'
+import { chartTextFont } from '../figureTextStyle'
 import {
   FRAMES,
   makeMapView as makeView,
@@ -205,7 +206,10 @@ export function drawCenterlineStationing(
   drawStationingGuides(context, layer, view, settings)
 
   if (stationing.showLabels) {
-    context.font = `600 ${stationing.labelFontSize}px Arial, sans-serif`
+    context.font = chartTextFont({
+      family: stationing.labelFontFamily ?? 'Arial', weight: stationing.labelFontWeight ?? 600,
+      size: stationing.labelFontSize, color: stationing.labelColor,
+    })
     context.textAlign = 'center'
     context.textBaseline = 'middle'
     const layouts = stationLabelLayouts(

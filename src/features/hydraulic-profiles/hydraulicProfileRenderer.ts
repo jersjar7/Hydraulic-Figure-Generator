@@ -15,7 +15,8 @@ import type {
   HydraulicProfileFigureSettings,
   HydraulicProfileLineStyle,
 } from './hydraulicProfileSettings'
-import { hydraulicProfileLineStyle } from './hydraulicProfileSettings'
+import { hydraulicProfileLineStyle, hydraulicProfileTextStyles } from './hydraulicProfileSettings'
+import { chartTextFont } from '../../core/figureTextStyle'
 import {
   drawChartAxes,
   drawChartLabels,
@@ -23,7 +24,9 @@ import {
   chartRange,
   clipChartToPlot,
   chartRgba,
+  layoutChartPlot,
   type ChartElementBounds,
+  type ChartNumericDomain,
   type ChartPlotFrame,
 } from '../chart-tools/chartCanvas'
 import {
@@ -41,6 +44,23 @@ export const HYDRAULIC_PROFILE_FRAMES = {
 export type HydraulicProfileRenderDocument = ChartMarkupLayer & {
   scene: HydraulicProfileScene
   settings: HydraulicProfileFigureSettings
+}
+
+export function hydraulicProfilePlotFrame(
+  context: CanvasRenderingContext2D,
+  settings: HydraulicProfileFigureSettings,
+  text: ReturnType<typeof hydraulicProfileTextStyles>,
+  xDomain: ChartNumericDomain,
+  yDomain: ChartNumericDomain,
+  xTick?: (value: number, decimals: number) => string,
+) {
+  const portrait = settings.orientation === 'portrait'
+  const targetXTicks = portrait ? 6 : 10
+  const margins = portrait ? { left: 105, right: 60, top: 165, bottom: 150 } : { left: 120, right: 80, top: 135, bottom: 120 }
+  return {
+    ...layoutChartPlot(context, text, settings, xDomain, yDomain, margins, targetXTicks, xTick),
+    targetXTicks,
+  }
 }
 
 export function hydraulicProfileLinePoints(line: HydraulicProfileLine) {
@@ -172,13 +192,6 @@ export function renderHydraulicProfileDocument(
   context.fillStyle = '#ffffff'
   context.fillRect(0, 0, canvas.width, canvas.height)
 
-  const portrait = settings.orientation === 'portrait'
-  const plot: ChartPlotFrame = {
-    left: portrait ? 105 : 120,
-    top: portrait ? 165 : 135,
-    width: canvas.width - (portrait ? 165 : 200),
-    height: canvas.height - (portrait ? 315 : 255),
-  }
   const series = hydraulicProfileChartSeries(settings, scene.section.lines)
   const visibleSlots = new Set(series.filter((item) => item.visible).map((item) => item.id))
   const lineBySlot = new Map(scene.section.lines.map((line) => [line.datasetSlot, line]))
@@ -198,24 +211,31 @@ export function renderHydraulicProfileDocument(
   const [xMinimum, xMaximum] = chartRange(rawXMinimum - xSpan * 0.03, rawXMaximum + xSpan * 0.03, settings.xMinimum, settings.xMaximum)
   const [yMinimum, yMaximum] = chartRange(rawYMinimum - ySpan * 0.16, rawYMaximum + ySpan * 0.12, settings.yMinimum, settings.yMaximum)
   const axes = hydraulicProfileChartAxes(settings)
+  const earthFillGround = scene.section.grounds.find(
+    ({ datasetSlot }) => datasetSlot === settings.earthFillGroundSlot,
+  ) ?? scene.section.primaryGround
+  const groundColor = earthFillGround && hydraulicProfileLineStyle(settings, earthFillGround.datasetSlot).color
+  const text = hydraulicProfileTextStyles(settings, groundColor ?? undefined)
+  const xDomain = { minimum: xMinimum, maximum: xMaximum }
+  const yDomain = { minimum: yMinimum, maximum: yMaximum }
+  const { plot, targetXTicks, yTickMaxWidth } = hydraulicProfilePlotFrame(context, settings, text, xDomain, yDomain)
   const { x, y } = drawChartAxes(
     context,
     plot,
-    { minimum: xMinimum, maximum: xMaximum },
-    { minimum: yMinimum, maximum: yMaximum },
+    xDomain,
+    yDomain,
     axes,
-    portrait ? 6 : 10,
+    targetXTicks,
     {
       reverseX: settings.reverseCrossSectionAxis,
+      tickText: text.axisTicks,
+      yTickMaxWidth,
       drawPlotFills: (x, y) => drawHydraulicProfileFills(
         context, plot, settings, scene.section.grounds, scene.section.surfaces, scene.section.primaryGround, x, y,
       ),
     },
   )
 
-  const earthFillGround = scene.section.grounds.find(
-    ({ datasetSlot }) => datasetSlot === settings.earthFillGroundSlot,
-  ) ?? scene.section.primaryGround
   const wseClippingGround = scene.section.grounds.find(
     ({ datasetSlot }) => datasetSlot === settings.wseClippingGroundSlot,
   ) ?? earthFillGround ?? scene.section.primaryGround
@@ -247,13 +267,23 @@ export function renderHydraulicProfileDocument(
     const groundPoints = hydraulicProfileLinePoints(earthFillGround)
     const thalweg = groundPoints.reduce((best, point) => point.elevation < best.elevation ? point : best)
     context.save()
-    context.fillStyle = hydraulicProfileLineStyle(settings, earthFillGround.datasetSlot).color
+    context.fillStyle = groundColor ?? text.thalweg.color
     context.beginPath()
     context.arc(x(thalweg.distance), y(thalweg.elevation), 5, 0, Math.PI * 2)
     context.fill()
-    context.font = `600 ${Math.max(13, settings.fontSize - 3)}px Arial`
+    context.font = chartTextFont(text.thalweg)
+    context.fillStyle = text.thalweg.color
     context.textAlign = 'center'
-    context.fillText(`Thalweg ${thalweg.elevation.toFixed(2)}`, x(thalweg.distance), y(thalweg.elevation) + 22)
+    const label = `Thalweg ${thalweg.elevation.toFixed(2)}`
+    const pointX = x(thalweg.distance)
+    const pointY = y(thalweg.elevation)
+    if (pointX >= plot.left && pointX <= plot.left + plot.width && pointY >= plot.top && pointY <= plot.top + plot.height) {
+      const labelWidth = Math.min(plot.width - 12, context.measureText(label).width)
+      const labelX = Math.max(plot.left + labelWidth / 2 + 6, Math.min(pointX, plot.left + plot.width - labelWidth / 2 - 6))
+      const below = pointY + text.thalweg.size + 7
+      const labelY = below + 6 <= plot.top + plot.height ? below : Math.max(plot.top + text.thalweg.size, pointY - 9)
+      context.fillText(label, labelX, labelY, labelWidth)
+    }
     context.restore()
   }
   context.restore()
@@ -274,6 +304,7 @@ export function renderHydraulicProfileDocument(
     hydraulicProfileChartLegend(settings),
     axes.textColor,
     axes.fontSize,
+    text.legend,
   )
   const title = drawChartLabels(
     context,
@@ -282,20 +313,22 @@ export function renderHydraulicProfileDocument(
     hydraulicProfileChartLayout(settings),
     axes,
     `Station ${scene.section.stationLabel}`,
+    text,
   )
   onElements?.({ title, legend })
 
   context.save()
-  context.font = `600 ${Math.max(14, settings.fontSize - 2)}px Arial`
+  context.font = chartTextFont(text.direction)
   context.textAlign = 'left'
   context.textBaseline = 'alphabetic'
   const direction = `Cross section is looking ${settings.lookingDirection}`
-  const width = context.measureText(direction).width + 24
+  const width = Math.min(plot.width - 24, context.measureText(direction).width + 24)
+  const height = text.direction.size + 26
   const left = plot.left + 12
-  const top = plot.top + plot.height - settings.fontSize - 36
-  roundedBox(context, left, top, width, settings.fontSize + 24)
-  context.fillStyle = settings.textColor
-  context.fillText(direction, left + 12, top + settings.fontSize + 4)
+  const top = plot.top + plot.height - height - 12
+  roundedBox(context, left, top, width, height)
+  context.fillStyle = text.direction.color
+  context.fillText(direction, left + 12, top + text.direction.size + 6, width - 24)
   context.restore()
   drawChartMarkup(context, document.annotations, document.selectedAnnotationId)
   return []

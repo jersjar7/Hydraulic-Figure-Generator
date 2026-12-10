@@ -3,15 +3,17 @@ import type {
   MapElementBounds,
 } from '../../core/types'
 import { drawChartMarkup, type ChartMarkupLayer } from '../../core/chartMarkup'
-import type {
-  CrossSectionFigureSettings,
-  CrossSectionLineStyle,
+import { chartTextFont, type ChartTextStyle } from '../../core/figureTextStyle'
+import {
+  crossSectionTextStyles,
+  type CrossSectionFigureSettings,
+  type CrossSectionLineStyle,
 } from './crossSectionSettings'
 import {
   drawChartAxes,
   drawChartLabels,
   drawChartLegend,
-  type ChartPlotFrame,
+  layoutChartPlot,
 } from '../chart-tools/chartCanvas'
 import {
   crossSectionChartAxes,
@@ -106,19 +108,21 @@ function drawAverageLabel(
   context: CanvasRenderingContext2D,
   text: string,
   value: number,
-  color: string,
   x: number,
   y: number,
-  fontSize: number,
+  style: ChartTextStyle,
 ) {
   context.save()
-  context.font = `600 ${fontSize}px Arial`
+  context.font = chartTextFont(style)
+  context.textBaseline = 'middle'
   const label = `${text}: ${value.toFixed(2)} ft`
-  const width = context.measureText(label).width + 20
-  const height = fontSize + 14
-  roundedBox(context, x, y - height / 2, width, height)
-  context.fillStyle = color
-  context.fillText(label, x + 10, y + fontSize * 0.34)
+  const width = Math.min(context.canvas.width - 24, context.measureText(label).width + 20)
+  const height = style.size + 14
+  const left = Math.min(x, context.canvas.width - width - 12)
+  const top = Math.max(12, Math.min(y - height / 2, context.canvas.height - height - 12))
+  roundedBox(context, left, top, width, height)
+  context.fillStyle = style.color
+  context.fillText(label, left + 10, top + height / 2, width - 20)
   context.restore()
 }
 
@@ -128,7 +132,7 @@ function drawDifferenceArrow(
   x: number,
   y: (elevation: number) => number,
   color: string,
-  fontSize: number,
+  style: ChartTextStyle,
 ) {
   const baseline = scene.baselineAverage.value
   const comparison = scene.comparisonAverage.value
@@ -164,15 +168,16 @@ function drawDifferenceArrow(
   const description =
     difference < 0 ? '100-Year WSE Drop' : difference > 0 ? '100-Year WSE Rise' : 'No WSE Change'
   const lines = [description, `${Math.abs(difference).toFixed(2)} ft`]
-  context.font = `700 ${fontSize}px Arial`
-  const width = Math.max(...lines.map((line) => context.measureText(line).width)) + 18
-  const height = fontSize * 2 + 15
-  const labelX = x + 14
-  const labelY = (top + bottom) / 2 - height / 2
+  context.font = chartTextFont(style)
+  const width = Math.min(context.canvas.width - 24, Math.max(...lines.map((line) => context.measureText(line).width)) + 18)
+  const lineHeight = style.size + 3
+  const height = lineHeight * 2 + 12
+  const labelX = Math.min(x + 14, context.canvas.width - width - 12)
+  const labelY = Math.max(12, Math.min((top + bottom) / 2 - height / 2, context.canvas.height - height - 12))
   roundedBox(context, labelX, labelY, width, height)
-  context.fillStyle = color
-  context.fillText(lines[0], labelX + 9, labelY + fontSize + 1)
-  context.fillText(lines[1], labelX + 9, labelY + fontSize * 2 + 3)
+  context.fillStyle = style.color
+  context.textBaseline = 'middle'
+  lines.forEach((line, index) => context.fillText(line, labelX + 9, labelY + 6 + (index + 0.5) * lineHeight, width - 18))
   context.restore()
 }
 
@@ -190,12 +195,6 @@ export function renderCrossSectionDocument(
   context.fillRect(0, 0, canvas.width, canvas.height)
 
   const portrait = settings.orientation === 'portrait'
-  const plot: ChartPlotFrame = {
-    left: portrait ? 105 : 120,
-    top: portrait ? 150 : 120,
-    width: canvas.width - (portrait ? 165 : 200),
-    height: canvas.height - (portrait ? 300 : 240),
-  }
   const maximumDistance = Math.max(
     1,
     scene.samples.at(-1)?.distance ?? 1,
@@ -211,13 +210,20 @@ export function renderCrossSectionDocument(
   const elevationMinimum = requestedMaximum > requestedMinimum ? requestedMinimum : automaticMinimum
   const elevationMaximum = requestedMaximum > requestedMinimum ? requestedMaximum : automaticMaximum
   const axes = crossSectionChartAxes(settings)
+  const text = crossSectionTextStyles(settings)
+  const xDomain = { minimum: 0, maximum: maximumDistance }
+  const yDomain = { minimum: elevationMinimum, maximum: elevationMaximum }
+  const margins = portrait ? { left: 105, right: 60, top: 150, bottom: 150 } : { left: 120, right: 80, top: 120, bottom: 120 }
+  const targetXTicks = portrait ? 6 : 10
+  const { plot, yTickMaxWidth } = layoutChartPlot(context, text, axes, xDomain, yDomain, margins, targetXTicks)
   const { x, y } = drawChartAxes(
     context,
     plot,
-    { minimum: 0, maximum: maximumDistance },
-    { minimum: elevationMinimum, maximum: elevationMaximum },
+    xDomain,
+    yDomain,
     axes,
-    portrait ? 6 : 10,
+    targetXTicks,
+    { tickText: text.axisTicks, yTickMaxWidth },
   )
 
   const profileValuesBySeries = {
@@ -270,10 +276,9 @@ export function renderCrossSectionDocument(
         context,
         item.label,
         item.average.value,
-        item.color,
         item.labelX,
         y(item.average.value) + item.labelOffsetY,
-        Math.max(14, settings.fontSize - 2),
+        { ...text.averages, color: settings.textStyles?.averages?.color ?? item.color },
       )
     }
   }
@@ -285,7 +290,7 @@ export function renderCrossSectionDocument(
       plot.left + plot.width * 0.58,
       y,
       settings.arrowColor,
-      Math.max(14, settings.fontSize - 2),
+      text.difference,
     )
   }
   drawChartLegend(
@@ -295,6 +300,7 @@ export function renderCrossSectionDocument(
     crossSectionChartLegend(settings),
     axes.textColor,
     axes.fontSize,
+    text.legend,
   )
   drawChartLabels(
     context,
@@ -302,26 +308,30 @@ export function renderCrossSectionDocument(
     plot,
     crossSectionChartLayout(settings),
     axes,
+    undefined,
+    text,
   )
 
   context.save()
-  context.font = `600 ${Math.max(14, settings.fontSize - 2)}px Arial`
   const direction = scene.line.source === 'manual'
     ? `Section order ${scene.line.direction === 'a-to-b' ? 'A to B' : 'B to A'}`
     : `Cross section is looking ${settings.lookingDirection}`
   const sectionText = settings.sectionName || scene.line.label
-  const infoWidth = Math.max(
-    context.measureText(sectionText).width,
-    context.measureText(direction).width,
-  ) + 26
-  const infoHeight = settings.fontSize * 2 + 26
+  context.font = chartTextFont(text.section)
+  const nameWidth = context.measureText(sectionText).width
+  context.font = chartTextFont(text.direction)
+  const infoWidth = Math.min(plot.width - 28, Math.max(nameWidth, context.measureText(direction).width) + 26)
+  const infoHeight = text.section.size + text.direction.size + 31
   const infoX = plot.left + plot.width - infoWidth - 14
   const infoY = plot.top + plot.height - infoHeight - 14
   roundedBox(context, infoX, infoY, infoWidth, infoHeight)
-  context.fillStyle = settings.textColor
-  context.fillText(sectionText, infoX + 13, infoY + settings.fontSize + 1)
-  context.font = `${Math.max(13, settings.fontSize - 3)}px Arial`
-  context.fillText(direction, infoX + 13, infoY + settings.fontSize * 2 + 5)
+  context.textBaseline = 'middle'
+  context.font = chartTextFont(text.section)
+  context.fillStyle = text.section.color
+  context.fillText(sectionText, infoX + 13, infoY + 9 + text.section.size / 2, infoWidth - 26)
+  context.font = chartTextFont(text.direction)
+  context.fillStyle = text.direction.color
+  context.fillText(direction, infoX + 13, infoY + 19 + text.section.size + text.direction.size / 2, infoWidth - 26)
   context.restore()
 
   drawChartMarkup(context, document.annotations, document.selectedAnnotationId)

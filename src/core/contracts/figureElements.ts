@@ -1,3 +1,5 @@
+import type { ChartTextStyle } from '../figureTextStyle'
+
 export type Anchor =
   | 'tl'
   | 'tc'
@@ -30,35 +32,36 @@ export type ElementBoxStyle = {
   borderWidth: number
 }
 
-export type TitleElementStyle = ElementBoxStyle & {
+export type MapElementTextStyle = {
   fontSize: number
-  fontWeight: 400 | 600 | 700
+  fontFamily?: ChartTextStyle['family']
+  fontWeight?: ChartTextStyle['weight']
   textColor: string
+}
+
+export type TitleElementStyle = ElementBoxStyle & MapElementTextStyle & {
+  fontWeight: ChartTextStyle['weight']
   alignment: 'left' | 'center' | 'right'
   maxWidth: number
 }
 
-export type DifferenceLegendElementStyle = ElementBoxStyle & {
+export type DifferenceLegendElementStyle = ElementBoxStyle & MapElementTextStyle & {
   title: string
   units: string
   orientation: 'vertical' | 'horizontal'
-  fontSize: number
   decimalPlaces: number
   swatchSize: number
-  textColor: string
 }
 
-export type WetDryElementStyle = ElementBoxStyle & {
+export type WetDryElementStyle = ElementBoxStyle & MapElementTextStyle & {
   title: string
   wetLabel: string
   dryLabel: string
   orientation: 'vertical' | 'horizontal'
-  fontSize: number
   swatchSize: number
-  textColor: string
 }
 
-export type NorthElementStyle = ElementBoxStyle & {
+export type NorthElementStyle = ElementBoxStyle & Partial<MapElementTextStyle> & {
   style: 'classic' | 'simple' | 'compass'
   size: number
   color: string
@@ -66,17 +69,15 @@ export type NorthElementStyle = ElementBoxStyle & {
   rotationMode: 'true-north' | 'page-up'
 }
 
-export type ScaleElementStyle = ElementBoxStyle & {
+export type ScaleElementStyle = ElementBoxStyle & MapElementTextStyle & {
   lengthMode: 'auto' | 'manual'
   manualLength: number
   units: 'us-survey-ft' | 'ft' | 'mi' | 'm'
   divisions: number
   style: 'alternating' | 'ticks'
   decimalPlaces: number
-  fontSize: number
   lineColor: string
   fillColor: string
-  textColor: string
 }
 
 export type MapElementStyles = {

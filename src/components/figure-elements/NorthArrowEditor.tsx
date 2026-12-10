@@ -1,6 +1,7 @@
 import { SectionHeading, Toggle } from './elementControls'
 import type { ElementEditorProps } from './editorTypes'
 import { numberValue } from './numberValue'
+import { ElementTextControls } from './ElementTextControls'
 
 export function NorthArrowEditor({
   settings,
@@ -74,6 +75,10 @@ export function NorthArrowEditor({
         checked={style.showLabel}
         onChange={(showLabel) => onStyleChange('north', { showLabel })}
       />
+      {style.showLabel && <>
+        <SectionHeading>Typography</SectionHeading>
+        <ElementTextControls element="north" settings={settings} onStyleChange={onStyleChange} />
+      </>}
     </>
   )
 }

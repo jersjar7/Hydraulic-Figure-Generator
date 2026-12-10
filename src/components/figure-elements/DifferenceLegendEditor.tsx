@@ -1,6 +1,7 @@
 import { SectionHeading } from './elementControls'
 import type { ElementEditorProps } from './editorTypes'
 import { numberValue } from './numberValue'
+import { ElementTextControls } from './ElementTextControls'
 
 export function DifferenceLegendEditor({
   settings,
@@ -66,22 +67,6 @@ export function DifferenceLegendEditor({
       <div className="field-grid two">
         <label className="field">
           <span>
-            Font size <small>px</small>
-          </span>
-          <input
-            type="number"
-            min="10"
-            max="34"
-            value={style.fontSize}
-            onChange={(event) =>
-              onStyleChange('diffLegend', {
-                fontSize: numberValue(event.target.value, 19),
-              })
-            }
-          />
-        </label>
-        <label className="field">
-          <span>
             Swatch size <small>px</small>
           </span>
           <input
@@ -97,16 +82,8 @@ export function DifferenceLegendEditor({
           />
         </label>
       </div>
-      <label className="field color-field">
-        <span>Text</span>
-        <input
-          type="color"
-          value={style.textColor}
-          onChange={(event) =>
-            onStyleChange('diffLegend', { textColor: event.target.value })
-          }
-        />
-      </label>
+      <SectionHeading>Typography</SectionHeading>
+      <ElementTextControls element="diffLegend" settings={settings} onStyleChange={onStyleChange} />
     </>
   )
 }

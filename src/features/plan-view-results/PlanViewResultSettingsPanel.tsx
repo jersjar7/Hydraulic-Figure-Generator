@@ -115,6 +115,7 @@ export function PlanViewResultSettingsPanel(props: Props) {
     return (
       <ControlSection>
         <FigureElementsPanel
+          legendName="Result legend"
           titleFields={['run', 'condition', 'parameter', 'units']}
           settings={settings}
           availableElements={selectedOutput?.kind === 'mesh-elements'

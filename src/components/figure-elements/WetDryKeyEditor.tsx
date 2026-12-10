@@ -1,6 +1,7 @@
 import { SectionHeading } from './elementControls'
 import type { ElementEditorProps } from './editorTypes'
 import { numberValue } from './numberValue'
+import { ElementTextControls } from './ElementTextControls'
 
 export function WetDryKeyEditor({
   settings,
@@ -58,22 +59,6 @@ export function WetDryKeyEditor({
             <option value="horizontal">Horizontal</option>
           </select>
         </label>
-        <label className="field">
-          <span>
-            Font size <small>px</small>
-          </span>
-          <input
-            type="number"
-            min="10"
-            max="34"
-            value={style.fontSize}
-            onChange={(event) =>
-              onStyleChange('wetDry', {
-                fontSize: numberValue(event.target.value, 18),
-              })
-            }
-          />
-        </label>
       </div>
       <div className="field-grid two">
         <label className="field">
@@ -92,17 +77,9 @@ export function WetDryKeyEditor({
             }
           />
         </label>
-        <label className="field color-field">
-          <span>Text</span>
-          <input
-            type="color"
-            value={style.textColor}
-            onChange={(event) =>
-              onStyleChange('wetDry', { textColor: event.target.value })
-            }
-          />
-        </label>
       </div>
+      <SectionHeading>Typography</SectionHeading>
+      <ElementTextControls element="wetDry" settings={settings} onStyleChange={onStyleChange} />
     </>
   )
 }

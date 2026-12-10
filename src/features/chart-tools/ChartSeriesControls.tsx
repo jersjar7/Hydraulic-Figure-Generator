@@ -8,7 +8,7 @@ import {
   chartLinePattern,
   withChartLinePattern,
 } from '../../core/chartStyle'
-import { ChartNumberInput } from './ChartNumberInput'
+import { ChartNumberInput } from '../../components/settings/ChartNumberInput'
 
 type Props<Id extends string | number> = {
   series: readonly ChartSeriesControl<Id>[]

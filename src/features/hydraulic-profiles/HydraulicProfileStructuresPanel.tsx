@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { chartLineDash, chartLinePattern } from '../../core/chartStyle'
-import { ChartNumberInput } from '../chart-tools/ChartNumberInput'
+import { ChartNumberInput } from '../../components/settings/ChartNumberInput'
 import type {
   HydraulicCrossSectionCulvert,
   HydraulicCulvertKind,

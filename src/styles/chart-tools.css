@@ -8,6 +8,10 @@
   height: 31px;
 }
 
+.chart-text-settings { border-top: 1px solid var(--border); padding-top: 8px; }
+.chart-text-settings summary { color: #19324d; cursor: pointer; font-size: 12px; font-weight: 650; }
+.chart-text-settings > .chart-tool-stack { margin-top: 8px; }
+
 .chart-series-list {
   display: grid;
   gap: 7px;

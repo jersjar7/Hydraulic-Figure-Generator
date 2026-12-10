@@ -6,6 +6,7 @@ import type {
   ChartLegendPosition,
   ChartLineStyle,
 } from '../../core/contracts/chartStyle'
+import { defaultChartTextStyles, resolveTextOverrides, type ChartTextStyle } from '../../core/figureTextStyle'
 import {
   createDefaultLongitudinalStationingSettings,
   type HydraulicProfileView,
@@ -13,6 +14,19 @@ import {
 } from '../../core/types'
 
 export type HydraulicProfileLineStyle = ChartLineStyle
+
+export const PROFILE_TEXT_LABELS = {
+  legend: 'Legend',
+  title: 'Title',
+  subtitle: 'Subtitle',
+  axisTitles: 'Axis titles',
+  axisTicks: 'Axis tick labels',
+  thalweg: 'Thalweg label',
+  direction: 'Looking direction note',
+  station: 'Station marker labels',
+} as const
+
+export type HydraulicProfileTextTarget = keyof typeof PROFILE_TEXT_LABELS
 
 export type HydraulicProfileFigureSettings = {
   orientation: 'landscape' | 'portrait'
@@ -37,6 +51,7 @@ export type HydraulicProfileFigureSettings = {
   yMaximum: number | null
   fontSize: number
   textColor: string
+  textStyles?: Partial<Record<HydraulicProfileTextTarget, Partial<ChartTextStyle>>>
   earthFillGroundSlot: number | null
   clipWseAtGround: boolean
   wseClippingGroundSlot: number | null
@@ -74,6 +89,19 @@ const LINE_COLORS = [
   '#9b5b3f',
   '#536f9d',
 ]
+
+export function hydraulicProfileTextStyles(settings: HydraulicProfileFigureSettings, thalwegColor?: string) {
+  const defaults = defaultChartTextStyles(settings.fontSize, settings.textColor)
+  const base = defaults.axisTicks
+  const secondarySize = Math.max(13, base.size - 3)
+  const styles: Record<HydraulicProfileTextTarget, ChartTextStyle> = {
+    ...defaults,
+    thalweg: { ...base, size: secondarySize, weight: 600, color: thalwegColor ?? base.color },
+    direction: { ...base, size: Math.max(14, base.size - 2), weight: 600 },
+    station: { ...base, size: secondarySize, weight: 600 },
+  }
+  return resolveTextOverrides(styles, settings.textStyles)
+}
 
 export function defaultHydraulicProfileLineStyle(slot: number): HydraulicProfileLineStyle {
   return {

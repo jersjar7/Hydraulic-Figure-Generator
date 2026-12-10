@@ -3,12 +3,14 @@ import type {
   ChartLegendSettings,
 } from '../../core/contracts/chartStyle'
 import { CompactFieldGrid } from '../../components/settings/CompactFieldGrid'
+import type { ReactNode } from 'react'
 import { Toggle } from '../../components/settings/Toggle'
-import { ChartNumberInput } from './ChartNumberInput'
+import { ChartNumberInput } from '../../components/settings/ChartNumberInput'
 
 type Props = {
   layout: ChartLayoutSettings
   legend: ChartLegendSettings
+  legendTextControls?: ReactNode
   onLayoutChange(value: ChartLayoutSettings): void
   onLegendChange(value: ChartLegendSettings): void
 }
@@ -20,6 +22,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export function ChartLayoutControls({
   layout,
   legend,
+  legendTextControls,
   onLayoutChange,
   onLegendChange,
 }: Props) {
@@ -39,6 +42,7 @@ export function ChartLayoutControls({
       />
       {legend.visible ? (
         <>
+          {legendTextControls}
           <Field label="Legend position">
             <select
               value={legend.position}

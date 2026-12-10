@@ -5,6 +5,7 @@ import type {
   MapCoordinate,
   WseAssessmentLine,
 } from '../types'
+import { chartTextFont } from '../figureTextStyle'
 import {
   FRAMES,
   makeMapView,
@@ -207,7 +208,10 @@ export function drawAssessmentCallouts(
 ) {
   if (!settings.showAssessmentLabels) return
   context.save()
-  context.font = `600 ${settings.assessmentLabelFontSize}px Arial, sans-serif`
+  context.font = chartTextFont({
+    family: settings.assessmentLabelFontFamily ?? 'Arial', weight: settings.assessmentLabelFontWeight ?? 600,
+    size: settings.assessmentLabelFontSize, color: settings.assessmentLabelColor,
+  })
   context.textAlign = 'center'
   context.textBaseline = 'middle'
   context.lineWidth = 1

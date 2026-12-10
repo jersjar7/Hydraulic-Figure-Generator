@@ -1,3 +1,5 @@
+import type { ChartTextStyle } from '../figureTextStyle'
+
 export type MapCoordinate = {
   x: number
   y: number
@@ -80,6 +82,8 @@ export type CenterlineStationingSettings = {
   tickColor: string
   labelColor: string
   labelFontSize: number
+  labelFontFamily?: ChartTextStyle['family']
+  labelFontWeight?: ChartTextStyle['weight']
   labelOffset: number
   labelSide: StationLabelSide
   labelOrientation: StationLabelOrientation

@@ -1,4 +1,6 @@
 import type { MapElementPositions, ScaleElementStyle } from '../types'
+import { chartTextFont } from '../figureTextStyle'
+import { mapElementTextStyle } from '../figureElements'
 import { anchorBox, drawElementBox } from './mapElementLayout'
 import type { MapFrame } from './view'
 
@@ -43,7 +45,13 @@ export function drawScaleBar(
   const segmentPixels = totalPixels / divisions
   const padding = 12
   const barHeight = Math.max(8, Math.round(style.fontSize * 0.58))
-  const width = totalPixels + padding * 2
+  context.save()
+  context.font = chartTextFont(mapElementTextStyle(style))
+  const markerLabels = Array.from({ length: divisions + 1 }, (_, index) => ((index * totalUnits) / divisions).toFixed(style.decimalPlaces))
+  const markerWidth = Math.max(...markerLabels.map((label) => context.measureText(label).width))
+  const unitWidth = context.measureText(unitLabels[style.units]).width
+  const sidePadding = Math.max(padding, markerWidth / 2 + 4, (unitWidth - totalPixels) / 2 + padding)
+  const width = totalPixels + sidePadding * 2
   const height = barHeight + style.fontSize * 2 + padding * 2 + 14
   const [x, y] = anchorBox(
     position.anchor,
@@ -55,9 +63,8 @@ export function drawScaleBar(
     position.offY,
   )
   const bounds = { key: 'scale', x, y, width, height } as const
-  context.save()
   drawElementBox(context, bounds, style)
-  const barX = x + padding
+  const barX = x + sidePadding
   const barY = y + padding
   context.strokeStyle = style.lineColor
   context.lineWidth = 1.5
@@ -79,10 +86,10 @@ export function drawScaleBar(
     context.lineTo(barX + totalPixels, barY + barHeight)
     context.stroke()
   }
-  context.font = `${style.fontSize}px "Segoe UI", Arial, sans-serif`
   context.fillStyle = style.textColor
   context.textAlign = 'center'
   context.textBaseline = 'top'
+  const labelStride = Math.max(1, Math.ceil((markerWidth + 6) / segmentPixels))
   for (let index = 0; index <= divisions; index += 1) {
     const markerX = barX + index * segmentPixels
     context.beginPath()
@@ -92,11 +99,9 @@ export function drawScaleBar(
     )
     context.lineTo(markerX, barY + barHeight + 5)
     context.stroke()
-    context.fillText(
-      ((index * totalUnits) / divisions).toFixed(style.decimalPlaces),
-      markerX,
-      barY + barHeight + 7,
-    )
+    if (index === 0 || index === divisions || (index % labelStride === 0 && index + labelStride <= divisions)) {
+      context.fillText(markerLabels[index], markerX, barY + barHeight + 7, Math.max(1, totalPixels - 4))
+    }
   }
   context.fillText(
     unitLabels[style.units],

@@ -2,6 +2,7 @@ import type { MapElementPositions, MapElementStyles } from './figureElements'
 import type { CenterlineStationingSettings } from './stationing'
 import type { ColorRampKey } from '../colorRamps'
 import type { StrokePattern } from './cartography'
+import type { ChartTextStyle } from '../figureTextStyle'
 
 export type MapViewSettings = {
   orientation: 'landscape' | 'portrait'
@@ -21,6 +22,8 @@ export type FigureSettings = MapViewSettings & {
   showAssessmentLabels: boolean
   assessmentLabelColor: string
   assessmentLabelFontSize: number
+  assessmentLabelFontFamily?: ChartTextStyle['family']
+  assessmentLabelFontWeight?: ChartTextStyle['weight']
   assessmentLabelOffset: number
   assessmentLabelSide: 'left' | 'right' | 'alternate'
   differenceOutlineColor: string

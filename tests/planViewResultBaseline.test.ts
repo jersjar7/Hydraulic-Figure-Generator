@@ -3,6 +3,7 @@ import { createCanvas } from '@napi-rs/canvas'
 import { describe, it } from 'node:test'
 import { FRAMES } from '../src/core/mapRenderer'
 import { renderPlanViewResultDocument } from '../src/core/map/planViewResultRenderer'
+import { drawNumericLegend } from '../src/core/map/numericLegendElement'
 import type { PlanViewResultScene } from '../src/core/types'
 import { generateCenterlineStationTicks } from '../src/core/centerlineStationing'
 import { createDefaultPlanViewResultSettings } from '../src/features/plan-view-results/planViewResultSettings'
@@ -12,6 +13,32 @@ import {
   syntheticGeometry,
   syntheticRunSelection,
 } from './fixtures/syntheticHydraulics'
+
+it('keeps a large numeric legend in the frame and preserves every color band', () => {
+  const frame = FRAMES.portrait
+  const settings = createDefaultPlanViewResultSettings()
+  const bandCount = 40
+  for (const orientation of ['vertical', 'horizontal'] as const) {
+    const canvas = createCanvas(frame.width, frame.height)
+    const context = canvas.getContext('2d')
+    const bounds = drawNumericLegend(context as unknown as CanvasRenderingContext2D, {
+      title: 'Water Depth (ft)',
+      labels: Array.from({ length: bandCount + 1 }, (_, index) => (index / 10).toFixed(1)),
+      bandCount,
+      colorForBand: (band) => `rgb(${band + 1}, 81, 173)`,
+    }, frame, settings.elementPositions.diffLegend, {
+      ...settings.elementStyles.diffLegend, orientation, fontSize: 72, fontFamily: 'Georgia', fontWeight: 700,
+    })
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= frame.width)
+    assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= frame.height)
+    const pixels = context.getImageData(0, 0, frame.width, frame.height).data
+    const representedBands = new Set<number>()
+    for (let offset = 0; offset < pixels.length; offset += 4) {
+      if (pixels[offset + 1] === 81 && pixels[offset + 2] === 173) representedBands.add(pixels[offset])
+    }
+    for (let band = 0; band < bandCount; band += 1) assert.ok(representedBands.has(band + 1))
+  }
+})
 
 function scene(): PlanViewResultScene {
   const projected = syntheticGeometry()

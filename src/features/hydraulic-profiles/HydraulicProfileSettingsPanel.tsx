@@ -2,6 +2,7 @@ import { Download } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ControlSection } from '../../components/ControlSection'
 import { Toggle } from '../../components/settings/Toggle'
+import { FigureTextFields } from '../../components/settings/FigureTextFields'
 import type {
   HydraulicCrossSectionCulvert,
   HydraulicLongitudinalCulvert,
@@ -11,11 +12,19 @@ import type {
 } from '../../core/types'
 import { ChartAxesControls } from '../chart-tools/ChartAxesControls'
 import { ChartLayoutControls } from '../chart-tools/ChartLayoutControls'
-import { ChartNumberInput } from '../chart-tools/ChartNumberInput'
+import { ChartNumberInput } from '../../components/settings/ChartNumberInput'
 import { LongitudinalStationingControls } from '../chart-tools/LongitudinalStationingControls'
 import { ChartSeriesControls } from '../chart-tools/ChartSeriesControls'
+import { updateTextOverrides, type ChartTextStyle } from '../../core/figureTextStyle'
+import { ChartTextControls } from '../chart-tools/ChartTextControls'
 import type { HydraulicProfileSettingsSectionKey } from './hydraulicProfileDefinition'
-import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
+import {
+  hydraulicProfileLineStyle,
+  hydraulicProfileTextStyles,
+  PROFILE_TEXT_LABELS,
+  type HydraulicProfileFigureSettings,
+  type HydraulicProfileTextTarget,
+} from './hydraulicProfileSettings'
 import { HydraulicProfileStructuresPanel } from './HydraulicProfileStructuresPanel'
 import {
   applyHydraulicProfileChartAxes,
@@ -86,6 +95,10 @@ export function HydraulicProfileSettingsPanel({
     ? longitudinalScene?.surfaces ?? []
     : profileSection?.surfaces ?? []
   const primaryGroundSlot = profileSection?.primaryGround?.datasetSlot ?? grounds[0]?.datasetSlot ?? null
+  const thalwegSlot = grounds.find(({ datasetSlot }) => datasetSlot === settings.earthFillGroundSlot)?.datasetSlot ?? primaryGroundSlot
+  const text = hydraulicProfileTextStyles(settings, thalwegSlot == null ? undefined : hydraulicProfileLineStyle(settings, thalwegSlot).color)
+  const changeTextStyle = (target: HydraulicProfileTextTarget, style: Partial<ChartTextStyle> | null) =>
+    onSettingsChange((current) => ({ ...current, textStyles: updateTextOverrides(current.textStyles, target, style) }))
 
   return (
     <ControlSection>
@@ -94,9 +107,14 @@ export function HydraulicProfileSettingsPanel({
           <ChartLayoutControls
             layout={hydraulicProfileChartLayout(settings)}
             legend={hydraulicProfileChartLegend(settings)}
+            legendTextControls={<FigureTextFields prefix="Legend" style={text.legend}
+              onChange={(style) => changeTextStyle('legend', style)}
+              onReset={settings.textStyles?.legend ? () => changeTextStyle('legend', null) : undefined} />}
             onLayoutChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartLayout(current, value))}
             onLegendChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartLegend(current, value))}
           />
+          <ChartTextControls labels={PROFILE_TEXT_LABELS} styles={text} overrides={settings.textStyles} onChange={changeTextStyle}
+            targets={['title', 'subtitle', 'axisTitles', 'axisTicks', ...(view === 'longitudinal' ? ['station'] as const : ['thalweg', 'direction'] as const)]} />
           <Toggle
             label="Reverse horizontal axis"
             checked={view === 'longitudinal'
@@ -137,6 +155,7 @@ export function HydraulicProfileSettingsPanel({
           <p className="field-help">{view === 'longitudinal' ? 'Enter X-axis bounds as station feet (for example, 1047 for 10+47).' : 'Enter X-axis bounds as distance in feet.'} Clear either bound to use Auto.</p>
           <ChartAxesControls
             axes={hydraulicProfileChartAxes(settings, view)}
+            showTextControls={false}
             onChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartAxes(current, value, view))}
           />
           {view === 'longitudinal' ? (

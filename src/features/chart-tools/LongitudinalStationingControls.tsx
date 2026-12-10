@@ -1,6 +1,6 @@
 import { Toggle } from '../../components/settings/Toggle'
 import type { LongitudinalStationingSettings } from '../../core/types'
-import { ChartNumberInput } from './ChartNumberInput'
+import { ChartNumberInput } from '../../components/settings/ChartNumberInput'
 
 type Props = {
   settings: LongitudinalStationingSettings

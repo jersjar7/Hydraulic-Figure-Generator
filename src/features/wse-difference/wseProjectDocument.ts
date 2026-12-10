@@ -1,5 +1,5 @@
 import { createDefaultAnnotationSettings } from '../../core/defaults'
-import { mergeElementStyles } from '../../core/figureElements'
+import { cloneDefaultElementStyles, mergeElementStyles } from '../../core/figureElements'
 import type { HydraulicProjectSnapshot } from '../../application/hydraulicProjectFiles'
 import type {
   AssessmentWorkflowProject,
@@ -66,7 +66,7 @@ export function hydrateWseProject(
           ...settingsWithoutLegacyAliases
         } = projectSettings
         const elementStyles = mergeElementStyles(
-          currentFigure.settings.elementStyles,
+          cloneDefaultElementStyles(),
           projectSettings.elementStyles,
         )
         if (
@@ -87,6 +87,8 @@ export function hydrateWseProject(
         return {
           ...currentFigure.settings,
           ...settingsWithoutLegacyAliases,
+          assessmentLabelFontFamily: projectSettings.assessmentLabelFontFamily,
+          assessmentLabelFontWeight: projectSettings.assessmentLabelFontWeight,
           differenceOutlineColor:
             settingsWithoutLegacyAliases.differenceOutlineColor ??
             legacyContourColor ??
@@ -100,6 +102,8 @@ export function hydrateWseProject(
             currentFigure.settings.showWetDryKey,
           centerlineStationing: {
             ...currentFigure.settings.centerlineStationing,
+            labelFontFamily: undefined,
+            labelFontWeight: undefined,
             ...(settingsWithoutLegacyAliases.centerlineStationing ?? {}),
             overrides: {
               ...(settingsWithoutLegacyAliases.centerlineStationing

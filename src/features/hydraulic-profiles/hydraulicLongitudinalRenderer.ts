@@ -2,6 +2,7 @@ import { hydraulicLongitudinalCulvertPoints } from '../../core/hydraulic-profile
 import { hydraulicProfileLineSegments } from '../../core/hydraulic-profiles/clipHydraulicProfileLine'
 import type { HydraulicLongitudinalScene } from '../../core/types'
 import { drawChartMarkup, type ChartMarkupLayer } from '../../core/chartMarkup'
+import { chartTextFont } from '../../core/figureTextStyle'
 import {
   drawChartAxes,
   drawChartLabels,
@@ -9,7 +10,6 @@ import {
   chartRange,
   clipChartToPlot,
   type ChartElementBounds,
-  type ChartPlotFrame,
 } from '../chart-tools/chartCanvas'
 import {
   hydraulicProfileChartAxes,
@@ -22,8 +22,9 @@ import {
   drawHydraulicProfileLineSegments,
   HYDRAULIC_PROFILE_FRAMES,
   hydraulicProfileLinePoints,
+  hydraulicProfilePlotFrame,
 } from './hydraulicProfileRenderer'
-import { hydraulicProfileLineStyle, type HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
+import { hydraulicProfileLineStyle, hydraulicProfileTextStyles, type HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
 import { formatLongitudinalAxisStation } from '../../core/hydraulic-profiles/longitudinalStationing'
 import {
   layoutLongitudinalStationLabels,
@@ -49,13 +50,6 @@ export function renderHydraulicLongitudinalDocument(
   context.fillStyle = '#ffffff'
   context.fillRect(0, 0, canvas.width, canvas.height)
 
-  const portrait = settings.orientation === 'portrait'
-  const plot: ChartPlotFrame = {
-    left: portrait ? 105 : 120,
-    top: portrait ? 165 : 135,
-    width: canvas.width - (portrait ? 165 : 200),
-    height: canvas.height - (portrait ? 315 : 255),
-  }
   const series = hydraulicProfileChartSeries(settings, scene.lines, 'longitudinal')
   const visibleSlots = new Set(series.filter(({ visible }) => visible).map(({ id }) => id))
   const visibleLines = scene.lines.filter(({ datasetSlot }) => visibleSlots.has(datasetSlot))
@@ -75,15 +69,22 @@ export function renderHydraulicLongitudinalDocument(
   )
   const [yMinimum, yMaximum] = chartRange(rawYMinimum - ySpan * 0.12, rawYMaximum + ySpan * 0.12, settings.yMinimum, settings.yMaximum)
   const axes = hydraulicProfileChartAxes(settings, 'longitudinal')
+  const text = hydraulicProfileTextStyles(settings)
+  const xDomain = { minimum: xMinimum, maximum: xMaximum }
+  const yDomain = { minimum: yMinimum, maximum: yMaximum }
+  const xTick = (value: number, decimals: number) => formatLongitudinalAxisStation(value, scene.stationStart, decimals)
+  const { plot, targetXTicks, yTickMaxWidth } = hydraulicProfilePlotFrame(context, settings, text, xDomain, yDomain, xTick)
   const { x, y } = drawChartAxes(
     context,
     plot,
-    { minimum: xMinimum, maximum: xMaximum },
-    { minimum: yMinimum, maximum: yMaximum },
+    xDomain,
+    yDomain,
     axes,
-    portrait ? 6 : 10,
+    targetXTicks,
     {
-      xTick: (value, decimals) => formatLongitudinalAxisStation(value, scene.stationStart, decimals),
+      xTick,
+      tickText: text.axisTicks,
+      yTickMaxWidth,
       reverseX: settings.reverseLongitudinalAxis,
       drawPlotFills: (x, y) => drawHydraulicProfileFills(context, plot, settings, scene.grounds, scene.surfaces, scene.grounds[0], x, y),
     },
@@ -107,8 +108,9 @@ export function renderHydraulicLongitudinalDocument(
 
   context.restore()
   context.save()
-  context.font = `600 ${Math.max(13, settings.fontSize - 3)}px Arial`
+  context.font = chartTextFont(text.station)
   context.textAlign = 'center'
+  const labelHeight = Math.max(24, text.station.size + 9)
   const labelBounds: LongitudinalStationLabelBounds[] = []
   const markerLabels = layoutLongitudinalStationLabels(
     scene.markers
@@ -116,8 +118,8 @@ export function renderHydraulicLongitudinalDocument(
       .map((marker) => ({
           id: marker.id,
           anchorX: x(marker.station),
-          width: context.measureText(marker.label).width + 14,
-          height: 24,
+          width: Math.min(plot.width - 2, context.measureText(marker.label).width + 14),
+          height: labelHeight,
         })),
     {
       minimumX: plot.left + 1,
@@ -142,7 +144,7 @@ export function renderHydraulicLongitudinalDocument(
     if (!layout) return
     const automaticTop = layout.side === 'top'
       ? plot.top + 8 + layout.lane * (layout.height + 5)
-      : plot.top + plot.height - 32 - layout.lane * (layout.height + 5)
+      : plot.top + plot.height - layout.height - 8 - layout.lane * (layout.height + 5)
     const width = layout.width
     const offset = settings.longitudinalStationing.labelPositions[marker.id]
       ?? { offsetX: 0, offsetY: 0 }
@@ -172,9 +174,9 @@ export function renderHydraulicLongitudinalDocument(
     context.roundRect(left, top, width, layout.height, 3)
     context.fill()
     context.stroke()
-    context.fillStyle = axes.textColor
+    context.fillStyle = text.station.color
     context.textBaseline = 'middle'
-    context.fillText(marker.label, left + width / 2, top + layout.height / 2)
+    context.fillText(marker.label, left + width / 2, top + layout.height / 2, width - 14)
     labelBounds.push({
       id: marker.id,
       anchorX: location,
@@ -200,6 +202,7 @@ export function renderHydraulicLongitudinalDocument(
     hydraulicProfileChartLegend(settings),
     axes.textColor,
     axes.fontSize,
+    text.legend,
   )
   const title = drawChartLabels(
     context,
@@ -208,6 +211,7 @@ export function renderHydraulicLongitudinalDocument(
     hydraulicProfileChartLayout(settings),
     axes,
     scene.conditionLabel,
+    text,
   )
   onElements?.({ title, legend })
   drawChartMarkup(context, document.annotations, document.selectedAnnotationId)

@@ -1,3 +1,5 @@
+import { FigureTextFields } from '../../components/settings/FigureTextFields'
+import { createDefaultFigureSettings } from '../../core/defaults'
 import type { CenterlineStationingSettings } from '../../core/types'
 import { StationingSectionHeading, StationingToggle } from './stationingControls'
 import { stationingNumberValue } from './stationingValues'
@@ -11,35 +13,22 @@ export function StationingLabelStyleSection({ settings, onChange }: Props) {
   return (
     <>
       <StationingSectionHeading>Labels</StationingSectionHeading>
-      <div className="field-grid two">
-        <label className="field color-field">
-          <span>Color</span>
-          <input
-            type="color"
-            value={settings.labelColor}
-            onChange={(event) => onChange({ labelColor: event.target.value })}
-          />
-        </label>
-        <label className="field">
-          <span>
-            Font size <small>px</small>
-          </span>
-          <input
-            type="number"
-            min="6"
-            max="72"
-            value={settings.labelFontSize}
-            onChange={(event) =>
-              onChange({
-                labelFontSize: stationingNumberValue(
-                  event.target.value,
-                  settings.labelFontSize,
-                ),
-              })
-            }
-          />
-        </label>
-      </div>
+      <FigureTextFields prefix="Label" minimumSize={6}
+        style={{
+          family: settings.labelFontFamily ?? 'Arial', weight: settings.labelFontWeight ?? 600,
+          size: settings.labelFontSize, color: settings.labelColor,
+        }}
+        onChange={({ family, weight, size, color }) => onChange({
+          labelFontFamily: family ?? settings.labelFontFamily,
+          labelFontWeight: weight ?? settings.labelFontWeight,
+          labelFontSize: size ?? settings.labelFontSize,
+          labelColor: color ?? settings.labelColor,
+        })}
+        onReset={() => {
+          const { labelFontSize, labelColor } = createDefaultFigureSettings().centerlineStationing
+          onChange({ labelFontFamily: undefined, labelFontWeight: undefined, labelFontSize, labelColor })
+        }}
+      />
       <div className="field-grid two">
         <label className="field">
           <span>Side</span>

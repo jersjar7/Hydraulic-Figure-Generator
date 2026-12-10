@@ -1,4 +1,5 @@
 import { CROSS_SECTION_FIGURE_ID } from '../../core/figureIds'
+import { validTextOverrides } from '../../core/figureTextStyle'
 import type { CrossSectionLine, MapViewSettings } from '../../core/types'
 import type { ChartMarkup } from '../../core/chartMarkup'
 import { parseChartMarkup } from '../../core/projectFiles/chartMarkupValidation'
@@ -7,6 +8,7 @@ import type { HydraulicProjectDocument } from '../project-document/hydraulicProj
 import type { ScenarioSelection } from '../project-session/useProjectSession'
 import {
   createDefaultCrossSectionSettings,
+  CROSS_SECTION_TEXT_LABELS,
   type CrossSectionFigureSettings,
 } from './crossSectionSettings'
 import { assertValidChartStyle } from '../../core/chartStyle'
@@ -68,6 +70,9 @@ function hydrateSettings(value: unknown): CrossSectionFigureSettings {
     throw new Error('Cross-section settings are missing.')
   }
   const incoming = value as Partial<CrossSectionFigureSettings>
+  if (!validTextOverrides(incoming.textStyles, CROSS_SECTION_TEXT_LABELS)) {
+    throw new Error('Cross-section text styles are malformed.')
+  }
   const defaults = createDefaultCrossSectionSettings()
   const validSeriesOrder = Array.isArray(incoming.seriesOrder)
     && incoming.seriesOrder.length === defaults.seriesOrder.length

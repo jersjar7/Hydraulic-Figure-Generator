@@ -3,6 +3,7 @@ import type {
   StationLabelOverrides,
 } from '../types'
 import type { ParsedProjectSettings } from './schema'
+import { CHART_TEXT_FAMILIES, CHART_TEXT_WEIGHTS } from '../figureTextStyle'
 import {
   bool,
   coordinate,
@@ -26,13 +27,18 @@ const boxStyleFields = {
   borderWidth: ranged(0),
 }
 
+const textStyleFields = {
+  fontSize: ranged(1),
+  fontFamily: oneOf(CHART_TEXT_FAMILIES),
+  fontWeight: oneOf(CHART_TEXT_WEIGHTS),
+  textColor: text,
+}
+
 const elementStyleParsers: Record<keyof MapElementStyles, ValueParser> = {
   title: (value, path) =>
     shape(value, path, {
       ...boxStyleFields,
-      fontSize: ranged(1),
-      fontWeight: oneOf([400, 600, 700] as const),
-      textColor: text,
+      ...textStyleFields,
       alignment: oneOf(['left', 'center', 'right'] as const),
       maxWidth: ranged(1),
     }),
@@ -42,10 +48,9 @@ const elementStyleParsers: Record<keyof MapElementStyles, ValueParser> = {
       title: text,
       units: text,
       orientation: oneOf(['vertical', 'horizontal'] as const),
-      fontSize: ranged(1),
+      ...textStyleFields,
       decimalPlaces: integer(0),
       swatchSize: ranged(1),
-      textColor: text,
     }),
   wetDry: (value, path) =>
     shape(value, path, {
@@ -54,13 +59,13 @@ const elementStyleParsers: Record<keyof MapElementStyles, ValueParser> = {
       wetLabel: text,
       dryLabel: text,
       orientation: oneOf(['vertical', 'horizontal'] as const),
-      fontSize: ranged(1),
+      ...textStyleFields,
       swatchSize: ranged(1),
-      textColor: text,
     }),
   north: (value, path) =>
     shape(value, path, {
       ...boxStyleFields,
+      ...textStyleFields,
       style: oneOf(['classic', 'simple', 'compass'] as const),
       size: ranged(1),
       color: text,
@@ -76,10 +81,9 @@ const elementStyleParsers: Record<keyof MapElementStyles, ValueParser> = {
       divisions: integer(1),
       style: oneOf(['alternating', 'ticks'] as const),
       decimalPlaces: integer(0),
-      fontSize: ranged(1),
+      ...textStyleFields,
       lineColor: text,
       fillColor: text,
-      textColor: text,
     }),
 }
 
@@ -169,6 +173,8 @@ function centerlineStationing(value: unknown, path: string) {
     tickColor: text,
     labelColor: text,
     labelFontSize: ranged(6, 72),
+    labelFontFamily: oneOf(CHART_TEXT_FAMILIES),
+    labelFontWeight: oneOf(CHART_TEXT_WEIGHTS),
     labelOffset: ranged(0, 160),
     labelSide: oneOf(['left', 'right', 'alternate', 'auto']),
     labelOrientation: oneOf(['horizontal', 'aligned']),
@@ -195,6 +201,8 @@ export function settings(
     showAssessmentLabels: bool,
     assessmentLabelColor: text,
     assessmentLabelFontSize: ranged(6, 72),
+    assessmentLabelFontFamily: oneOf(CHART_TEXT_FAMILIES),
+    assessmentLabelFontWeight: oneOf(CHART_TEXT_WEIGHTS),
     assessmentLabelOffset: ranged(0, 120),
     assessmentLabelSide: oneOf(['left', 'right', 'alternate']),
     showAssessmentStationLabels: bool,

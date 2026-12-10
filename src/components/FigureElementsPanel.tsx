@@ -26,6 +26,7 @@ import { WetDryKeyEditor } from './figure-elements/WetDryKeyEditor'
 type Props = {
   settings: FigureSettings
   availableElements?: readonly FigureElementPanelKey[]
+  legendName?: string
   titleFields?: readonly string[]
   activeElement: FigureElementPanelKey
   onActiveElementChange(key: FigureElementPanelKey): void
@@ -50,6 +51,7 @@ type Props = {
 export function FigureElementsPanel({
   settings,
   availableElements,
+  legendName = 'Difference legend',
   titleFields,
   activeElement,
   onActiveElementChange,
@@ -67,11 +69,14 @@ export function FigureElementsPanel({
   undoLabel,
   redoLabel,
 }: Props) {
-  const elementDefinitions = availableElements
+  const availableDefinitions = availableElements
     ? FIGURE_ELEMENTS.filter((element) =>
         availableElements.includes(element.key),
       )
     : FIGURE_ELEMENTS
+  const elementDefinitions = availableDefinitions.map((element) =>
+    element.key === 'diffLegend' ? { ...element, label: legendName } : element,
+  )
   const activeIndex = elementDefinitions.findIndex(
     (element) => element.key === activeElement,
   )

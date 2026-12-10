@@ -1,4 +1,6 @@
 import { runDisplayName } from '../hydraulicEngine'
+import { chartTextFont } from '../figureTextStyle'
+import { mapElementTextStyle } from '../figureElements'
 import type {
   MapElementPositions,
   TitleElementStyle,
@@ -34,14 +36,15 @@ export function drawTitle(
   const padding = 15
   const lineHeight = Math.round(style.fontSize * 1.22)
   context.save()
-  context.font = `${style.fontWeight} ${style.fontSize}px "Segoe UI", Arial, sans-serif`
-  const maxTextWidth = Math.max(120, style.maxWidth - padding * 2)
+  context.font = chartTextFont(mapElementTextStyle(style))
+  const maxWidth = Math.min(style.maxWidth, frame.width - 36)
+  const maxTextWidth = Math.max(1, maxWidth - padding * 2)
   const lines = wrappedLines(context, title, maxTextWidth)
   const measuredWidth = Math.max(
     1,
     ...lines.map((line) => context.measureText(line).width),
   )
-  const width = Math.min(style.maxWidth, measuredWidth + padding * 2)
+  const width = Math.min(maxWidth, measuredWidth + padding * 2)
   const height = lines.length * lineHeight + padding * 2
   const [x, y] = anchorBox(
     position.anchor,

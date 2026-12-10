@@ -4,6 +4,7 @@ import type {
   ChartLegendSettings,
   ChartLineStyle,
 } from '../../core/contracts/chartStyle'
+import { chartTextFont, type ChartTextStyle } from '../../core/figureTextStyle'
 
 export type ChartPlotFrame = {
   left: number
@@ -14,6 +15,8 @@ export type ChartPlotFrame = {
 
 export type ChartNumericDomain = { minimum: number; maximum: number }
 export type ChartElementBounds = { title: ChartPlotFrame; legend?: ChartPlotFrame }
+type ChartTickFormatter = (value: number, decimals: number) => string
+type ChartLabelStyles = { title: ChartTextStyle; subtitle: ChartTextStyle; axisTitles: ChartTextStyle; axisTicks: ChartTextStyle }
 
 export type ChartLegendEntry = {
   label: string
@@ -52,6 +55,24 @@ function chartTicks({ minimum, maximum }: ChartNumericDomain, spacing: number | 
   return { decimals, values: Array.from({ length: count }, (_, index) => start + index * step) }
 }
 
+export function measureChartTickWidth(
+  context: CanvasRenderingContext2D,
+  domain: ChartNumericDomain,
+  spacing: number | null,
+  target: number,
+  style: ChartTextStyle,
+  format?: ChartTickFormatter,
+) {
+  const ticks = chartTicks(domain, spacing, target)
+  context.save()
+  context.font = chartTextFont(style)
+  const width = Math.max(0, ...ticks.values.map((value) =>
+    context.measureText(format?.(value, ticks.decimals) ?? value.toFixed(ticks.decimals)).width,
+  ))
+  context.restore()
+  return width
+}
+
 export function chartRgba(hex: string, opacity: number) {
   const red = Number.parseInt(hex.slice(1, 3), 16)
   const green = Number.parseInt(hex.slice(3, 5), 16)
@@ -85,8 +106,10 @@ export function drawChartAxes(
   axes: ChartAxesSettings,
   targetXTicks: number,
   options: {
-    xTick?(value: number, decimals: number): string
-    yTick?(value: number, decimals: number): string
+    xTick?: ChartTickFormatter
+    yTick?: ChartTickFormatter
+    tickText?: ChartTextStyle
+    yTickMaxWidth?: number
     drawPlotFills?(x: (value: number) => number, y: (value: number) => number): void
     reverseX?: boolean
   } = {},
@@ -104,11 +127,12 @@ export function drawChartAxes(
   context.fillStyle = axes.plotBackgroundColor
   context.fillRect(plot.left, plot.top, plot.width, plot.height)
   options.drawPlotFills?.(x, y)
-  context.font = `${axes.fontSize}px Arial`
-  context.fillStyle = axes.textColor
+  context.font = options.tickText ? chartTextFont(options.tickText) : `${axes.fontSize}px Arial`
+  const tickColor = options.tickText?.color ?? axes.textColor
   context.textAlign = 'center'
   context.textBaseline = 'top'
-  for (const value of xTicks.values) {
+  let xLabelRight = -Infinity
+  for (const value of options.reverseX ? xTicks.values.toReversed() : xTicks.values) {
     const location = x(value)
     if (axes.showGrid) {
       context.strokeStyle = axes.gridColor
@@ -118,15 +142,18 @@ export function drawChartAxes(
       context.lineTo(location, plot.top + plot.height)
       context.stroke()
     }
-    context.fillStyle = axes.textColor
-    context.fillText(
-      options.xTick?.(value, xTicks.decimals) ?? value.toFixed(xTicks.decimals),
-      location,
-      plot.top + plot.height + 12,
-    )
+    const label = options.xTick?.(value, xTicks.decimals) ?? value.toFixed(xTicks.decimals)
+    const maxWidth = Math.min(plot.width, 2 * Math.min(location - 8, context.canvas.width - location - 8))
+    const halfWidth = options.tickText ? Math.min(context.measureText(label).width, maxWidth) / 2 : 0
+    if (location - halfWidth >= xLabelRight) {
+      context.fillStyle = tickColor
+      context.fillText(label, location, plot.top + plot.height + 12, options.tickText ? maxWidth : undefined)
+      xLabelRight = options.tickText ? location + halfWidth + 6 : -Infinity
+    }
   }
   context.textAlign = 'right'
   context.textBaseline = 'middle'
+  let yLabelTop = Infinity
   for (const value of yTicks.values) {
     const location = y(value)
     if (axes.showGrid) {
@@ -137,12 +164,17 @@ export function drawChartAxes(
       context.lineTo(plot.left + plot.width, location)
       context.stroke()
     }
-    context.fillStyle = axes.textColor
-    context.fillText(
-      options.yTick?.(value, yTicks.decimals) ?? value.toFixed(yTicks.decimals),
-      plot.left - 12,
-      location,
-    )
+    const halfHeight = (options.tickText?.size ?? 0) / 2
+    if (location + halfHeight <= yLabelTop) {
+      context.fillStyle = tickColor
+      context.fillText(
+        options.yTick?.(value, yTicks.decimals) ?? value.toFixed(yTicks.decimals),
+        plot.left - 12,
+        location,
+        options.yTickMaxWidth,
+      )
+      yLabelTop = options.tickText ? location - halfHeight - 4 : Infinity
+    }
   }
   context.strokeStyle = axes.frameColor
   context.lineWidth = axes.frameWidth
@@ -158,15 +190,24 @@ export function drawChartLegend(
   legend: ChartLegendSettings,
   textColor: string,
   fontSize: number,
+  text?: ChartTextStyle,
 ) {
   if (!legend.visible || entries.length === 0) return
-  const size = Math.max(12, fontSize - 2)
+  const size = text?.size ?? Math.max(12, fontSize - 2)
   context.save()
-  context.font = `${size}px Arial`
+  context.font = text ? chartTextFont(text) : `${size}px Arial`
   context.textAlign = 'left'
   context.textBaseline = 'middle'
-  const width = Math.max(...entries.map((entry) => context.measureText(entry.label).width)) + 72
-  const height = entries.length * (size + 11) + 18
+  const rowHeight = size + 11
+  const rows = Math.min(entries.length, Math.max(1, Math.floor((plot.height - 48) / rowHeight)))
+  const columns = Math.ceil(entries.length / rows)
+  const columnWidth = Math.min(
+    Math.max(...entries.map((entry) => context.measureText(entry.label).width)) + 72,
+    (plot.width - 30) / columns,
+  )
+  const swatchWidth = Math.min(36, columnWidth * 0.45)
+  const width = columnWidth * columns
+  const height = rows * rowHeight + 18
   const left = legend.position.endsWith('right')
     ? plot.left + plot.width - width - 15
     : plot.left + 15
@@ -183,20 +224,53 @@ export function drawChartLegend(
     legend.borderColor,
   )
   entries.forEach((entry, index) => {
-    const location = top + 20 + index * (size + 11)
+    const columnLeft = left + Math.floor(index / rows) * columnWidth
+    const location = top + 12 + size / 2 + (index % rows) * rowHeight
     context.strokeStyle = entry.style.color
-    context.lineWidth = entry.style.width
+    context.lineWidth = Math.min(entry.style.width, rowHeight - 4)
     context.setLineDash(entry.style.dash)
     context.beginPath()
-    context.moveTo(left + 12, location)
-    context.lineTo(left + 48, location)
+    context.moveTo(columnLeft + 12, location)
+    context.lineTo(columnLeft + 12 + swatchWidth, location)
     context.stroke()
     context.setLineDash([])
-    context.fillStyle = textColor
-    context.fillText(entry.label, left + 57, location)
+    context.fillStyle = text?.color ?? textColor
+    context.fillText(entry.label, columnLeft + 21 + swatchWidth, location, Math.max(1, columnWidth - swatchWidth - 30))
   })
   context.restore()
   return { left, top, width, height }
+}
+
+export function chartLabelOffsets(text: ChartLabelStyles) {
+  const titleY = Math.max(43, text.title.size + 10)
+  return {
+    titleY,
+    subtitleY: Math.max(78, titleY + text.subtitle.size + 12),
+    xTitleOffset: Math.max(58, text.axisTitles.size + text.axisTicks.size + 20),
+    yTitleX: Math.max(35, text.axisTitles.size + 6),
+  }
+}
+
+export function layoutChartPlot(
+  context: CanvasRenderingContext2D,
+  text: ChartLabelStyles,
+  axes: Pick<ChartAxesSettings, 'xGridSpacing' | 'yGridSpacing'>,
+  xDomain: ChartNumericDomain,
+  yDomain: ChartNumericDomain,
+  margins: { left: number; right: number; top: number; bottom: number },
+  targetXTicks: number,
+  xTick?: ChartTickFormatter,
+) {
+  const { width, height } = context.canvas
+  const { subtitleY, xTitleOffset, yTitleX } = chartLabelOffsets(text)
+  const yWidth = measureChartTickWidth(context, yDomain, axes.yGridSpacing, 8, text.axisTicks)
+  const xWidth = measureChartTickWidth(context, xDomain, axes.xGridSpacing, targetXTicks, text.axisTicks, xTick)
+  const xInset = Math.min(width / 8, xWidth / 2 + 10)
+  const left = Math.max(margins.left, xInset, Math.min(width / 2, yTitleX + yWidth + 24))
+  const right = Math.max(margins.right, xInset)
+  const top = Math.max(margins.top, subtitleY + text.axisTicks.size / 2 + 22)
+  const bottom = Math.max(margins.bottom, xTitleOffset + 18)
+  return { plot: { left, top, width: width - left - right, height: height - top - bottom }, yTickMaxWidth: left - yTitleX - 24 }
 }
 
 export function drawChartLabels(
@@ -206,22 +280,30 @@ export function drawChartLabels(
   layout: ChartLayoutSettings,
   axes: ChartAxesSettings,
   subtitle?: string,
+  text?: ChartLabelStyles,
 ) {
+  const { titleY, subtitleY, xTitleOffset, yTitleX } = text
+    ? chartLabelOffsets(text)
+    : { titleY: 43, subtitleY: 78, xTitleOffset: 58, yTitleX: 35 }
+  const titleSize = text?.title.size ?? axes.fontSize + 8
+  const pageTextWidth = canvas.width - 32
   context.save()
-  context.fillStyle = axes.textColor
   context.textAlign = 'center'
-  context.font = `700 ${axes.fontSize + 8}px Arial`
-  const titleWidth = context.measureText(layout.title).width
-  context.fillText(layout.title, canvas.width / 2, 43)
+  context.font = text ? chartTextFont(text.title) : `700 ${titleSize}px Arial`
+  context.fillStyle = text?.title.color ?? axes.textColor
+  const titleWidth = Math.min(pageTextWidth, context.measureText(layout.title).width)
+  context.fillText(layout.title, canvas.width / 2, titleY, pageTextWidth)
   if (subtitle) {
-    context.font = `600 ${axes.fontSize + 1}px Arial`
-    context.fillText(subtitle, canvas.width / 2, 78)
+    context.font = text ? chartTextFont(text.subtitle) : `600 ${axes.fontSize + 1}px Arial`
+    context.fillStyle = text?.subtitle.color ?? axes.textColor
+    context.fillText(subtitle, canvas.width / 2, subtitleY, pageTextWidth)
   }
-  context.font = `${axes.fontSize + 2}px Arial`
-  context.fillText(axes.xLabel, plot.left + plot.width / 2, plot.top + plot.height + 58)
-  context.translate(35, plot.top + plot.height / 2)
+  context.font = text ? chartTextFont(text.axisTitles) : `${axes.fontSize + 2}px Arial`
+  context.fillStyle = text?.axisTitles.color ?? axes.textColor
+  context.fillText(axes.xLabel, plot.left + plot.width / 2, plot.top + plot.height + xTitleOffset, plot.width)
+  context.translate(yTitleX, plot.top + plot.height / 2)
   context.rotate(-Math.PI / 2)
-  context.fillText(axes.yLabel, 0, 0)
+  context.fillText(axes.yLabel, 0, 0, plot.height)
   context.restore()
-  return { left: (canvas.width - titleWidth) / 2, top: 43 - axes.fontSize - 8, width: titleWidth, height: axes.fontSize + 14 }
+  return { left: (canvas.width - titleWidth) / 2, top: titleY - titleSize, width: titleWidth, height: titleSize + 6 }
 }

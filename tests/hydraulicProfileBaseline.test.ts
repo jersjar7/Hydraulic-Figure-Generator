@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { describe, it } from 'node:test'
 import type { HydraulicProfileScene } from '../src/core/types'
+import type { ChartElementBounds } from '../src/features/chart-tools/chartCanvas'
 import {
   HYDRAULIC_PROFILE_FRAMES,
   renderHydraulicProfileDocument,
@@ -45,6 +46,24 @@ const scene: HydraulicProfileScene = {
 }
 
 describe('hydraulic profile renderer', () => {
+  it('resizes a portrait legend to fit larger labels without moving the title', () => {
+    const canvas = createCanvas(1050, 1350) as unknown as HTMLCanvasElement
+    const settings = { ...createDefaultHydraulicProfileSettings(), orientation: 'portrait' as const }
+    const render = (textStyles?: typeof settings.textStyles) => {
+      let elements: ChartElementBounds | undefined
+      renderHydraulicProfileDocument(canvas, { scene, settings: { ...settings, textStyles } }, (bounds) => { elements = bounds })
+      assert.ok(elements?.legend)
+      return { title: elements.title, legend: elements.legend }
+    }
+    const defaults = render()
+    const large = render({ legend: { size: 60, weight: 700, family: 'Georgia' } })
+    assert.deepEqual(large.title, defaults.title)
+    assert.ok(large.legend.width > defaults.legend.width)
+    assert.ok(large.legend.height > defaults.legend.height)
+    assert.ok(large.legend.left > 0 && large.legend.left + large.legend.width < canvas.width)
+    assert.ok(large.legend.top > 0 && large.legend.top + large.legend.height < canvas.height)
+  })
+
   it('keeps the grid visible over opaque ground and water fills', () => {
     const canvas = createCanvas(1500, 900)
     const settings = {

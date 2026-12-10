@@ -1,4 +1,26 @@
 import type { MapElementStyles } from './types'
+import type { MapElementTextStyle } from './contracts/figureElements'
+import type { ChartTextStyle } from './figureTextStyle'
+
+export function mapElementTextStyle(
+  style: MapElementTextStyle,
+  defaultWeight: ChartTextStyle['weight'] = 400,
+): ChartTextStyle {
+  return {
+    family: style.fontFamily ?? 'Segoe UI',
+    weight: style.fontWeight ?? defaultWeight,
+    size: style.fontSize,
+    color: style.textColor,
+  }
+}
+
+export function northLabelTextStyle(style: MapElementStyles['north']) {
+  return mapElementTextStyle({
+    ...style,
+    fontSize: style.fontSize ?? Math.max(12, style.size * 0.2),
+    textColor: style.textColor ?? style.color,
+  }, 700)
+}
 
 const DEFAULT_BOX_STYLE = {
   background: true,

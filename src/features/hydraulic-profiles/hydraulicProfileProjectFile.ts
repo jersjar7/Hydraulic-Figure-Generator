@@ -1,6 +1,7 @@
 import { HYDRAULIC_PROFILES_FIGURE_ID } from '../../core/figureIds'
 import type { ChartMarkup } from '../../core/chartMarkup'
 import { parseChartMarkup } from '../../core/projectFiles/chartMarkupValidation'
+import { validTextOverrides } from '../../core/figureTextStyle'
 import type {
   HydraulicCrossSectionCulvert,
   HydraulicLongitudinalCulvert,
@@ -11,6 +12,7 @@ import type {
 import {
   createDefaultHydraulicProfileSettings,
   defaultHydraulicProfileLineStyle,
+  PROFILE_TEXT_LABELS,
   type HydraulicProfileFigureSettings,
   type HydraulicProfileLineStyle,
 } from './hydraulicProfileSettings'
@@ -228,6 +230,7 @@ function hydrateSettings(
   const defaults = createDefaultHydraulicProfileSettings()
   const incomingStationing = incoming.longitudinalStationing
   const lineLabels = incoming.lineLabels
+  if (!validTextOverrides(incoming.textStyles, PROFILE_TEXT_LABELS)) throw new Error('Profile text styles are malformed.')
   if (lineLabels !== undefined && (
     !lineLabels || typeof lineLabels !== 'object' || Array.isArray(lineLabels)
     || Object.entries(lineLabels).some(([view, labels]) =>

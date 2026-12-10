@@ -10,15 +10,21 @@ import {
 import type { ReactNode } from 'react'
 import { ControlSection } from '../../components/ControlSection'
 import { Toggle } from '../../components/settings/Toggle'
+import { FigureTextFields } from '../../components/settings/FigureTextFields'
+import { updateTextOverrides, type ChartTextStyle } from '../../core/figureTextStyle'
 import { ChartAxesControls } from '../chart-tools/ChartAxesControls'
 import { ChartLayoutControls } from '../chart-tools/ChartLayoutControls'
 import { ChartSeriesControls } from '../chart-tools/ChartSeriesControls'
+import { ChartTextControls } from '../chart-tools/ChartTextControls'
 import type {
   CrossSectionLine,
   WseAssessmentLine,
 } from '../../core/types'
-import type {
-  CrossSectionFigureSettings,
+import {
+  CROSS_SECTION_TEXT_LABELS,
+  crossSectionTextStyles,
+  type CrossSectionFigureSettings,
+  type CrossSectionTextTarget,
 } from './crossSectionSettings'
 import type { CrossSectionSettingsSectionKey } from './crossSectionDefinition'
 import {
@@ -98,6 +104,9 @@ export function CrossSectionSettingsPanel({
     key: Key,
     value: CrossSectionFigureSettings[Key],
   ) => onSettingsChange((current) => ({ ...current, [key]: value }))
+  const text = crossSectionTextStyles(settings)
+  const changeTextStyle = (target: CrossSectionTextTarget, style: Partial<ChartTextStyle> | null) =>
+    onSettingsChange((current) => ({ ...current, textStyles: updateTextOverrides(current.textStyles, target, style) }))
 
   return (
     <ControlSection>
@@ -252,13 +261,19 @@ export function CrossSectionSettingsPanel({
           <ChartLayoutControls
             layout={crossSectionChartLayout(settings)}
             legend={crossSectionChartLegend(settings)}
+            legendTextControls={<FigureTextFields prefix="Legend" style={text.legend}
+              onChange={(style) => changeTextStyle('legend', style)}
+              onReset={settings.textStyles?.legend ? () => changeTextStyle('legend', null) : undefined} />}
             onLayoutChange={(value) => onSettingsChange((current) =>
               applyCrossSectionChartLayout(current, value))}
             onLegendChange={(value) => onSettingsChange((current) =>
               applyCrossSectionChartLegend(current, value))}
           />
+          <ChartTextControls labels={CROSS_SECTION_TEXT_LABELS} styles={text} overrides={settings.textStyles} onChange={changeTextStyle}
+            targets={['title', 'axisTitles', 'axisTicks', 'section', 'direction', 'averages', 'difference']} />
           <ChartAxesControls
             axes={crossSectionChartAxes(settings)}
+            showTextControls={false}
             onChange={(value) => onSettingsChange((current) =>
               applyCrossSectionChartAxes(current, value))}
           />

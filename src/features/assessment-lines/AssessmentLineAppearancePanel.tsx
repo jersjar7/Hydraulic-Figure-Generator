@@ -1,5 +1,7 @@
 import { SettingsGroup } from '../../components/settings/SettingsGroup'
 import { Toggle } from '../../components/settings/Toggle'
+import { FigureTextFields } from '../../components/settings/FigureTextFields'
+import { createDefaultFigureSettings } from '../../core/defaults'
 import type { FigureSettings } from '../../core/types'
 import type { FigureSettingsChange } from '../wse-difference/settingsPanelTypes'
 
@@ -57,33 +59,26 @@ export function AssessmentLineAppearancePanel({
         checked={settings.showAssessmentLabels}
         onChange={(checked) => onSettingsChange('showAssessmentLabels', checked)}
       />
+      <FigureTextFields prefix="Label" minimumSize={6}
+        style={{
+          family: settings.assessmentLabelFontFamily ?? 'Arial', weight: settings.assessmentLabelFontWeight ?? 600,
+          size: settings.assessmentLabelFontSize, color: settings.assessmentLabelColor,
+        }}
+        onChange={({ family, weight, size, color }) => {
+          if (family !== undefined) onSettingsChange('assessmentLabelFontFamily', family)
+          if (weight !== undefined) onSettingsChange('assessmentLabelFontWeight', weight)
+          if (size !== undefined) onSettingsChange('assessmentLabelFontSize', size)
+          if (color !== undefined) onSettingsChange('assessmentLabelColor', color)
+        }}
+        onReset={() => {
+          const { assessmentLabelColor, assessmentLabelFontSize } = createDefaultFigureSettings()
+          onSettingsChange('assessmentLabelFontFamily', undefined)
+          onSettingsChange('assessmentLabelFontWeight', undefined)
+          onSettingsChange('assessmentLabelFontSize', assessmentLabelFontSize)
+          onSettingsChange('assessmentLabelColor', assessmentLabelColor)
+        }}
+      />
       <div className="field-grid two">
-        <label className="field color-field">
-          <span>Label color</span>
-          <input
-            type="color"
-            value={settings.assessmentLabelColor}
-            onChange={(event) =>
-              onSettingsChange('assessmentLabelColor', event.target.value)
-            }
-          />
-        </label>
-        <label className="field">
-          <span>Label size <small>px</small></span>
-          <input
-            type="number"
-            min="6"
-            max="72"
-            step="1"
-            value={settings.assessmentLabelFontSize}
-            onChange={(event) =>
-              onSettingsChange(
-                'assessmentLabelFontSize',
-                numeric(event.target.value, 18),
-              )
-            }
-          />
-        </label>
         <label className="field">
           <span>Label offset <small>px</small></span>
           <input
