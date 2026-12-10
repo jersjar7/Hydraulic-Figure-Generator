@@ -26,6 +26,8 @@ export type HydraulicProfileFigureSettings = {
   showLegend: boolean
   showEarthFill: boolean
   showInundation: boolean
+  groundFillOpacity: number
+  waterFillOpacity: number
   showThalweg: boolean
   yMinimum: number | null
   xMinimum: number | null
@@ -103,6 +105,8 @@ export function createDefaultHydraulicProfileSettings(): HydraulicProfileFigureS
     showLegend: true,
     showEarthFill: true,
     showInundation: true,
+    groundFillOpacity: 100,
+    waterFillOpacity: 22,
     showThalweg: true,
     yMinimum: null,
     xMinimum: null,

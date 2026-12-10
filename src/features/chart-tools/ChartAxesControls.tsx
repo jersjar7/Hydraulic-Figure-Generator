@@ -1,6 +1,7 @@
 import type { ChartAxesSettings } from '../../core/contracts/chartStyle'
 import { CompactFieldGrid } from '../../components/settings/CompactFieldGrid'
 import { Toggle } from '../../components/settings/Toggle'
+import { ChartNumberInput } from './ChartNumberInput'
 
 type Props = {
   axes: ChartAxesSettings
@@ -9,10 +10,6 @@ type Props = {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="field"><span>{label}</span>{children}</label>
-}
-
-function nullableNumber(value: string) {
-  return value === '' ? null : Number(value)
 }
 
 export function ChartAxesControls({ axes, onChange }: Props) {
@@ -28,10 +25,10 @@ export function ChartAxesControls({ axes, onChange }: Props) {
       </CompactFieldGrid>
       {axes.xMinimum !== undefined && <CompactFieldGrid>
         <Field label="X minimum">
-          <input aria-label="X minimum" type="number" step="0.1" placeholder="Auto" value={axes.xMinimum ?? ''} onChange={(event) => onChange({ ...axes, xMinimum: nullableNumber(event.currentTarget.value) })} />
+          <ChartNumberInput aria-label="X minimum" allowBlank placeholder="Auto" value={axes.xMinimum} onValueChange={(xMinimum) => onChange({ ...axes, xMinimum })} />
         </Field>
         <Field label="X maximum">
-          <input aria-label="X maximum" type="number" step="0.1" placeholder="Auto" value={axes.xMaximum ?? ''} onChange={(event) => onChange({ ...axes, xMaximum: nullableNumber(event.currentTarget.value) })} />
+          <ChartNumberInput aria-label="X maximum" allowBlank placeholder="Auto" value={axes.xMaximum ?? null} onValueChange={(xMaximum) => onChange({ ...axes, xMaximum })} />
         </Field>
       </CompactFieldGrid>}
       {axes.xMinimum != null && axes.xMaximum != null && axes.xMinimum >= axes.xMaximum && (
@@ -39,19 +36,19 @@ export function ChartAxesControls({ axes, onChange }: Props) {
       )}
       <CompactFieldGrid>
         <Field label="Y minimum">
-          <input aria-label="Y minimum" type="number" step="0.1" placeholder="Auto" value={axes.yMinimum ?? ''} onChange={(event) => onChange({ ...axes, yMinimum: nullableNumber(event.currentTarget.value) })} />
+          <ChartNumberInput aria-label="Y minimum" allowBlank placeholder="Auto" value={axes.yMinimum} onValueChange={(yMinimum) => onChange({ ...axes, yMinimum })} />
         </Field>
         <Field label="Y maximum">
-          <input aria-label="Y maximum" type="number" step="0.1" placeholder="Auto" value={axes.yMaximum ?? ''} onChange={(event) => onChange({ ...axes, yMaximum: nullableNumber(event.currentTarget.value) })} />
+          <ChartNumberInput aria-label="Y maximum" allowBlank placeholder="Auto" value={axes.yMaximum} onValueChange={(yMaximum) => onChange({ ...axes, yMaximum })} />
         </Field>
       </CompactFieldGrid>
       <Toggle label="Grid" checked={axes.showGrid} onChange={(showGrid) => onChange({ ...axes, showGrid })} />
       <CompactFieldGrid>
         <Field label="Horizontal spacing">
-          <input aria-label="Horizontal grid spacing" type="number" min="0.01" step="0.1" placeholder="Auto" value={axes.xGridSpacing ?? ''} onChange={(event) => onChange({ ...axes, xGridSpacing: nullableNumber(event.currentTarget.value) })} />
+          <ChartNumberInput aria-label="Horizontal grid spacing" allowBlank positive placeholder="Auto" value={axes.xGridSpacing} onValueChange={(xGridSpacing) => onChange({ ...axes, xGridSpacing })} />
         </Field>
         <Field label="Vertical spacing">
-          <input aria-label="Vertical grid spacing" type="number" min="0.01" step="0.1" placeholder="Auto" value={axes.yGridSpacing ?? ''} onChange={(event) => onChange({ ...axes, yGridSpacing: nullableNumber(event.currentTarget.value) })} />
+          <ChartNumberInput aria-label="Vertical grid spacing" allowBlank positive placeholder="Auto" value={axes.yGridSpacing} onValueChange={(yGridSpacing) => onChange({ ...axes, yGridSpacing })} />
         </Field>
       </CompactFieldGrid>
       <CompactFieldGrid>
@@ -71,7 +68,7 @@ export function ChartAxesControls({ axes, onChange }: Props) {
           <input type="color" value={axes.frameColor} onChange={(event) => onChange({ ...axes, frameColor: event.currentTarget.value })} />
         </Field>
         <Field label="Frame width">
-          <input type="number" min="0.5" max="8" step="0.25" value={axes.frameWidth} onChange={(event) => onChange({ ...axes, frameWidth: Math.min(8, Math.max(0.5, Number(event.currentTarget.value) || 0.5)) })} />
+          <ChartNumberInput min={0.5} max={8} value={axes.frameWidth} onValueChange={(frameWidth) => onChange({ ...axes, frameWidth })} />
         </Field>
       </CompactFieldGrid>
     </div>

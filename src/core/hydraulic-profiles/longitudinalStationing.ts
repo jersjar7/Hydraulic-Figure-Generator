@@ -63,6 +63,7 @@ export function resolveLongitudinalStationing({
 export function formatLongitudinalAxisStation(
   profileDistance: number,
   stationStart: number,
+  decimals = 0,
 ) {
-  return formatStation(stationStart + profileDistance)
+  return formatStation(stationStart + profileDistance, decimals)
 }

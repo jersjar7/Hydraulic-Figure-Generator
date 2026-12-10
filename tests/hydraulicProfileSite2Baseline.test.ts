@@ -57,18 +57,17 @@ describe('Site 2 hydraulic profile regression baseline', () => {
     })
   })
 
-  it('maps the Existing preset onto the detected ground and elevation-ranked WSEs', () => {
+  it('selects the detected ground while leaving the other event columns in place', () => {
     const configuration = applyHydraulicProfileStationGround(
       createHydraulicProfilePresetConfiguration('existing'),
-      SITE2_PROFILE_SERIES,
       1,
     )
 
     assert.deepEqual(configuration.definitions, [
-      { slot: 0, name: '500-year', kind: 'wse' },
+      { slot: 0, name: 'Dataset 1', kind: 'wse' },
       { slot: 1, name: 'Existing Ground', kind: 'ground' },
-      { slot: 2, name: '2-year', kind: 'wse' },
-      { slot: 3, name: '100-year', kind: 'wse' },
+      { slot: 2, name: '100-year', kind: 'wse' },
+      { slot: 3, name: '500-year', kind: 'wse' },
     ])
     const dataset = buildHydraulicProfileDataset(
       SITE2_PROFILE_SERIES,

@@ -56,7 +56,7 @@ const GUIDES: Record<SmsInputKind, {
       'In the Map module, create or select an Observation coverage. Draw an observation arc across the channel at each section you need.',
       'Use the Plot Wizard to create an Observation Profile. Select that coverage, the ground elevation and required WSE datasets, and the intended result timestep.',
       'From the plot display options, choose Export and export Text / Data to the clipboard or a file. Paste the numeric Profile Values below or add the .txt file.',
-      'Keep each section\'s datasets together in the same order. In Scenario and Review, match every dataset name and Ground/WSE role to its SMS source.',
+      'Keep each section\'s datasets together in the same order. If the export only shows Distance and Value headings, keep the SMS plot legend handy. Match each column pair to its dataset name and Ground/WSE role in Review.',
     ],
     check: 'The paste should contain repeated Distance / Value column pairs, not an image or a table of section-average results. Figure direction can be flipped in Layout.',
   },

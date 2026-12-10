@@ -11,6 +11,7 @@ import type {
 } from '../../core/types'
 import { ChartAxesControls } from '../chart-tools/ChartAxesControls'
 import { ChartLayoutControls } from '../chart-tools/ChartLayoutControls'
+import { ChartNumberInput } from '../chart-tools/ChartNumberInput'
 import { LongitudinalStationingControls } from '../chart-tools/LongitudinalStationingControls'
 import { ChartSeriesControls } from '../chart-tools/ChartSeriesControls'
 import type { HydraulicProfileSettingsSectionKey } from './hydraulicProfileDefinition'
@@ -111,8 +112,14 @@ export function HydraulicProfileSettingsPanel({
           {view === 'cross-sections' ? <Field label="WSE extent"><select value={settings.clipWseAtGround ? 'clip' : 'raw'} onChange={(event) => update('clipWseAtGround', event.currentTarget.value === 'clip')}><option value="clip">Clip at ground</option><option value="raw">Raw SMS</option></select></Field> : null}
           {settings.clipWseAtGround && grounds.length > 1 ? <Field label="WSE clipping ground"><select value={settings.wseClippingGroundSlot ?? primaryGroundSlot ?? ''} onChange={(event) => update('wseClippingGroundSlot', Number(event.currentTarget.value))}>{grounds.map((line) => <option value={line.datasetSlot} key={line.id}>{line.name}</option>)}</select></Field> : null}
           <Toggle label="Earth fill" checked={settings.showEarthFill} onChange={(value) => update('showEarthFill', value)} />
+          {settings.showEarthFill && <Field label="Ground fill opacity (%)">
+            <ChartNumberInput min={0} max={100} value={settings.groundFillOpacity} onValueChange={(value) => update('groundFillOpacity', value)} />
+          </Field>}
           {settings.showEarthFill && grounds.length > 1 ? <Field label="Earth-fill ground"><select value={settings.earthFillGroundSlot ?? primaryGroundSlot ?? ''} onChange={(event) => update('earthFillGroundSlot', Number(event.currentTarget.value))}>{grounds.map((line) => <option value={line.datasetSlot} key={line.id}>{line.name}</option>)}</select></Field> : null}
           <Toggle label="Inundation shading" checked={settings.showInundation} onChange={(value) => update('showInundation', value)} />
+          {settings.showInundation && <Field label="Water fill opacity (%)">
+            <ChartNumberInput min={0} max={100} value={settings.waterFillOpacity} onValueChange={(value) => update('waterFillOpacity', value)} />
+          </Field>}
           {settings.showInundation && grounds.length > 1 ? <Field label="Shading ground"><select value={settings.inundationGroundSlot ?? primaryGroundSlot ?? ''} onChange={(event) => update('inundationGroundSlot', Number(event.currentTarget.value))}>{grounds.map((line) => <option value={line.datasetSlot} key={line.id}>{line.name}</option>)}</select></Field> : null}
           {settings.showInundation && surfaces.length > 1 ? <Field label="Shading WSE"><select value={settings.inundationSurfaceSlot ?? surfaces[0].datasetSlot} onChange={(event) => update('inundationSurfaceSlot', Number(event.currentTarget.value))}>{surfaces.map((line) => <option value={line.datasetSlot} key={line.id}>{line.name}</option>)}</select></Field> : null}
           {view === 'cross-sections' ? <Toggle label="Thalweg label" checked={settings.showThalweg} onChange={(value) => update('showThalweg', value)} /> : null}

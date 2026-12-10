@@ -17,6 +17,25 @@ function numeric(cell: string | undefined) {
   return Number.isFinite(value) ? value : null
 }
 
+function profileHeading(row: string[], firstColumn: number, count: number) {
+  return row.length >= firstColumn + count * 2 && Array.from({ length: count }, (_, index) => {
+    const column = firstColumn + index * 2
+    return /^distance(?:\s|$)/i.test(row[column]) && /^value(?:[\s:(]|$)/i.test(row[column + 1])
+  }).every(Boolean)
+}
+
+function profileSourceLabels(headerRows: string[][], count: number) {
+  const row = headerRows.findLast((candidate) =>
+    [0, 1].some((firstColumn) => profileHeading(candidate, firstColumn, count)))
+  if (!row) return []
+  const firstColumn = profileHeading(row, 0, count) ? 0 : 1
+  return Array.from({ length: count }, (_, index) => {
+    const valueHeading = row[firstColumn + index * 2 + 1]
+    const name = valueHeading.match(/^value\s*(?::\s*(.+)|\((.+)\))$/i)?.slice(1).find(Boolean)?.trim()
+    return name && !/^(ft|feet|m|meters?)(?:\s+NAVD\s*88)?$/i.test(name) ? name : undefined
+  })
+}
+
 export type SmsParseResult<T> = {
   value: T
   warnings: string[]
@@ -35,7 +54,7 @@ export function parseSmsProfileValues(
 
   const rows = lines.map(splitCells)
   const firstNumericRow = rows.findIndex((row) =>
-    row.some((cell) => numeric(cell) != null),
+    row.some((cell, index) => numeric(cell) != null && numeric(row[index + 1]) != null),
   )
   if (firstNumericRow < 0) {
     return { value: [], warnings: ['No numeric profile values were found.'] }
@@ -58,11 +77,13 @@ export function parseSmsProfileValues(
     dataColumnCount -= 1
   }
 
+  const sourceLabels = profileSourceLabels(rows.slice(0, firstNumericRow), dataColumnCount / 2)
   const series = Array.from(
     { length: dataColumnCount / 2 },
     (_, sourceIndex): SmsProfileSeries => ({
       id: `profile-series-${sourceIndex + 1}`,
       sourceIndex,
+      ...(sourceLabels[sourceIndex] ? { sourceLabel: sourceLabels[sourceIndex] } : {}),
       distances: [],
       elevations: [],
     }),

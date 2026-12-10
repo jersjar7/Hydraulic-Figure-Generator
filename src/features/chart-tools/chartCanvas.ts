@@ -47,7 +47,9 @@ function chartTicks({ minimum, maximum }: ChartNumericDomain, spacing: number | 
   const step = spacing != null && spacing > 0 && span / spacing < 200 ? spacing : niceStep(span, target)
   const start = Math.ceil(minimum / step) * step
   const count = Math.min(200, Math.max(0, Math.floor((maximum - start) / step + 1.00001)))
-  return { step, values: Array.from({ length: count }, (_, index) => start + index * step) }
+  const [mantissa, exponent = '0'] = step.toString().split('e')
+  const decimals = Math.min(15, Math.max(0, (mantissa.split('.')[1]?.length ?? 0) - Number(exponent)))
+  return { decimals, values: Array.from({ length: count }, (_, index) => start + index * step) }
 }
 
 export function chartRgba(hex: string, opacity: number) {
@@ -83,8 +85,9 @@ export function drawChartAxes(
   axes: ChartAxesSettings,
   targetXTicks: number,
   options: {
-    xTick?(value: number): string
-    yTick?(value: number): string
+    xTick?(value: number, decimals: number): string
+    yTick?(value: number, decimals: number): string
+    drawPlotFills?(x: (value: number) => number, y: (value: number) => number): void
     reverseX?: boolean
   } = {},
 ) {
@@ -100,6 +103,7 @@ export function drawChartAxes(
   context.save()
   context.fillStyle = axes.plotBackgroundColor
   context.fillRect(plot.left, plot.top, plot.width, plot.height)
+  options.drawPlotFills?.(x, y)
   context.font = `${axes.fontSize}px Arial`
   context.fillStyle = axes.textColor
   context.textAlign = 'center'
@@ -116,7 +120,7 @@ export function drawChartAxes(
     }
     context.fillStyle = axes.textColor
     context.fillText(
-      options.xTick?.(value) ?? value.toFixed(xTicks.step < 1 ? 1 : 0),
+      options.xTick?.(value, xTicks.decimals) ?? value.toFixed(xTicks.decimals),
       location,
       plot.top + plot.height + 12,
     )
@@ -135,7 +139,7 @@ export function drawChartAxes(
     }
     context.fillStyle = axes.textColor
     context.fillText(
-      options.yTick?.(value) ?? value.toFixed(yTicks.step < 1 ? 1 : 0),
+      options.yTick?.(value, yTicks.decimals) ?? value.toFixed(yTicks.decimals),
       plot.left - 12,
       location,
     )

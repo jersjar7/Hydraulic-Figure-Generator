@@ -226,7 +226,7 @@ export function HydraulicProfilesWorkspace() {
           summaryText={summaryText}
           profileText={profileText}
           longitudinalProfileText={longitudinalProfileText}
-          longitudinalSeriesCount={analysis.parsedLongitudinal.value.length}
+          longitudinalSeries={analysis.parsedLongitudinal.value}
           dataset={view === 'longitudinal' ? { ...dataset, configuration: source.configuration } : dataset}
           summaryRows={parsedSummary.value}
           selectedSectionId={selectedSectionId}

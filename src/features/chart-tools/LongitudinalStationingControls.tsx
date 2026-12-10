@@ -1,5 +1,6 @@
 import { Toggle } from '../../components/settings/Toggle'
 import type { LongitudinalStationingSettings } from '../../core/types'
+import { ChartNumberInput } from './ChartNumberInput'
 
 type Props = {
   settings: LongitudinalStationingSettings
@@ -16,15 +17,11 @@ export function LongitudinalStationingControls({ settings, onChange }: Props) {
     <>
       <label className="field">
         <span>Initial station (ft)</span>
-        <input
-          type="number"
-          step="1"
-          value={settings.initialStation ?? ''}
+        <ChartNumberInput
+          allowBlank
+          value={settings.initialStation}
           placeholder="Auto from Summary Table"
-          onChange={(event) => {
-            const value = event.currentTarget.value
-            update('initialStation', value === '' ? null : Number(value))
-          }}
+          onValueChange={(value) => update('initialStation', value)}
         />
       </label>
       <label className="field">

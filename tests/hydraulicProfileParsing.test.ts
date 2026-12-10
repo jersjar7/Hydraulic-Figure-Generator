@@ -25,7 +25,19 @@ describe('SMS hydraulic profile parsing', () => {
     assert.equal(parsed.value.length, 8)
     assert.deepEqual(parsed.value[0].distances, [0, 10, 20])
     assert.deepEqual(parsed.value[0].elevations, [57, 54.78, 57])
+    assert.ok(parsed.value.every(({ sourceLabel }) => sourceLabel === undefined))
     assert.deepEqual(parsed.warnings, [])
+  })
+
+  it('reads explicit event headings even when the two flood curves trade elevation order', () => {
+    const values = [
+      'Distance\tValue (ft)\tDistance\tValue (2080 100-year)\tDistance\tValue: 500-year',
+      '1\t0\t70.12345\t0\t73.45\t0\t73.65',
+      '2\t10\t70.5\t10\t73.85\t10\t73.75',
+    ].join('\n')
+    const { value } = parseSmsProfileValues(values)
+    assert.deepEqual(value.map(({ sourceLabel }) => sourceLabel), [undefined, '2080 100-year', '500-year'])
+    assert.deepEqual(value.map(({ elevations }) => elevations), [[70.12345, 70.5], [73.45, 73.85], [73.65, 73.75]])
   })
 
   it('reads station and Z-min columns from a Summary Table', () => {

@@ -299,6 +299,8 @@ function hydrateSettings(
   ) throw new Error('Profile direction settings must be boolean values.')
   if (
     !Number.isFinite(settings.fontSize)
+    || [settings.groundFillOpacity, settings.waterFillOpacity]
+      .some((value) => !Number.isFinite(value) || value < 0 || value > 100)
     || [settings.xMinimum, settings.xMaximum, settings.longitudinalXMinimum, settings.longitudinalXMaximum]
       .some((value) => value !== null && !Number.isFinite(value))
     || settings.fontSize < 8

@@ -18,8 +18,7 @@ import {
   hydraulicProfileChartSeries,
 } from './hydraulicProfileChartStyle'
 import {
-  drawHydraulicProfileEarthFill,
-  drawHydraulicProfileInundation,
+  drawHydraulicProfileFills,
   drawHydraulicProfileLineSegments,
   HYDRAULIC_PROFILE_FRAMES,
   hydraulicProfileLinePoints,
@@ -84,20 +83,13 @@ export function renderHydraulicLongitudinalDocument(
     axes,
     portrait ? 6 : 10,
     {
-      xTick: (value) => formatLongitudinalAxisStation(value, scene.stationStart),
+      xTick: (value, decimals) => formatLongitudinalAxisStation(value, scene.stationStart, decimals),
       reverseX: settings.reverseLongitudinalAxis,
+      drawPlotFills: (x, y) => drawHydraulicProfileFills(context, plot, settings, scene.grounds, scene.surfaces, scene.grounds[0], x, y),
     },
   )
 
-  const primaryGround = scene.grounds[0]
-  const primarySurface = scene.surfaces[0]
   clipChartToPlot(context, plot)
-  if (settings.showEarthFill && primaryGround) {
-    drawHydraulicProfileEarthFill(context, primaryGround, x, y, plot.top + plot.height)
-  }
-  if (settings.showInundation && primaryGround && primarySurface) {
-    drawHydraulicProfileInundation(context, primaryGround, primarySurface, x, y)
-  }
   visibleLines.forEach((line) => drawHydraulicProfileLineSegments(
     context,
     hydraulicProfileLineSegments(line),

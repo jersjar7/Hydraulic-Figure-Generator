@@ -4,6 +4,7 @@ import type {
 } from '../../core/contracts/chartStyle'
 import { CompactFieldGrid } from '../../components/settings/CompactFieldGrid'
 import { Toggle } from '../../components/settings/Toggle'
+import { ChartNumberInput } from './ChartNumberInput'
 
 type Props = {
   layout: ChartLayoutSettings
@@ -68,16 +69,11 @@ export function ChartLayoutControls({
               />
             </Field>
             <Field label="Fill opacity">
-              <input
-                type="number"
-                min="0"
-                max="1"
-                step="0.05"
+              <ChartNumberInput
+                min={0}
+                max={1}
                 value={legend.backgroundOpacity}
-                onChange={(event) => onLegendChange({
-                  ...legend,
-                  backgroundOpacity: Math.min(1, Math.max(0, Number(event.currentTarget.value) || 0)),
-                })}
+                onValueChange={(backgroundOpacity) => onLegendChange({ ...legend, backgroundOpacity })}
               />
             </Field>
           </CompactFieldGrid>

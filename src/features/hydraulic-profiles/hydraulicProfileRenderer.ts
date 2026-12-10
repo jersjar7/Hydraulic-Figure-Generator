@@ -22,6 +22,7 @@ import {
   drawChartLegend,
   chartRange,
   clipChartToPlot,
+  chartRgba,
   type ChartElementBounds,
   type ChartPlotFrame,
 } from '../chart-tools/chartCanvas'
@@ -70,15 +71,15 @@ export function drawHydraulicProfileLineSegments(
   context.restore()
 }
 
-export function drawHydraulicProfileEarthFill(
+function drawHydraulicProfileEarthFill(
   context: CanvasRenderingContext2D,
   ground: HydraulicProfileLine,
   x: (value: number) => number,
   y: (value: number) => number,
   bottom: number,
+  opacity: number,
 ) {
-  context.save()
-  context.fillStyle = '#eee6da'
+  context.fillStyle = chartRgba('#eee6da', opacity)
   hydraulicProfileLineSegments(ground).forEach((points) => {
     if (points.length < 2) return
     context.beginPath()
@@ -88,19 +89,17 @@ export function drawHydraulicProfileEarthFill(
     context.closePath()
     context.fill()
   })
-  context.restore()
 }
 
-export function drawHydraulicProfileInundation(
+function drawHydraulicProfileInundation(
   context: CanvasRenderingContext2D,
   ground: HydraulicProfileLine,
-  surface: HydraulicProfileLine | undefined,
+  surface: HydraulicProfileLine,
   x: (value: number) => number,
   y: (value: number) => number,
+  opacity: number,
 ) {
-  if (!surface) return
-  context.save()
-  context.fillStyle = 'rgba(54, 145, 209, 0.22)'
+  context.fillStyle = chartRgba('#3691d1', opacity)
   clipHydraulicProfileLineAtGround(surface, ground).forEach((wet) => {
     if (wet.length < 2) return
     const groundElevations = wet.map(({ distance }) =>
@@ -118,6 +117,28 @@ export function drawHydraulicProfileInundation(
     context.closePath()
     context.fill()
   })
+}
+
+export function drawHydraulicProfileFills(
+  context: CanvasRenderingContext2D,
+  plot: ChartPlotFrame,
+  settings: HydraulicProfileFigureSettings,
+  grounds: HydraulicProfileLine[],
+  surfaces: HydraulicProfileLine[],
+  primaryGround: HydraulicProfileLine | null | undefined,
+  x: (value: number) => number,
+  y: (value: number) => number,
+) {
+  const ground = grounds.find(({ datasetSlot }) => datasetSlot === settings.earthFillGroundSlot) ?? primaryGround
+  const waterGround = grounds.find(({ datasetSlot }) => datasetSlot === settings.inundationGroundSlot) ?? ground
+  const water = surfaces.find(({ datasetSlot }) => datasetSlot === settings.inundationSurfaceSlot) ?? surfaces[0]
+  clipChartToPlot(context, plot)
+  if (settings.showEarthFill && ground && settings.groundFillOpacity > 0) {
+    drawHydraulicProfileEarthFill(context, ground, x, y, plot.top + plot.height, settings.groundFillOpacity / 100)
+  }
+  if (settings.showInundation && waterGround && water && settings.waterFillOpacity > 0) {
+    drawHydraulicProfileInundation(context, waterGround, water, x, y, settings.waterFillOpacity / 100)
+  }
   context.restore()
 }
 
@@ -184,28 +205,21 @@ export function renderHydraulicProfileDocument(
     { minimum: yMinimum, maximum: yMaximum },
     axes,
     portrait ? 6 : 10,
-    { reverseX: settings.reverseCrossSectionAxis },
+    {
+      reverseX: settings.reverseCrossSectionAxis,
+      drawPlotFills: (x, y) => drawHydraulicProfileFills(
+        context, plot, settings, scene.section.grounds, scene.section.surfaces, scene.section.primaryGround, x, y,
+      ),
+    },
   )
 
   const earthFillGround = scene.section.grounds.find(
     ({ datasetSlot }) => datasetSlot === settings.earthFillGroundSlot,
   ) ?? scene.section.primaryGround
-  const inundationGround = scene.section.grounds.find(
-    ({ datasetSlot }) => datasetSlot === settings.inundationGroundSlot,
-  ) ?? earthFillGround
-  const inundationSurface = scene.section.surfaces.find(
-    ({ datasetSlot }) => datasetSlot === settings.inundationSurfaceSlot,
-  ) ?? scene.section.surfaces[0]
   const wseClippingGround = scene.section.grounds.find(
     ({ datasetSlot }) => datasetSlot === settings.wseClippingGroundSlot,
   ) ?? earthFillGround ?? scene.section.primaryGround
   clipChartToPlot(context, plot)
-  if (settings.showEarthFill && earthFillGround) {
-    drawHydraulicProfileEarthFill(context, earthFillGround, x, y, plot.top + plot.height)
-  }
-  if (settings.showInundation && inundationGround) {
-    drawHydraulicProfileInundation(context, inundationGround, inundationSurface, x, y)
-  }
   lines.filter((profileLine) => visibleSlots.has(profileLine.datasetSlot)).forEach((profileLine) => drawHydraulicProfileLineSegments(
     context,
     settings.clipWseAtGround && profileLine.kind === 'wse' && wseClippingGround

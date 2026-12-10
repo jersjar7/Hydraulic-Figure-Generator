@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { chartLineDash, chartLinePattern } from '../../core/chartStyle'
+import { ChartNumberInput } from '../chart-tools/ChartNumberInput'
 import type {
   HydraulicCrossSectionCulvert,
   HydraulicCulvertKind,
@@ -77,21 +78,21 @@ export function HydraulicProfileStructuresPanel({
         {crossSectionCulvert ? <>
           <Field label="Legend name"><input value={crossSectionCulvert.name} onChange={(event) => updateCross({ name: event.currentTarget.value })} /></Field>
           <div className="field-grid two">
-            <Field label="Scour (ft)"><input type="number" step="0.1" value={crossSectionCulvert.scour} onChange={(event) => updateCross({ scour: Number(event.currentTarget.value) || 0 })} /></Field>
-            <Field label="Bed (ft)"><input type="number" min="0" step="0.1" value={crossSectionCulvert.bed} onChange={(event) => updateCross({ bed: Math.max(0, Number(event.currentTarget.value) || 0) })} /></Field>
-            <Field label="Center X"><input type="number" step="0.1" placeholder="Thalweg" value={crossSectionCulvert.center ?? ''} onChange={(event) => updateCross({ center: event.currentTarget.value === '' ? null : Number(event.currentTarget.value) })} /></Field>
+            <Field label="Scour (ft)"><ChartNumberInput min={0} value={crossSectionCulvert.scour} onValueChange={(scour) => updateCross({ scour })} /></Field>
+            <Field label="Bed (ft)"><ChartNumberInput min={0} value={crossSectionCulvert.bed} onValueChange={(bed) => updateCross({ bed })} /></Field>
+            <Field label="Center X"><ChartNumberInput allowBlank placeholder="Thalweg" value={crossSectionCulvert.center} onValueChange={(center) => updateCross({ center })} /></Field>
             {crossSectionCulvert.kind === 'box' || crossSectionCulvert.kind === 'ellipse' ? <>
-              <Field label="Width (ft)"><input type="number" min="0.1" step="0.1" value={crossSectionCulvert.width} onChange={(event) => updateCross({ width: Math.max(0.1, Number(event.currentTarget.value) || 0.1) })} /></Field>
-              <Field label="Height (ft)"><input type="number" min="0.1" step="0.1" value={crossSectionCulvert.height} onChange={(event) => updateCross({ height: Math.max(0.1, Number(event.currentTarget.value) || 0.1) })} /></Field>
+              <Field label="Width (ft)"><ChartNumberInput positive value={crossSectionCulvert.width} onValueChange={(width) => updateCross({ width })} /></Field>
+              <Field label="Height (ft)"><ChartNumberInput positive value={crossSectionCulvert.height} onValueChange={(height) => updateCross({ height })} /></Field>
             </> : null}
             {crossSectionCulvert.kind === 'arch' ? <>
-              <Field label="Span (ft)"><input type="number" min="0.1" step="0.1" value={crossSectionCulvert.span} onChange={(event) => updateCross({ span: Math.max(0.1, Number(event.currentTarget.value) || 0.1) })} /></Field>
-              <Field label="Leg height (ft)"><input type="number" min="0" step="0.1" value={crossSectionCulvert.legHeight} onChange={(event) => updateCross({ legHeight: Math.max(0, Number(event.currentTarget.value) || 0) })} /></Field>
-              <Field label="Rise (ft)"><input type="number" min="0.1" step="0.1" value={crossSectionCulvert.rise} onChange={(event) => updateCross({ rise: Math.max(0.1, Number(event.currentTarget.value) || 0.1) })} /></Field>
+              <Field label="Span (ft)"><ChartNumberInput positive value={crossSectionCulvert.span} onValueChange={(span) => updateCross({ span })} /></Field>
+              <Field label="Leg height (ft)"><ChartNumberInput min={0} value={crossSectionCulvert.legHeight} onValueChange={(legHeight) => updateCross({ legHeight })} /></Field>
+              <Field label="Rise (ft)"><ChartNumberInput positive value={crossSectionCulvert.rise} onValueChange={(rise) => updateCross({ rise })} /></Field>
             </> : null}
-            {crossSectionCulvert.kind === 'circle' ? <Field label="Diameter (ft)"><input type="number" min="0.1" step="0.1" value={crossSectionCulvert.diameter} onChange={(event) => updateCross({ diameter: Math.max(0.1, Number(event.currentTarget.value) || 0.1) })} /></Field> : null}
+            {crossSectionCulvert.kind === 'circle' ? <Field label="Diameter (ft)"><ChartNumberInput positive value={crossSectionCulvert.diameter} onValueChange={(diameter) => updateCross({ diameter })} /></Field> : null}
             <Field label="Color"><input type="color" value={crossSectionCulvert.color} onChange={(event) => updateCross({ color: event.currentTarget.value })} /></Field>
-            <Field label="Culvert stroke width"><input type="number" min="0.5" max="8" step="0.25" value={crossSectionCulvert.lineWidth} onChange={(event) => updateCross({ lineWidth: Math.min(8, Math.max(0.5, Number(event.currentTarget.value) || 0.5)) })} /></Field>
+            <Field label="Culvert stroke width"><ChartNumberInput positive value={crossSectionCulvert.lineWidth} onValueChange={(lineWidth) => updateCross({ lineWidth })} /></Field>
           </div>
         </> : null}
       </div>
@@ -101,11 +102,10 @@ export function HydraulicProfileStructuresPanel({
   const points = longitudinalScene?.lines.flatMap((line) => line.distances.map((distance, index) => ({ distance, elevation: line.elevations[index] }))).filter((point): point is { distance: number; elevation: number } => point.elevation != null && Number.isFinite(point.distance)) ?? []
   const stationStart = longitudinalScene?.stationStart ?? 0
   const updateStation = (end: 'leftStation' | 'rightStation', station: number) => {
-    if (!selected || !Number.isFinite(station)) return
+    if (!selected) return
     const distance = station - stationStart
-    updateLongitudinal(end === 'leftStation'
-      ? { leftStation: Math.min(distance, selected.rightStation - 0.01) }
-      : { rightStation: Math.max(distance, selected.leftStation + 0.01) })
+    const valid = end === 'leftStation' ? distance < selected.rightStation : distance > selected.leftStation
+    if (valid) updateLongitudinal({ [end]: distance })
   }
   const add = () => {
     if (points.length === 0) return
@@ -126,14 +126,14 @@ export function HydraulicProfileStructuresPanel({
         <Field label="Selected culvert"><select value={selectedId} onChange={(event) => setSelectedId(event.currentTarget.value)}>{longitudinalCulverts.map((culvert) => <option value={culvert.id} key={culvert.id}>{culvert.name}</option>)}</select></Field>
         <Field label="Legend name"><input value={selected.name} onChange={(event) => updateLongitudinal({ name: event.currentTarget.value })} /></Field>
         <div className="field-grid two">
-          <Field label="Lower station (ft)"><input type="number" step="any" value={stationStart + selected.leftStation} onChange={(event) => updateStation('leftStation', event.currentTarget.valueAsNumber)} /></Field>
-          <Field label="Upper station (ft)"><input type="number" step="any" value={stationStart + selected.rightStation} onChange={(event) => updateStation('rightStation', event.currentTarget.valueAsNumber)} /></Field>
-          <Field label="Lower-station invert (ft)"><input type="number" step="0.1" value={selected.invertLeft} onChange={(event) => updateLongitudinal({ invertLeft: Number(event.currentTarget.value) })} /></Field>
-          <Field label="Upper-station invert (ft)"><input type="number" step="0.1" value={selected.invertRight} onChange={(event) => updateLongitudinal({ invertRight: Number(event.currentTarget.value) })} /></Field>
-          <Field label="Height"><input type="number" min="0.1" step="0.1" value={selected.height} onChange={(event) => updateLongitudinal({ height: Math.max(0.1, Number(event.currentTarget.value) || 0.1) })} /></Field>
+          <Field label="Lower station (ft)"><ChartNumberInput value={stationStart + selected.leftStation} onValueChange={(station) => updateStation('leftStation', station)} /></Field>
+          <Field label="Upper station (ft)"><ChartNumberInput value={stationStart + selected.rightStation} onValueChange={(station) => updateStation('rightStation', station)} /></Field>
+          <Field label="Lower-station invert (ft)"><ChartNumberInput value={selected.invertLeft} onValueChange={(invertLeft) => updateLongitudinal({ invertLeft })} /></Field>
+          <Field label="Upper-station invert (ft)"><ChartNumberInput value={selected.invertRight} onValueChange={(invertRight) => updateLongitudinal({ invertRight })} /></Field>
+          <Field label="Height"><ChartNumberInput positive value={selected.height} onValueChange={(height) => updateLongitudinal({ height })} /></Field>
           <Field label="Color"><input type="color" value={selected.color} onChange={(event) => updateLongitudinal({ color: event.currentTarget.value })} /></Field>
           <Field label="Line style"><select value={chartLinePattern({ color: selected.color, width: selected.lineWidth, dash: selected.dash })} onChange={(event) => updateLongitudinal({ dash: chartLineDash(event.currentTarget.value as 'solid' | 'dashed' | 'dotted' | 'dash-dot') })}><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="dash-dot">Dash-dot</option></select></Field>
-          <Field label="Culvert stroke width"><input type="number" min="0.5" max="8" step="0.25" value={selected.lineWidth} onChange={(event) => updateLongitudinal({ lineWidth: Math.min(8, Math.max(0.5, Number(event.currentTarget.value) || 0.5)) })} /></Field>
+          <Field label="Culvert stroke width"><ChartNumberInput positive value={selected.lineWidth} onValueChange={(lineWidth) => updateLongitudinal({ lineWidth })} /></Field>
         </div>
         <button className="button danger full" type="button" onClick={() => onLongitudinalCulvertsChange(longitudinalCulverts.filter(({ id }) => id !== selected.id))}><Trash2 size={15} /> Remove selected culvert</button>
       </> : null}

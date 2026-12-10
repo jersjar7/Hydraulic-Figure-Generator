@@ -8,6 +8,7 @@ import {
   chartLinePattern,
   withChartLinePattern,
 } from '../../core/chartStyle'
+import { ChartNumberInput } from './ChartNumberInput'
 
 type Props<Id extends string | number> = {
   series: readonly ChartSeriesControl<Id>[]
@@ -53,7 +54,7 @@ export function ChartSeriesControls<Id extends string | number>({
           </div>
           <div className="chart-series-fields">
             <label><span>Color</span><input aria-label={`${item.label} color`} type="color" value={item.style.color} onChange={(event) => onStyleChange(item.id, { ...item.style, color: event.currentTarget.value })} /></label>
-            <label><span>Width</span><input aria-label={`${item.label} width`} type="number" min="0.5" max="8" step="0.25" value={item.style.width} onChange={(event) => onStyleChange(item.id, { ...item.style, width: Math.min(8, Math.max(0.5, Number(event.currentTarget.value) || 0.5)) })} /></label>
+            <label><span>Width</span><ChartNumberInput aria-label={`${item.label} width`} min={0.5} max={8} value={item.style.width} onValueChange={(width) => onStyleChange(item.id, { ...item.style, width })} /></label>
             <label><span>Pattern</span><select aria-label={`${item.label} pattern`} value={chartLinePattern(item.style)} onChange={(event) => onStyleChange(item.id, withChartLinePattern(item.style, event.currentTarget.value as ChartLinePattern))}><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="dash-dot">Dash-dot</option></select></label>
           </div>
         </div>

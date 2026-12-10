@@ -30,7 +30,7 @@ describe('HydraulicProfileInputPanel', () => {
         summaryText=""
         profileText=""
         longitudinalProfileText=""
-        longitudinalSeriesCount={0}
+        longitudinalSeries={[]}
         dataset={dataset}
         summaryRows={[]}
         selectedSectionId=""
@@ -101,7 +101,7 @@ describe('HydraulicProfileInputPanel', () => {
         summaryText="summary"
         profileText="profile"
         longitudinalProfileText=""
-        longitudinalSeriesCount={0}
+        longitudinalSeries={[]}
         dataset={dataset}
         summaryRows={[{ reach: 'Site2', station: 44, zMinimum: 25 }]}
         selectedSectionId="profile-section-1"
@@ -156,7 +156,7 @@ describe('HydraulicProfileInputPanel', () => {
         summaryText="summary"
         profileText="profile"
         longitudinalProfileText=""
-        longitudinalSeriesCount={0}
+        longitudinalSeries={[]}
         dataset={dataset}
         summaryRows={[{ reach: 'Site2', station: 44, zMinimum: 28 }]}
         selectedSectionId="profile-section-1"
@@ -200,7 +200,7 @@ describe('HydraulicProfileInputPanel', () => {
         summaryText="summary"
         profileText="profile"
         longitudinalProfileText=""
-        longitudinalSeriesCount={0}
+        longitudinalSeries={[]}
         dataset={dataset}
         summaryRows={summaryRows}
         selectedSectionId="profile-section-1"
@@ -223,11 +223,11 @@ describe('HydraulicProfileInputPanel', () => {
     )
     expect(screen.getByLabelText('Station-order ground')).toHaveValue('')
 
-    await user.click(screen.getByRole('button', { name: 'Apply Dataset 2 mapping' }))
+    await user.click(screen.getByRole('button', { name: 'Use Dataset 2 as station ground' }))
     expect(onDatasetConfigurationChange).toHaveBeenLastCalledWith(expect.objectContaining({
       stationReferenceSlot: 1,
       definitions: [
-        expect.objectContaining({ slot: 0, name: '2-year', kind: 'wse' }),
+        expect.objectContaining({ slot: 0, name: 'Dataset 1', kind: 'wse' }),
         expect.objectContaining({ slot: 1, name: 'Existing Ground', kind: 'ground' }),
         expect.objectContaining({ slot: 2, name: '100-year', kind: 'wse' }),
         expect.objectContaining({ slot: 3, name: '500-year', kind: 'wse' }),

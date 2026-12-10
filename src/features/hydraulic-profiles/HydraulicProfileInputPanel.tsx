@@ -18,6 +18,7 @@ import type {
   HydraulicProfileDatasetConfiguration,
   HydraulicProfileLineKind,
   HydraulicProfileView,
+  SmsProfileSeries,
   SmsSummaryRow,
 } from '../../core/types'
 import { analyzeHydraulicProfileStationReferences } from '../../core/hydraulic-profiles/analyzeStationReferences'
@@ -41,7 +42,7 @@ type Props = {
   summaryText: string
   profileText: string
   longitudinalProfileText: string
-  longitudinalSeriesCount: number
+  longitudinalSeries: SmsProfileSeries[]
   dataset: HydraulicProfileDataset
   summaryRows: SmsSummaryRow[]
   selectedSectionId: string
@@ -88,7 +89,7 @@ export function HydraulicProfileInputPanel({
   summaryText,
   profileText,
   longitudinalProfileText,
-  longitudinalSeriesCount,
+  longitudinalSeries,
   dataset,
   summaryRows,
   selectedSectionId,
@@ -117,6 +118,23 @@ export function HydraulicProfileInputPanel({
     : null
   const issue = activeInputIssue ?? guided?.issue
   const selected = dataset.sections.find((section) => section.id === selectedSectionId) ?? null
+  const longitudinalSeriesCount = longitudinalSeries.length
+  const groups = longitudinal ? [longitudinalSeries] : dataset.sections.map(({ sourceSeries }) => sourceSeries)
+  const namesBySlot = new Map((dataset.configuration?.definitions ?? []).map(({ slot }) => [
+    slot, new Set(groups.flatMap((series) => series[slot]?.sourceLabel ? [series[slot].sourceLabel] : [])),
+  ]))
+  const sourceNames = [...namesBySlot.values()]
+  const applySourceNames = () => {
+    const configuration = dataset.configuration
+    if (!configuration) return
+    onDatasetConfigurationChange({
+      ...configuration,
+      definitions: configuration.definitions.map((definition) => {
+        const names = namesBySlot.get(definition.slot)
+        return names?.size === 1 ? { ...definition, name: [...names][0] } : definition
+      }),
+    })
+  }
   const referenceScores = analyzeHydraulicProfileStationReferences(
     dataset.sections.flatMap(({ sourceSeries }) => sourceSeries),
     summaryRows,
@@ -149,7 +167,6 @@ export function HydraulicProfileInputPanel({
     if (!dataset.configuration) return
     onDatasetConfigurationChange(applyHydraulicProfileStationGround(
       dataset.configuration,
-      dataset.sections.flatMap(({ sourceSeries }) => sourceSeries),
       slot,
     ))
   }
@@ -217,7 +234,7 @@ export function HydraulicProfileInputPanel({
         {active === 'scenario' ? (
           <div className="profile-input-stack">
             <label className="field"><span>Condition label</span><input aria-label="Condition label" placeholder="Optional" value={conditionLabel} onChange={(event) => onConditionLabelChange(event.currentTarget.value)} /></label>
-            <div className="profile-input-header"><strong>Dataset preset</strong><small>Starting point</small></div>
+            <div className="profile-input-header"><strong>Dataset preset</strong><small>Starting point in SMS column order</small></div>
             <div className="profile-preset-buttons" role="group" aria-label="Dataset preset">
               {HYDRAULIC_PROFILE_PRESETS.map((preset) => (
                 <button
@@ -301,7 +318,9 @@ export function HydraulicProfileInputPanel({
             )} /></label>}
             {(longitudinal || selected) && dataset.configuration ? <>
               <div className="profile-input-header"><strong>Dataset definitions</strong>{!longitudinal && <small>Apply to every station</small>}</div>
-              {guided && <p className="field-help">Identify the SMS name and role of each dataset. Use Scenario for presets or to change the count.</p>}
+              {guided && <p className="field-help">Verify dataset names and roles in SMS column order. For unnamed columns, copy names from the SMS plot legend. The 500-year and 2080 100-year curves can occur in either elevation order. Scenario presets fill names in column order for you to check.</p>}
+              {sourceNames.some((names) => names.size === 1) && <button className="button secondary compact" type="button" onClick={applySourceNames}>Use names from SMS headers</button>}
+              {sourceNames.some((names) => names.size > 1) && <p className="field-help" role="status">SMS names differ across stations in at least one column. Check the export uses the same dataset order at every station.</p>}
               {!longitudinal && <label className="field"><span title="Sections are sorted by this ground profile's thalweg and paired with Summary Table stations in station order.">Station-order ground</span><select aria-label="Station-order ground" value={dataset.configuration.stationReferenceSlot ?? ''} onChange={(event) => event.currentTarget.value === '' ? onDatasetConfigurationChange({ ...dataset.configuration!, stationReferenceSlot: null }) : assignStationGround(Number(event.currentTarget.value))}><option value="">{guided ? 'Choose the verified ground dataset' : dataset.mappingStatus.recommendedSlot == null ? 'Detect from profile minima' : `Detected Dataset ${dataset.mappingStatus.recommendedSlot + 1}`}</option>{dataset.configuration.definitions.map((definition) => {
                 const score = referenceScores.find(({ slot }) => slot === definition.slot)
                 return <option value={definition.slot} key={definition.slot}>{`Dataset ${definition.slot + 1}: ${definition.name}${score ? ` · lowest in ${score.lowestSectionCount}/${score.sectionCount}` : ''}`}</option>
@@ -309,7 +328,7 @@ export function HydraulicProfileInputPanel({
               {!longitudinal && (!dataset.mappingStatus.ready || (guided && dataset.configuration.stationReferenceSlot == null)) && bestReference && dataset.mappingStatus.referenceSlot === bestReference.slot ? (
                 <div className="profile-reference-suggestion">
                   <span>Dataset {bestReference.slot + 1} is lowest in {bestReference.lowestSectionCount} of {bestReference.sectionCount} sections. Verify that it is the station ground in SMS.</span>
-                  <button className="button secondary compact" type="button" onClick={() => assignStationGround(bestReference.slot)}>Apply Dataset {bestReference.slot + 1} mapping</button>
+                  <button className="button secondary compact" type="button" onClick={() => assignStationGround(bestReference.slot)}>Use Dataset {bestReference.slot + 1} as station ground</button>
                 </div>
               ) : null}
               <div className="profile-definition-list">
@@ -318,6 +337,7 @@ export function HydraulicProfileInputPanel({
                     <span>Dataset {definition.slot + 1}</span>
                     <input aria-label={`Dataset ${definition.slot + 1} legend name`} value={definition.name} onChange={(event) => updateDefinition(definition.slot, { name: event.currentTarget.value })} />
                     <select aria-label={`Dataset ${definition.slot + 1} type`} value={definition.kind} onChange={(event) => updateDefinition(definition.slot, { kind: event.currentTarget.value as HydraulicProfileLineKind })}><option value="ground">Ground</option><option value="wse">WSE</option><option value="other">Other</option></select>
+                    {namesBySlot.get(definition.slot)?.size === 1 && <small>SMS header · {namesBySlot.get(definition.slot)?.values().next().value}</small>}
                     {selected && !longitudinal && <small>Min {seriesMinimum(selected.sourceSeries[definition.slot]?.elevations ?? [])} ft{bestReference?.slot === definition.slot ? ' · Suggested ground' : ''}</small>}
                   </div>
                 ))}

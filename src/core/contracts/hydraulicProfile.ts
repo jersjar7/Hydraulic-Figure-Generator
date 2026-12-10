@@ -7,6 +7,7 @@ export type SmsSummaryRow = {
 export type SmsProfileSeries = {
   id: string
   sourceIndex: number
+  sourceLabel?: string
   distances: number[]
   elevations: Array<number | null>
 }

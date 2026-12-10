@@ -45,6 +45,27 @@ const scene: HydraulicProfileScene = {
 }
 
 describe('hydraulic profile renderer', () => {
+  it('keeps the grid visible over opaque ground and water fills', () => {
+    const canvas = createCanvas(1500, 900)
+    const settings = {
+      ...createDefaultHydraulicProfileSettings(),
+      xMinimum: 0, xMaximum: 40, yMinimum: 50, yMaximum: 60,
+      xGridSpacing: 10, yGridSpacing: 1,
+      groundFillOpacity: 100, waterFillOpacity: 100,
+    }
+    const pixel = (x: number, y: number) => [...canvas.getContext('2d').getImageData(x, y, 1, 1).data]
+    renderHydraulicProfileDocument(canvas as unknown as HTMLCanvasElement, { scene, settings })
+    const groundOnGrid = pixel(445, 703)
+    const waterOnGrid = pixel(770, 472)
+    renderHydraulicProfileDocument(canvas as unknown as HTMLCanvasElement, {
+      scene, settings: { ...settings, showGrid: false },
+    })
+    assert.deepEqual(pixel(445, 703), [238, 230, 218, 255])
+    assert.deepEqual(pixel(770, 472), [54, 145, 209, 255])
+    assert.notDeepEqual(groundOnGrid, pixel(445, 703))
+    assert.notDeepEqual(waterOnGrid, pixel(770, 472))
+  })
+
   it('renders a report-ready multi-event section in both frames', () => {
     for (const orientation of ['landscape', 'portrait'] as const) {
       const settings = { ...createDefaultHydraulicProfileSettings(), orientation }
