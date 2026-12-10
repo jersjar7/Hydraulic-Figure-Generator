@@ -199,6 +199,10 @@ input[type="range"] {
   border-color: #5f9fc7;
 }
 
+.color-ramp-trigger[data-no-fill] {
+  grid-template-columns: minmax(0, 1fr) 15px;
+}
+
 .color-ramp-swatch {
   height: 15px;
   display: block;

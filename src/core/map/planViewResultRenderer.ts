@@ -85,6 +85,7 @@ export async function renderPlanViewResultDocument(
   const view = makeMapView(bounds, frame, settings)
   const scale = resolveScalarResultScale(scene, settings)
   const showsSurface = scene.outputKind !== 'mesh-elements'
+  const showsFill = showsSurface && settings.showResultFill
   const showsMesh =
     scene.outputKind === 'mesh-elements' ||
     scene.outputKind === 'topography-mesh-elements'
@@ -99,7 +100,7 @@ export async function renderPlanViewResultDocument(
   context.save()
   context.translate(view.originX, view.originY)
   context.rotate(view.rotationRadians)
-  if (showsSurface) {
+  if (showsFill) {
     fillScalarBands(
       context,
       localX,
@@ -191,7 +192,7 @@ export async function renderPlanViewResultDocument(
       ),
     )
   }
-  if (settings.showLegend && showsSurface) {
+  if (settings.showLegend && showsFill) {
     elementBounds.push(
       drawScalarResultLegend(
         context,

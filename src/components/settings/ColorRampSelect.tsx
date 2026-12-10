@@ -13,6 +13,7 @@ type Props = {
   value: ColorRampKey
   defaultRamp: ColorRampKey
   options?: readonly ColorRampDefinition[]
+  noFill?: { selected: boolean; onSelect(): void }
   onChange(value: ColorRampKey): void
 }
 
@@ -21,6 +22,7 @@ export function ColorRampSelect({
   value,
   defaultRamp,
   options = COLOR_RAMP_OPTIONS,
+  noFill,
   onChange,
 }: Props) {
   const [open, setOpen] = useState(false)
@@ -51,20 +53,21 @@ export function ColorRampSelect({
         <button
           type="button"
           className="color-ramp-trigger"
+          data-no-fill={noFill?.selected || undefined}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={listId}
           onClick={() => setOpen((current) => !current)}
         >
-          <span>{selected.label}</span>
-          <span
+          <span>{noFill?.selected ? 'None' : selected.label}</span>
+          {!noFill?.selected && <span
             className="color-ramp-swatch"
             style={{ background: colorRampGradient(value) }}
             aria-hidden="true"
-          />
+          />}
           <ChevronDown size={15} aria-hidden="true" />
         </button>
-        {value !== defaultRamp ? (
+        {value !== defaultRamp || noFill?.selected ? (
           <button
             type="button"
             className="icon-button color-ramp-reset"
@@ -77,11 +80,21 @@ export function ColorRampSelect({
         ) : null}
         {open ? (
           <div className="color-ramp-menu" id={listId} role="listbox" aria-label={label}>
+            {noFill && <button
+              type="button"
+              role="option"
+              aria-selected={noFill.selected}
+              className="color-ramp-option"
+              onClick={() => {
+                noFill.onSelect()
+                setOpen(false)
+              }}
+            >None</button>}
             {options.map((option) => (
               <button
                 type="button"
                 role="option"
-                aria-selected={option.key === value}
+                aria-selected={!noFill?.selected && option.key === value}
                 className="color-ramp-option"
                 key={option.key}
                 onClick={() => {

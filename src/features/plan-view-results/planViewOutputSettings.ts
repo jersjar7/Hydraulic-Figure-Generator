@@ -11,6 +11,7 @@ export function withPlanViewOutputSettings(
     ...settings,
     resultParameter: output.paramName,
     ramp: output.defaultRamp,
+    showResultFill: true,
     legendMin: null,
     legendMax: null,
     scalarLegendInterval: null,

@@ -8,6 +8,7 @@ describe('Plan-View output settings policy', () => {
     const settings = {
       ...createDefaultPlanViewResultSettings(),
       zoom: 1.75,
+      showResultFill: false,
       legendMin: -4,
       legendMax: 8,
       scalarLegendInterval: 0.5,
@@ -23,6 +24,7 @@ describe('Plan-View output settings policy', () => {
 
     assert.equal(next.resultParameter, 'Velocity_ft_p_s')
     assert.equal(next.ramp, 'velocity')
+    assert.equal(next.showResultFill, true)
     assert.equal(next.legendMin, null)
     assert.equal(next.legendMax, null)
     assert.equal(next.scalarLegendInterval, null)

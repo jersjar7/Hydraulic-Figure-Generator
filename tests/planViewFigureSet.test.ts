@@ -80,6 +80,7 @@ describe('Plan-View figure set recipe', () => {
       ...createDefaultPlanViewResultSettings(),
       resultParameter: 'Water_Depth_ft',
       ramp: 'velocity' as const,
+      showResultFill: false,
       legendMin: 1,
       legendMax: 8,
       contourColor: '#cc0000',
@@ -102,12 +103,14 @@ describe('Plan-View figure set recipe', () => {
     )
     assert.equal(depthItems.length, 2)
     assert.ok(depthItems.every((item) => item.settings.ramp === 'velocity'))
+    assert.ok(depthItems.every((item) => !item.settings.showResultFill))
     assert.ok(depthItems.every((item) => item.settings.legendMin === 1))
     assert.ok(depthItems.every((item) => item.settings.contourColor === '#cc0000'))
     const froude = items.find(
       (item) => item.selection.resultParameter === 'Froude',
     )
     assert.equal(froude?.settings.ramp, 'froude')
+    assert.equal(froude?.settings.showResultFill, true)
     assert.equal(froude?.settings.legendMin, null)
   })
 

@@ -14,6 +14,7 @@ export type ClassificationBounds =
 
 export type CartographyClassification = {
   ramp: ColorRampKey
+  fillVisible?: boolean
   bounds: ClassificationBounds
   interval: number | null
 }

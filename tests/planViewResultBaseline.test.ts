@@ -167,6 +167,7 @@ describe('Plan-View Hydraulic Results production baseline', () => {
     const settings = createDefaultPlanViewResultSettings()
     assert.equal(settings.resultParameter, 'Water_Depth_ft')
     assert.equal(settings.ramp, 'depth')
+    assert.equal(settings.showResultFill, true)
     assert.equal(settings.legendMin, null)
     assert.equal(settings.legendMax, null)
     assert.equal(settings.showContours, true)
@@ -183,6 +184,30 @@ describe('Plan-View Hydraulic Results production baseline', () => {
       headSize: 5,
       minimumMagnitude: 0,
     })
+  })
+
+  it('hides scalar color and its legend while honoring the contour toggle', async () => {
+    const settings = createDefaultPlanViewResultSettings()
+    settings.basemapOpacity = 0
+    const canvas = createCanvas(1650, 1275)
+    const render = () => renderPlanViewResultDocument(canvas as unknown as HTMLCanvasElement, {
+      scene: scene(),
+      view: { bounds: { x0: -8, x1: 108, y0: -8, y1: 108 }, settings },
+      layers: { overlays: [] },
+      selection: {},
+    })
+    const centerPixel = () => [...canvas.getContext('2d').getImageData(775, 621, 1, 1).data]
+    settings.showContours = false
+    await render()
+    assert.notDeepEqual(centerPixel(), [220, 228, 236, 255])
+    settings.showResultFill = false
+    const elements = await render()
+    assert.deepEqual(elements.map(({ key }) => key), ['title', 'north', 'scale'])
+    assert.deepEqual(centerPixel(), [220, 228, 236, 255])
+    const cleanMap = canvas.toBuffer('image/png')
+    settings.showContours = true
+    await render()
+    assert.notDeepEqual(canvas.toBuffer('image/png'), cleanMap)
   })
 
   it('renders classified values, contours, and report elements in both frames', async () => {

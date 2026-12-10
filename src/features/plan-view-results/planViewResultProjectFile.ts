@@ -225,6 +225,7 @@ export function hydratePlanViewResultSettings(
   }
   if (
     !settings.resultParameter ||
+    typeof settings.showResultFill !== 'boolean' ||
     !Number.isFinite(settings.zoom) ||
     settings.zoom <= 0 ||
     !Number.isFinite(settings.contourWidth) ||

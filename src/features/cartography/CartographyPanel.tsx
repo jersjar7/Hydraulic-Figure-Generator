@@ -75,6 +75,7 @@ export function CartographyPanel({
   const updateMesh = (mesh: NonNullable<CartographySettings['mesh']>) =>
     onChange({ ...value, mesh })
   const issues = cartographyValidationIssues(value)
+  const { fillVisible } = value.classification
   const unitLabel = units ? ` ${units}` : ''
 
   return (
@@ -85,11 +86,17 @@ export function CartographyPanel({
             value={value.classification.ramp}
             defaultRamp={defaultRamp}
             options={rampOptions}
+            noFill={fillVisible === undefined ? undefined : {
+              selected: !fillVisible,
+              onSelect: () => updateClassification({ ...value.classification, fillVisible: false }),
+            }}
             onChange={(ramp) => updateClassification({
               ...value.classification,
               ramp,
+              ...(fillVisible === undefined ? {} : { fillVisible: true }),
             })}
           />
+          {fillVisible === false && <p className="field-help">Result fill and legend are hidden. Contours and mesh use their own settings.</p>}
           {value.classification.bounds.mode === 'symmetric' ? (
             <CompactFieldGrid>
               <label className="field">

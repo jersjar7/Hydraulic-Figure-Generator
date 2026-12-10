@@ -7,6 +7,7 @@ export function createDefaultPlanViewResultSettings(): PlanViewResultSettings {
     ...defaults,
     resultParameter: 'Water_Depth_ft',
     ramp: 'depth',
+    showResultFill: true,
     legendMin: null,
     legendMax: null,
     scalarLegendInterval: null,

@@ -19,6 +19,7 @@ describe('plan-view result project files', () => {
         ...createDefaultPlanViewResultSettings(),
         resultParameter: 'Froude',
         ramp: 'froude' as const,
+        showResultFill: false,
         legendMax: 2,
         contourPattern: 'dotted' as const,
         meshLinePattern: 'dashed' as const,
@@ -61,6 +62,7 @@ describe('plan-view result project files', () => {
           ...createDefaultPlanViewResultSettings(),
           resultParameter: 'Froude',
           ramp: 'froude',
+          showResultFill: false,
           legendMax: 2,
         }),
       },
@@ -137,6 +139,7 @@ describe('plan-view result project files', () => {
     assert.deepEqual(reopened.figureSet?.scope, batch.figureSet.scope)
     assert.deepEqual(reopened.figureSet?.view, batch.figureSet.view)
     assert.deepEqual(reopened.figureSet?.items[0].annotations, state.annotations)
+    assert.equal(reopened.figureSet?.items[0].settings.showResultFill, false)
   })
 
   it('loads version 6 station-label map positions', () => {

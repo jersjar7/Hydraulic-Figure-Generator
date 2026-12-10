@@ -112,16 +112,17 @@ export function PlanViewResultSettingsPanel(props: Props) {
     )
   }
   if (section === 'elements') {
+    const legendAvailable = settings.showResultFill && selectedOutput?.kind !== 'mesh-elements'
     return (
       <ControlSection>
         <FigureElementsPanel
           legendName="Result legend"
           titleFields={['run', 'condition', 'parameter', 'units']}
           settings={settings}
-          availableElements={selectedOutput?.kind === 'mesh-elements'
-            ? ['title', 'north', 'scale']
-            : ['title', 'diffLegend', 'north', 'scale']}
-          activeElement={activeElement}
+          availableElements={legendAvailable
+            ? ['title', 'diffLegend', 'north', 'scale']
+            : ['title', 'north', 'scale']}
+          activeElement={!legendAvailable && activeElement === 'diffLegend' ? 'title' : activeElement}
           onActiveElementChange={onActiveElementChange}
           onVisibilityChange={elements.updateElementVisibility}
           onLockChange={elements.updateElementLock}

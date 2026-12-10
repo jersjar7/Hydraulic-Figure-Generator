@@ -51,6 +51,7 @@ describe('CartographyPanel', () => {
     render(<Harness initial={{
       classification: {
         ramp: 'depth',
+        fillVisible: true,
         bounds: { mode: 'range', minimum: 0, maximum: 8 },
         interval: 1,
       },
@@ -73,5 +74,12 @@ describe('CartographyPanel', () => {
     expect(screen.getByLabelText(/Contour interval/)).toHaveValue(0.5)
     expect(screen.getByRole('heading', { name: 'Mesh' })).toBeVisible()
     expect(screen.getAllByLabelText('Pattern')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Depth', exact: true }))
+    fireEvent.click(screen.getByRole('option', { name: 'None', exact: true }))
+    expect(screen.getByRole('button', { name: 'None', exact: true })).toBeVisible()
+    expect(screen.getByLabelText('Scalar isolines')).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Reset color ramp to Depth' }))
+    expect(screen.getByRole('button', { name: 'Depth', exact: true })).toBeVisible()
+    expect(screen.getByLabelText(/Class interval/)).toHaveValue(1)
   })
 })

@@ -6,6 +6,7 @@ import { withPlanViewOutputSettings } from './planViewOutputSettings'
 
 export const PLAN_VIEW_PARAMETER_STYLE_KEYS = [
   'ramp',
+  'showResultFill',
   'legendMin',
   'legendMax',
   'scalarLegendInterval',
@@ -49,6 +50,7 @@ export function capturePlanViewParameterStyle(
 ): PlanViewParameterStyle {
   return {
     ramp: settings.ramp,
+    showResultFill: settings.showResultFill,
     legendMin: settings.legendMin,
     legendMax: settings.legendMax,
     scalarLegendInterval: settings.scalarLegendInterval,

@@ -10,6 +10,7 @@ export function planViewCartographySettings(
   return {
     classification: {
       ramp: settings.ramp,
+      fillVisible: settings.showResultFill,
       bounds: {
         mode: 'range',
         minimum: settings.legendMin,
@@ -44,6 +45,7 @@ export function withPlanViewCartographySettings(
   return {
     ...settings,
     ramp: cartography.classification.ramp as ScalarRampKey,
+    showResultFill: cartography.classification.fillVisible ?? settings.showResultFill,
     legendMin: bounds.mode === 'range' ? bounds.minimum : settings.legendMin,
     legendMax: bounds.mode === 'range' ? bounds.maximum : settings.legendMax,
     scalarLegendInterval: cartography.classification.interval,
