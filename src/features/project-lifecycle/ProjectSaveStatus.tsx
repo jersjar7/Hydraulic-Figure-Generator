@@ -3,6 +3,7 @@ import { CircleCheck, CircleDotDashed } from 'lucide-react'
 type Props = {
   projectName: string
   dirty: boolean
+  saving?: boolean
   error?: string
   notice?: string
 }
@@ -10,12 +11,13 @@ type Props = {
 export function ProjectSaveStatus({
   projectName,
   dirty,
+  saving,
   error = '',
   notice = '',
 }: Props) {
   const label = error
     ? 'Project error'
-    : dirty
+    : saving ? 'Saving…' : dirty
       ? projectName ? 'Unsaved changes' : 'Unsaved work'
       : projectName ? 'Saved' : 'No project'
   return (
@@ -24,7 +26,7 @@ export function ProjectSaveStatus({
       title={error || notice || `${projectName || 'No project'} · ${label}`}
       aria-label={`${projectName || 'No project'}: ${label}`}
     >
-      {dirty || error
+      {dirty || saving || error
         ? <CircleDotDashed size={15} aria-hidden="true" />
         : <CircleCheck size={15} aria-hidden="true" />}
       <span className="project-save-name">{projectName || 'No project'}</span>

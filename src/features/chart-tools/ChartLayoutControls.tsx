@@ -31,18 +31,6 @@ export function ChartLayoutControls({
           onChange={(event) => onLayoutChange({ ...layout, title: event.currentTarget.value })}
         />
       </Field>
-      <div className="segmented" aria-label="Figure orientation">
-        {(['landscape', 'portrait'] as const).map((orientation) => (
-          <button
-            className={layout.orientation === orientation ? 'active' : ''}
-            type="button"
-            key={orientation}
-            onClick={() => onLayoutChange({ ...layout, orientation })}
-          >
-            {orientation === 'landscape' ? 'Landscape' : 'Portrait'}
-          </button>
-        ))}
-      </div>
       <Toggle
         label="Legend"
         checked={legend.visible}

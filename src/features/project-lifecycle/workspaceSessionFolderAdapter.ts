@@ -1,4 +1,5 @@
 import type { HydraulicEngine, HydraulicSourceIdentity } from '../../core/hydraulicEngine'
+import type { WorkspaceDraftSnapshot } from '../../core/types'
 import {
   createWorkspaceSessionProjectState,
   parseWorkspaceSessionProject,
@@ -23,6 +24,33 @@ function smsCopyPath(copyId: string) {
   return `inputs/sms/${copyId}.h5`
 }
 
+function draftFingerprint(draft: WorkspaceDraftSnapshot) {
+  const { workspaceId, schemaVersion, source } = draft
+  try {
+    return { workspaceId, schemaVersion, document: JSON.parse(source) as unknown }
+  } catch {
+    return draft
+  }
+}
+
+function orderFingerprintProperties(_key: string, value: unknown) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
+  const properties = value as Record<string, unknown>
+  return Object.fromEntries(Object.keys(properties).sort().map((key) => [key, properties[key]]))
+}
+
+function sessionFingerprint({ project, smsFiles }: WorkspaceSessionFolderState) {
+  const edit = project.reportSourceEdit
+  // Hydration can reconstruct the same settings in a different property order.
+  // Preserve array order and local copy availability in the comparison.
+  return JSON.stringify({
+    ...project,
+    drafts: project.drafts.map(draftFingerprint),
+    reportSourceEdit: edit?.previousDraft ? { ...edit, previousDraft: draftFingerprint(edit.previousDraft) } : edit,
+    attachedCopies: [...smsFiles.keys()].sort(),
+  }, orderFingerprintProperties)
+}
+
 export function savedSmsInputs(project: WorkspaceSessionProjectState) {
   const inputs: Array<HydraulicSourceIdentity & { fileName: string }> = []
   for (const input of project.hydraulicInputs) {
@@ -44,7 +72,7 @@ export const workspaceSessionFolderAdapter:
       documentPath: 'workspaces/workspace-session.hfg.json',
       inputPaths: {},
     },
-    fingerprint: ({ project }) => serializeWorkspaceSessionProject(project),
+    fingerprint: sessionFingerprint,
     write: async ({ storage, directory, entry, state }) => {
       // Write new copies before recording their IDs. A failed copy leaves the
       // previous session document pointing to its original files.

@@ -2,6 +2,7 @@ import type {
   HydraulicCrossSectionScene,
   MapElementBounds,
 } from '../../core/types'
+import { drawChartMarkup, type ChartMarkupLayer } from '../../core/chartMarkup'
 import type {
   CrossSectionFigureSettings,
   CrossSectionLineStyle,
@@ -24,7 +25,7 @@ export const CROSS_SECTION_FRAMES = {
   portrait: { width: 1050, height: 1350 },
 } as const
 
-export type CrossSectionRenderDocument = {
+export type CrossSectionRenderDocument = ChartMarkupLayer & {
   scene: HydraulicCrossSectionScene
   settings: CrossSectionFigureSettings
 }
@@ -323,5 +324,6 @@ export function renderCrossSectionDocument(
   context.fillText(direction, infoX + 13, infoY + settings.fontSize * 2 + 5)
   context.restore()
 
+  drawChartMarkup(context, document.annotations, document.selectedAnnotationId)
   return []
 }

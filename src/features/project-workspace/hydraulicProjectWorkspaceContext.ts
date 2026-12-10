@@ -29,7 +29,6 @@ export type HydraulicProjectWorkspaceValue = {
   reportSourceEdit?: ReportSourceEdit
   finishReportSourceEdit(savedFigureId?: string): void
   openReportFigureDraft(figure: ReportFigureArtifact, signal?: AbortSignal): Promise<void>
-  completePlanFigureEdit(figureId: string, discard?: boolean): void
   collectionSelection: string | null
   setCollectionSelection(figureId: string | null): void
   projectLifecycle: ReturnType<typeof useHydraulicProjectLifecycle>

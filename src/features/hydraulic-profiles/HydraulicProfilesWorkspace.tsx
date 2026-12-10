@@ -1,14 +1,16 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import '../../App.css'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
 import type { HydraulicProfileView } from '../../core/types'
 import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicProjectWorkspace'
 import { useWorkspaceDraftRetention } from '../project-workspace/useWorkspaceDraftRetention'
+import { ChartViewPanel } from '../chart-tools/ChartViewPanel'
 import { HydraulicProfileCanvas } from './HydraulicProfileCanvas'
 import type { HydraulicProfileSettingsSectionKey } from './hydraulicProfileDefinition'
 import { hydraulicProfileFigure } from './hydraulicProfileFigure'
 import { HydraulicProfileInputPanel } from './HydraulicProfileInputPanel'
 import { HydraulicProfileSettingsPanel } from './HydraulicProfileSettingsPanel'
+import { HydraulicProfileStationExport } from './HydraulicProfileStationExport'
 import { HYDRAULIC_PROFILE_WORKSPACE_SETTINGS } from './hydraulicProfileSettingsSections'
 import { hydraulicProfileWorkspaceDraft } from './hydraulicProfileWorkspaceDraft'
 import { createHydraulicProfileOutputController } from './hydraulicProfileOutputController'
@@ -17,10 +19,8 @@ import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
 import { ReportSourceEditBanner } from '../report-assembly/ReportSourceEditBanner'
 import { useHydraulicProfileAnalysis } from './useHydraulicProfileAnalysis'
 import { useHydraulicProfileGeneration } from './useHydraulicProfileGeneration'
-import { useHydraulicProfileRendering } from './useHydraulicProfileRendering'
+import { useHydraulicProfileCanvasEditor } from './useHydraulicProfileCanvasEditor'
 import { useHydraulicProfilesWorkspaceUi } from './useHydraulicProfilesWorkspaceUi'
-import type { LongitudinalStationLabelBounds } from '../chart-tools/longitudinalStationLabels'
-import { useLongitudinalStationLabelInteractions } from '../chart-tools/useLongitudinalStationLabelInteractions'
 import { HydraulicProfileGuideNavigation, type ProfileGuideStep } from './HydraulicProfileGuideNavigation'
 import { checkHydraulicProfileSources } from './hydraulicProfileSourceReview'
 import { parseHydraulicProfileProject } from './hydraulicProfileProjectFile'
@@ -72,8 +72,7 @@ export function HydraulicProfilesWorkspace() {
     resetForProject,
   } = ui
   const [requestedStep, setRequestedStep] = useState<ProfileGuideStep | null>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const longitudinalLabelBoundsRef = useRef<LongitudinalStationLabelBounds[]>([])
+  const [previewZoom, setPreviewZoom] = useState(1)
 
   const analysis = useHydraulicProfileAnalysis({
     conditionLabel,
@@ -83,7 +82,6 @@ export function HydraulicProfilesWorkspace() {
     datasetConfiguration,
     longitudinalDatasetConfiguration,
     selectedSectionId,
-    crossSectionCulverts,
     longitudinalCulverts,
     longitudinalInitialStation: settings.longitudinalStationing.initialStation,
   })
@@ -91,7 +89,6 @@ export function HydraulicProfilesWorkspace() {
     parsedSummary,
     dataset,
     selectedSection,
-    currentCrossSectionCulvert,
     longitudinalCandidate,
   } = analysis
   const source = checkHydraulicProfileSources(view, analysis)
@@ -106,30 +103,17 @@ export function HydraulicProfilesWorkspace() {
     dataset,
     selectedSectionId,
     setSelectedSectionId,
-    currentCrossSectionCulvert,
+    crossSectionCulverts,
     longitudinalCandidate,
   })
   const { scenes, scene, longitudinalScene } = figureOpen
     ? generation : { scenes: [], scene: null, longitudinalScene: null }
-  useHydraulicProfileRendering({
-    canvasRef,
-    longitudinalLabelBoundsRef,
-    view,
-    scene,
-    longitudinalScene,
-    settings,
-  })
-  const longitudinalLabelInteractions = useLongitudinalStationLabelInteractions({
-    enabled: view === 'longitudinal' && Boolean(longitudinalScene),
-    boundsRef: longitudinalLabelBoundsRef,
-    positions: settings.longitudinalStationing.labelPositions,
-    onChange: (labelPositions) => setSettings((current) => ({
-      ...current,
-      longitudinalStationing: {
-        ...current.longitudinalStationing,
-        labelPositions,
-      },
-    })),
+  const currentCrossSectionCulvert = scene?.culvert ?? null
+  const { canvasRef, markup } = useHydraulicProfileCanvasEditor({
+    document: hydraulicProfiles, scene, longitudinalScene,
+    active: figureOpen && activeSection === 'annotations',
+    onShowCallouts: () => { setActiveSection('annotations'); setRightOpen(true) },
+    onShowLayout: () => { setRequestedStep('figure'); setActiveSection('layout'); setRightOpen(true) },
   })
   const notices = useMemo(
     () => [...analysis.notices, ...runtimeNotices],
@@ -161,6 +145,7 @@ export function HydraulicProfilesWorkspace() {
       resetDocument()
       resetForProject()
       setRequestedStep(null)
+      setPreviewZoom(1)
     })
   }
 
@@ -179,7 +164,6 @@ export function HydraulicProfilesWorkspace() {
         : current.xAxisLabel,
     }))
   }
-
   const updateCrossSectionCulvert = (culvert: typeof currentCrossSectionCulvert) => {
     if (!selectedSection) return
     setCrossSectionCulverts((current) => culvert
@@ -216,8 +200,8 @@ export function HydraulicProfilesWorkspace() {
       notices={notices}
       settingsSections={HYDRAULIC_PROFILE_WORKSPACE_SETTINGS}
       activeSettingsSection={activeSection}
+      canvasTools={markup.toolbar}
       showSettingsPanel={figureOpen}
-      showMapActions={false}
       onOpenLeftPanel={() => navigate('inputs')}
       onOpenRightPanel={() => setRightOpen(true)}
       onCloseMobilePanels={() => setRightOpen(false)}
@@ -226,16 +210,13 @@ export function HydraulicProfilesWorkspace() {
         setRequestedStep(section === 'export' ? 'export' : 'figure')
         setActiveSection(section)
       }}
-      onZoomOut={() => undefined}
-      onZoomIn={() => undefined}
-      onFitFrame={() => undefined}
       projectPanel={null}
       workflowContent={<HydraulicProfileGuideNavigation
         view={view} step={step} canReview={!source.inputIssue} reviewed={reviewed}
-        onStep={navigate} onView={changeView} onDownload={figureOpen ? output.download : undefined}
+        onStep={navigate} onView={changeView} onDownload={step === 'figure' ? output.download : undefined}
       />}
       mapContent={figureOpen
-        ? <HydraulicProfileCanvas scene={scene} longitudinalScene={longitudinalScene} view={view} scenes={scenes} selectedSectionId={scene?.section.id ?? selectedSectionId} orientation={settings.orientation} canvasRef={canvasRef} onStationSelect={setSelectedSectionId} {...longitudinalLabelInteractions} />
+        ? <HydraulicProfileCanvas scene={scene} longitudinalScene={longitudinalScene} view={view} scenes={scenes} selectedSectionId={scene?.section.id ?? selectedSectionId} orientation={settings.orientation} settings={settings} chartMarkup={hydraulicProfiles.snapshot.chartMarkup} previewZoom={previewZoom} canvasRef={canvasRef} onStationSelect={setSelectedSectionId} {...markup.canvas} />
         : (
         <HydraulicProfileInputPanel
           key={`${view}-${step}`}
@@ -272,7 +253,11 @@ export function HydraulicProfilesWorkspace() {
           }}
         />
       )}
-      settingsContent={
+      settingsContent={activeSection === 'annotations' ? markup.panel : activeSection === 'view' ? (
+        <ChartViewPanel orientation={settings.orientation} zoom={previewZoom}
+          onOrientationChange={(orientation) => setSettings((current) => ({ ...current, orientation }))}
+          onZoomChange={setPreviewZoom} />
+      ) : (
         <HydraulicProfileSettingsPanel
           section={activeSection}
           settings={settings}
@@ -287,11 +272,11 @@ export function HydraulicProfilesWorkspace() {
           onLongitudinalCulvertsChange={setLongitudinalCulverts}
           exportActions={<ReportFigureExportActions actions={reportActions}
             addVariant={view === 'cross-sections' && scenes.length > 1 ? 'secondary' : 'primary'} />}
-          generatedCount={view === 'cross-sections' && !reportActions.target ? scenes.length : 0}
-          onAddAllToExport={output.addAllToExport}
+          stationExport={view === 'cross-sections' && !reportActions.target && scenes.length > 1 &&
+            <HydraulicProfileStationExport scenes={scenes} onAddAll={output.addAllToExport} onDownload={output.downloadStationWord} />}
           onDownload={output.download}
         />
-      }
+      )}
     />
   )
 }

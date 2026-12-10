@@ -26,6 +26,17 @@ export function ChartAxesControls({ axes, onChange }: Props) {
           <input value={axes.yLabel} onChange={(event) => onChange({ ...axes, yLabel: event.currentTarget.value })} />
         </Field>
       </CompactFieldGrid>
+      {axes.xMinimum !== undefined && <CompactFieldGrid>
+        <Field label="X minimum">
+          <input aria-label="X minimum" type="number" step="0.1" placeholder="Auto" value={axes.xMinimum ?? ''} onChange={(event) => onChange({ ...axes, xMinimum: nullableNumber(event.currentTarget.value) })} />
+        </Field>
+        <Field label="X maximum">
+          <input aria-label="X maximum" type="number" step="0.1" placeholder="Auto" value={axes.xMaximum ?? ''} onChange={(event) => onChange({ ...axes, xMaximum: nullableNumber(event.currentTarget.value) })} />
+        </Field>
+      </CompactFieldGrid>}
+      {axes.xMinimum != null && axes.xMaximum != null && axes.xMinimum >= axes.xMaximum && (
+        <p className="field-help" role="status">X maximum must exceed X minimum. Showing the automatic range.</p>
+      )}
       <CompactFieldGrid>
         <Field label="Y minimum">
           <input aria-label="Y minimum" type="number" step="0.1" placeholder="Auto" value={axes.yMinimum ?? ''} onChange={(event) => onChange({ ...axes, yMinimum: nullableNumber(event.currentTarget.value) })} />

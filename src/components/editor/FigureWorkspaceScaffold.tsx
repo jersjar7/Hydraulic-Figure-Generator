@@ -26,7 +26,6 @@ type Props<Key extends string> = {
   mapToolbarContent?: ReactNode
   workflowContent?: ReactNode
   canvasTools?: ReactNode
-  showMapActions?: boolean
   settingsHeading?: string
   showSettingsPanel?: boolean
   onOpenLeftPanel(): void
@@ -34,9 +33,6 @@ type Props<Key extends string> = {
   onCloseMobilePanels(): void
   onCloseSettingsPanel(): void
   onSettingsSectionChange(section: Key): void
-  onZoomOut(): void
-  onZoomIn(): void
-  onFitFrame(): void
 }
 
 export function FigureWorkspaceScaffold<Key extends string>({
@@ -57,7 +53,6 @@ export function FigureWorkspaceScaffold<Key extends string>({
   mapToolbarContent,
   workflowContent,
   canvasTools,
-  showMapActions = true,
   settingsHeading,
   showSettingsPanel = true,
   onOpenLeftPanel,
@@ -65,9 +60,6 @@ export function FigureWorkspaceScaffold<Key extends string>({
   onCloseMobilePanels,
   onCloseSettingsPanel,
   onSettingsSectionChange,
-  onZoomOut,
-  onZoomIn,
-  onFitFrame,
 }: Props<Key>) {
   const handleSettingsTabKeyDown = useSectionTabNavigation(
     settingsSections,
@@ -105,13 +97,9 @@ export function FigureWorkspaceScaffold<Key extends string>({
         comparisonDescription={comparisonDescription}
         busy={busy}
         notices={notices}
-        onZoomOut={onZoomOut}
-        onZoomIn={onZoomIn}
-        onFitFrame={onFitFrame}
         toolbarContent={mapToolbarContent}
         workflowContent={workflowContent}
         canvasTools={canvasTools}
-        showMapActions={showMapActions}
       >
         {mapContent}
       </FigureMapWorkspace>

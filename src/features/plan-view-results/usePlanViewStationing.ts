@@ -37,7 +37,7 @@ export function usePlanViewStationing({
     toggleCenterline: sourceController.toggleCenterline,
   })
   const controller = useCenterlineStationingController({
-    bounds: engine.commonBounds([scenarioId]),
+    bounds: settings.siteBounds ?? engine.commonBounds([scenarioId]),
     settings,
     stationingLayer: stationing.activeLayer,
     selectedLabelId,

@@ -22,6 +22,7 @@ type Options = {
   annotationController: ReturnType<typeof useWseAnnotationController>
   figureElements: ReturnType<typeof useWseFigureElementController>
   assessment: ReturnType<typeof useWseAssessmentComposition>
+  openAnnotations(): void
 }
 
 export function useWseWorkspaceMapInteractions(options: Options) {
@@ -52,7 +53,10 @@ export function useWseWorkspaceMapInteractions(options: Options) {
       options.annotationController.commitAnnotationChange,
     setAnnotationStart: options.editorUi.setAnnotationStart,
     setSelectedAnnotationId: options.editorUi.setSelectedAnnotationId,
-    showPlacedAnnotation: options.annotationController.selectPlacedAnnotation,
+    showPlacedAnnotation: (annotation) => {
+      options.annotationController.selectPlacedAnnotation(annotation)
+      options.openAnnotations()
+    },
     createAnnotation: options.annotationController.createAnnotation,
     appendNotices: options.editorUi.appendNotices,
     setAnnotationDragging: options.editorUi.setAnnotationDragging,

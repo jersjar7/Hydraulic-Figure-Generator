@@ -6,7 +6,6 @@ import {
   parseSmsSummaryTable,
 } from '../../core/hydraulic-profiles/smsClipboard'
 import type {
-  HydraulicCrossSectionCulvert,
   HydraulicLongitudinalCulvert,
   HydraulicProfileDatasetConfiguration,
   IngestNotice,
@@ -20,7 +19,6 @@ type Options = {
   datasetConfiguration: HydraulicProfileDatasetConfiguration | null
   longitudinalDatasetConfiguration?: HydraulicProfileDatasetConfiguration | null
   selectedSectionId: string
-  crossSectionCulverts: HydraulicCrossSectionCulvert[]
   longitudinalCulverts: HydraulicLongitudinalCulvert[]
   longitudinalInitialStation: number | null
 }
@@ -33,7 +31,6 @@ export function useHydraulicProfileAnalysis({
   datasetConfiguration,
   longitudinalDatasetConfiguration,
   selectedSectionId,
-  crossSectionCulverts,
   longitudinalCulverts,
   longitudinalInitialStation,
 }: Options) {
@@ -60,12 +57,6 @@ export function useHydraulicProfileAnalysis({
   const selectedSection = useMemo(
     () => dataset.sections.find(({ id }) => id === selectedSectionId) ?? null,
     [dataset.sections, selectedSectionId],
-  )
-  const currentCrossSectionCulvert = useMemo(
-    () => selectedSection
-      ? crossSectionCulverts.find(({ sectionId }) => sectionId === selectedSection.id) ?? null
-      : null,
-    [crossSectionCulverts, selectedSection],
   )
   const longitudinalConfiguration = useMemo(() => {
     const saved = longitudinalDatasetConfiguration === undefined ? datasetConfiguration : longitudinalDatasetConfiguration
@@ -123,7 +114,6 @@ export function useHydraulicProfileAnalysis({
     parsedLongitudinal,
     dataset,
     selectedSection,
-    currentCrossSectionCulvert,
     longitudinalCandidate,
     longitudinalConfiguration,
     notices,

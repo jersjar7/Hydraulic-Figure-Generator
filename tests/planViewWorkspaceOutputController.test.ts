@@ -54,7 +54,6 @@ function controller(activeScene: PlanViewResultScene | null) {
     source: '{"settings":{}}',
   }
   const output = createPlanViewWorkspaceOutputController({
-    canvasRef: { current: canvas() },
     scene: activeScene,
     engine: new HydraulicEngine(),
     settings: createDefaultPlanViewResultSettings(),
@@ -66,22 +65,23 @@ function controller(activeScene: PlanViewResultScene | null) {
       return draft
     },
     appendNotices: () => undefined,
+    renderExport: async () => canvas(),
   })
   return { output, draft, captures: () => captures }
 }
 
 describe('Plan-View workspace output controller', () => {
-  it('requires a generated scene before creating an export artifact', () => {
+  it('requires a generated scene before creating an export artifact', async () => {
     const { output, captures } = controller(null)
 
-    assert.equal(output.createExportFigure(), null)
+    assert.equal(await output.createExportFigure(), null)
     assert.equal(captures(), 0)
   })
 
-  it('creates an editable report figure from the active canvas and scene', () => {
+  it('creates an editable report figure from the published scene', async () => {
     const { output, draft, captures } = controller(scene())
 
-    const figure = output.createExportFigure()
+    const figure = await output.createExportFigure()
 
     assert.ok(figure)
     assert.equal(figure.title, 'Existing - Water Depth')

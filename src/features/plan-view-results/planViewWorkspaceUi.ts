@@ -4,6 +4,24 @@ import type { PlanViewResultSettingsSectionKey } from './planViewResultDefinitio
 
 export type PlanViewGuideStep = 'inputs' | 'review' | 'figure' | 'export'
 
+export function planViewWorkspaceHeading(
+  mode: FigureProductionMode,
+  singleLabel: string,
+  singleDescription: string,
+  draftCount: number,
+  pageCount: number,
+) {
+  if (mode === 'figure') return { figureLabel: singleLabel, comparisonDescription: singleDescription }
+  if (mode === 'set') return {
+    figureLabel: 'Batch Figures',
+    comparisonDescription: `${draftCount} figure${draftCount === 1 ? '' : 's'} selected`,
+  }
+  return {
+    figureLabel: 'Quick Word Export',
+    comparisonDescription: `${pageCount} page${pageCount === 1 ? '' : 's'} assembled`,
+  }
+}
+
 export type PlanViewWorkspaceUiState = {
   guideStep: PlanViewGuideStep
   modelsNavigationRevision: number
@@ -44,7 +62,7 @@ export function createPlanViewWorkspaceUiState(): PlanViewWorkspaceUiState {
     leftOpen: false,
     leftCollapsed: false,
     rightOpen: false,
-    productionMode: 'set',
+    productionMode: 'figure',
     batchPanel: 'scope',
     activeSection: 'frame',
     activeElement: 'title',
@@ -62,7 +80,7 @@ export function planViewWorkspaceUiReducer(
       notices: [],
       busy: false,
       leftCollapsed: false,
-      productionMode: 'set',
+      productionMode: 'figure',
       batchPanel: 'scope',
       activeSection: 'frame',
     }

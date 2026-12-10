@@ -1,4 +1,4 @@
-import { Download, Images } from 'lucide-react'
+import { Download } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { ControlSection } from '../../components/ControlSection'
 import { Toggle } from '../../components/settings/Toggle'
@@ -42,8 +42,7 @@ type Props = {
   onSettingsChange(update: (settings: HydraulicProfileFigureSettings) => HydraulicProfileFigureSettings): void
   onCrossSectionCulvertChange(culvert: HydraulicCrossSectionCulvert | null): void
   onLongitudinalCulvertsChange(culverts: HydraulicLongitudinalCulvert[]): void
-  generatedCount: number
-  onAddAllToExport(): void
+  stationExport: ReactNode
   onDownload(): void
 }
 
@@ -64,8 +63,7 @@ export function HydraulicProfileSettingsPanel({
   onSettingsChange,
   onCrossSectionCulvertChange,
   onLongitudinalCulvertsChange,
-  generatedCount,
-  onAddAllToExport,
+  stationExport,
   onDownload,
 }: Props) {
   const update = <Key extends keyof HydraulicProfileFigureSettings>(key: Key, value: HydraulicProfileFigureSettings[Key]) =>
@@ -129,9 +127,10 @@ export function HydraulicProfileSettingsPanel({
           />
         </> : null}
         {section === 'axes' ? <>
+          <p className="field-help">{view === 'longitudinal' ? 'Enter X-axis bounds as station feet (for example, 1047 for 10+47).' : 'Enter X-axis bounds as distance in feet.'} Clear either bound to use Auto.</p>
           <ChartAxesControls
-            axes={hydraulicProfileChartAxes(settings)}
-            onChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartAxes(current, value))}
+            axes={hydraulicProfileChartAxes(settings, view)}
+            onChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartAxes(current, value, view))}
           />
           {view === 'longitudinal' ? (
             <LongitudinalStationingControls
@@ -152,9 +151,9 @@ export function HydraulicProfileSettingsPanel({
           />
         ) : null}
         {section === 'export' ? <>
-          {generatedCount > 1 ? <button className="button primary full" type="button" disabled={!canDownload} onClick={onAddAllToExport}><Images size={17} aria-hidden="true" /> Add all {generatedCount} stations to Export Collection</button> : null}
           {exportActions}
           <button className="button secondary full" type="button" disabled={!canDownload} onClick={onDownload}><Download size={17} /> Download PNG</button>
+          {stationExport}
         </> : null}
       </div>
     </ControlSection>

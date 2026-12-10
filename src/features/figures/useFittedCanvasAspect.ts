@@ -14,11 +14,12 @@ const DEFAULT_SAFE_MARGIN = 16
 
 export function fittedCanvasStyle(
   displaySize: CanvasDisplaySize,
+  zoom = 1,
 ): CSSProperties {
   const ready = displaySize.width > 0 && displaySize.height > 0
   return {
-    width: ready ? displaySize.width : 0,
-    height: ready ? displaySize.height : 0,
+    width: ready ? displaySize.width * zoom : 0,
+    height: ready ? displaySize.height * zoom : 0,
     visibility: ready ? 'visible' : 'hidden',
   }
 }

@@ -39,6 +39,8 @@ export type ChartAxesSettings = {
   showGrid: boolean
   xGridSpacing: number | null
   yGridSpacing: number | null
+  xMinimum?: number | null
+  xMaximum?: number | null
   yMinimum: number | null
   yMaximum: number | null
   fontSize: number

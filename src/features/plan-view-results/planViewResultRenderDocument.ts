@@ -37,7 +37,7 @@ export function createPlanViewResultRenderDocument({
   return {
     scene,
     view: {
-      bounds: engine.commonBounds([scene.condition.key]),
+      bounds: settings.siteBounds ?? engine.commonBounds(),
       settings,
     },
     layers: {

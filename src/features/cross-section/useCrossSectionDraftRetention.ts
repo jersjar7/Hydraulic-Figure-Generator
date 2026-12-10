@@ -2,12 +2,14 @@ import type {
   Dispatch,
   SetStateAction,
 } from 'react'
-import type { CrossSectionLine } from '../../core/types'
+import type { CrossSectionLine, FigureSettings } from '../../core/types'
+import type { ChartMarkup } from '../../core/chartMarkup'
 import type { HydraulicProjectWorkspaceValue } from '../project-workspace/hydraulicProjectWorkspaceContext'
 import { useWorkspaceDraftRetention } from '../project-workspace/useWorkspaceDraftRetention'
 import type { CrossSectionAssessmentDraft, CrossSectionProjectState } from './crossSectionProjectFile'
 import type { CrossSectionFigureSettings } from './crossSectionSettings'
 import { crossSectionWorkspaceDraft } from './crossSectionWorkspaceDraft'
+import { createDefaultCrossSectionMapSettings, crossSectionMapViewChanges } from './crossSectionWorkspaceDefaults'
 
 type Options = {
   reviewedComparison?: string
@@ -15,11 +17,15 @@ type Options = {
   assessment: CrossSectionAssessmentDraft
   restoreAssessment(assessment?: CrossSectionAssessmentDraft): void
   settings: CrossSectionFigureSettings
+  mapSettings: FigureSettings
+  chartMarkup?: ChartMarkup
   selectedLine: CrossSectionLine | null
   selectedAssessmentLineId: string
   projectSession: HydraulicProjectWorkspaceValue['projectSession']
   projectDocument: HydraulicProjectWorkspaceValue['projectDocument']
   setSettings: Dispatch<SetStateAction<CrossSectionFigureSettings>>
+  setMapSettings: Dispatch<SetStateAction<FigureSettings>>
+  setChartMarkup: Dispatch<SetStateAction<ChartMarkup | undefined>>
   loadSelection(line: CrossSectionLine | null, assessmentLineId: string): void
   invalidateFigures(): void
 }
@@ -30,11 +36,15 @@ export function useCrossSectionDraftRetention({
   assessment,
   restoreAssessment,
   settings,
+  mapSettings,
+  chartMarkup,
   selectedLine,
   selectedAssessmentLineId,
   projectSession,
   projectDocument,
   setSettings,
+  setMapSettings,
+  setChartMarkup,
   loadSelection,
   invalidateFigures,
 }: Options) {
@@ -42,6 +52,8 @@ export function useCrossSectionDraftRetention({
     reviewedComparison,
     assessment,
     settings,
+    mapView: crossSectionMapViewChanges(mapSettings),
+    chartMarkup,
     selectedLine,
     selectedAssessmentLineId,
     scenarioSelection: {
@@ -63,6 +75,8 @@ export function useCrossSectionDraftRetention({
     restoreReview(draft.reviewedComparison)
     restoreAssessment(draft.assessment)
     setSettings(draft.settings)
+    setMapSettings({ ...createDefaultCrossSectionMapSettings(), ...draft.mapView })
+    setChartMarkup(draft.chartMarkup)
     loadSelection(draft.selectedLine, draft.selectedAssessmentLineId)
     projectSession.loadSelection(draft.scenarioSelection)
     projectDocument.loadDocument(draft.project)

@@ -107,7 +107,6 @@ export function HydraulicProjectWorkspaceProvider({
         reportSourceEdit: editingSession.reportSourceEdit,
         finishReportSourceEdit: editingSession.finishReportSourceEdit,
         openReportFigureDraft: editingSession.openReportFigureDraft,
-        completePlanFigureEdit: editingSession.completePlanFigureEdit,
         collectionSelection: editingSession.collectionSelection,
         setCollectionSelection: editingSession.setCollectionSelection,
         projectLifecycle,

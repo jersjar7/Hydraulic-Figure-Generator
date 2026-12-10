@@ -61,8 +61,11 @@ export function usePlanViewWorkspacePersistence(options: Options) {
   const hydrateDraft = (
     loaded: ReturnType<typeof planViewResultWorkspaceDraft.parseDraft>,
   ) => {
-    options.setSettings(loaded.settings)
-    options.restoreSourceReview(loaded.reviewedSource, loaded.mode ?? (loaded.reviewedSource ? 'figure' : 'set'))
+    const engine = options.projectSession.engine
+    const legacyId = loaded.legacyBoundsScenarioId
+    options.setSettings(legacyId && engine.condition(legacyId)?.projected
+      ? { ...loaded.settings, siteBounds: engine.commonBounds([legacyId]) } : loaded.settings)
+    options.restoreSourceReview(loaded.reviewedSource, loaded.mode ?? 'figure')
     options.setParameterStyles(loaded.parameterStyles)
     options.projectDocument.loadDocument(loaded.project)
     options.projectSession.loadSelection(loaded.scenarioSelection)

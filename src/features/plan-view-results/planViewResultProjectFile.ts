@@ -29,6 +29,7 @@ import { assertValidCartographySettings } from '../../core/cartography'
 import { planViewCartographySettings } from './planViewCartography'
 import {
   capturePlanViewParameterStyle,
+  withPlanViewSiteLayout,
   type PlanViewParameterStyleRegistry,
 } from './planViewParameterStyles'
 
@@ -46,11 +47,13 @@ export type PlanViewResultProjectState = {
   stationingSource?: PersistedCenterlineStationingSource
   annotations?: MapAnnotation[]
   annotationDefaults?: AnnotationDefaults
+  legacyBoundsScenarioId?: string
 }
 
 type Envelope = PlanViewResultProjectState & {
   version: number
   figureId: typeof PLAN_VIEW_RESULTS_FIGURE_ID
+  sharedSiteLayout?: boolean
 }
 
 export function serializePlanViewResultProject(
@@ -60,6 +63,7 @@ export function serializePlanViewResultProject(
     version: PLAN_VIEW_RESULT_PROJECT_VERSION,
     figureId: PLAN_VIEW_RESULTS_FIGURE_ID,
     ...state,
+    sharedSiteLayout: true,
     figureSet: state.figureSet ?? createPlanViewFigureSetDocument(),
     figureDocument: state.figureDocument ?? createDefaultFigureDocumentSettings(),
     annotations: state.annotations ?? [],
@@ -372,19 +376,43 @@ export function parsePlanViewResultProject(
   ) {
     throw new Error('The saved hydraulic project state is malformed.')
   }
+  const figureSet = hydrateFigureSet(parsed.figureSet)
+  const annotations = hydrateAnnotations(parsed.annotations)
+  const legacyBatch = !parsed.sharedSiteLayout && parsed.mode !== 'figure'
+  const seed = legacyBatch ? figureSet.items.find((item) => item.annotations?.length) : undefined
+  if (legacyBatch) {
+    const ids = new Set(annotations.map(({ id }) => id))
+    for (const { annotations: itemAnnotations = [] } of figureSet.items) {
+      for (const item of itemAnnotations) {
+        if (ids.has(item.id)) continue
+        ids.add(item.id)
+        annotations.push(item)
+      }
+    }
+  }
+  let settings = hydratePlanViewResultSettings(parsed.settings)
+  if (seed) settings = withPlanViewSiteLayout(settings, seed.settings)
+  if (legacyBatch && figureSet.view) settings = { ...settings, ...figureSet.view }
+  const bounds = settings.siteBounds
+  if (bounds && (![bounds.x0, bounds.x1, bounds.y0, bounds.y1].every(Number.isFinite)
+    || bounds.x0 >= bounds.x1 || bounds.y0 >= bounds.y1)) {
+    throw new Error('The saved Plan-View site extent is invalid.')
+  }
   return {
-    settings: hydratePlanViewResultSettings(parsed.settings),
+    settings,
+    ...(!parsed.sharedSiteLayout && !bounds && (annotations.length || seed || figureSet.view)
+      ? { legacyBoundsScenarioId: seed?.selection.scenarioId ?? parsed.scenarioSelection.baselineId } : {}),
     ...(typeof parsed.reviewedSource === 'string' ? { reviewedSource: parsed.reviewedSource } : {}),
     ...(parsed.mode === 'figure' || parsed.mode === 'set' ? { mode: parsed.mode } : {}),
     parameterStyles: hydrateParameterStyles(parsed.parameterStyles),
     scenarioSelection: parsed.scenarioSelection as ScenarioSelection,
     project: parsed.project,
-    figureSet: hydrateFigureSet(parsed.figureSet),
+    figureSet,
     figureDocument: hydrateFigureDocument(parsed.figureDocument),
     stationingSource: parsed.stationingSource === undefined
       ? undefined
       : hydrateStationingSource(parsed.stationingSource),
-    annotations: hydrateAnnotations(parsed.annotations),
+    annotations,
     annotationDefaults: hydrateAnnotationDefaults(parsed.annotationDefaults),
   }
 }

@@ -10,12 +10,13 @@ type Props = {
   reviewed: boolean
   mode: FigureProductionMode
   onModeChange(mode: FigureProductionMode): void
+  onGenerate?: () => void
   onDownload?: () => void
   busy: boolean
 }
 
 export function PlanViewGuidedNavigation({
-  ui, active, canReview, reviewed, mode, onModeChange, onDownload, busy,
+  ui, active, canReview, reviewed, mode, onModeChange, onGenerate, onDownload, busy,
 }: Props) {
   if (mode !== 'figure') {
     return (
@@ -43,6 +44,9 @@ export function PlanViewGuidedNavigation({
         <span aria-hidden="true">4</span> Export
       </button>
     </nav>
+      {onGenerate && (
+        <button className="button primary compact" type="button" onClick={onGenerate} disabled={busy}>Generate figure</button>
+      )}
       {onDownload && (
         <button className="button secondary compact" type="button" onClick={onDownload} disabled={busy}>
           <Download size={15} aria-hidden="true" /> Current figure PNG

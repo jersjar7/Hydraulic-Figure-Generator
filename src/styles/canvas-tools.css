@@ -47,8 +47,11 @@
 .canvas-tool-divider { height: 20px; border-left: 1px solid #dce3eb; margin: 0 3px; }
 .canvas-selection-tools { padding: 2px 5px; }
 .canvas-selection-tools strong { font-size: 10px; padding: 0 6px; text-transform: capitalize; font-weight: 600; border-right: 1px solid #dce3eb; }
-.map-stage.has-canvas-tools { padding-top: 91px; }
-.has-canvas-tools .map-canvas-frame { top: 91px; }
+.map-stage.has-canvas-tools {
+  --canvas-tools-height: 91px;
+  padding-top: var(--canvas-tools-height);
+}
+.has-canvas-tools .map-canvas-frame { top: var(--canvas-tools-height); }
 .topbar .button { white-space: nowrap; }
 .topbar .button.secondary { background: transparent; border-color: transparent; }
 .topbar .button.secondary:hover { background: #edf3f8; border-color: #cbd6e2; }
@@ -73,6 +76,5 @@
   .canvas-selection-tools button { font-size: 9px; }
 }
 @media (pointer: coarse) {
-  .map-stage.has-canvas-tools { padding-top: 108px; }
-  .has-canvas-tools .map-canvas-frame { top: 108px; }
+  .map-stage.has-canvas-tools { --canvas-tools-height: 108px; }
 }

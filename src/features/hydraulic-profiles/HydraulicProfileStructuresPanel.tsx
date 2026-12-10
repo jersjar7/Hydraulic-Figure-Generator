@@ -91,7 +91,7 @@ export function HydraulicProfileStructuresPanel({
             </> : null}
             {crossSectionCulvert.kind === 'circle' ? <Field label="Diameter (ft)"><input type="number" min="0.1" step="0.1" value={crossSectionCulvert.diameter} onChange={(event) => updateCross({ diameter: Math.max(0.1, Number(event.currentTarget.value) || 0.1) })} /></Field> : null}
             <Field label="Color"><input type="color" value={crossSectionCulvert.color} onChange={(event) => updateCross({ color: event.currentTarget.value })} /></Field>
-            <Field label="Line width"><input type="number" min="0.5" max="8" step="0.25" value={crossSectionCulvert.lineWidth} onChange={(event) => updateCross({ lineWidth: Math.min(8, Math.max(0.5, Number(event.currentTarget.value) || 0.5)) })} /></Field>
+            <Field label="Culvert stroke width"><input type="number" min="0.5" max="8" step="0.25" value={crossSectionCulvert.lineWidth} onChange={(event) => updateCross({ lineWidth: Math.min(8, Math.max(0.5, Number(event.currentTarget.value) || 0.5)) })} /></Field>
           </div>
         </> : null}
       </div>
@@ -133,7 +133,7 @@ export function HydraulicProfileStructuresPanel({
           <Field label="Height"><input type="number" min="0.1" step="0.1" value={selected.height} onChange={(event) => updateLongitudinal({ height: Math.max(0.1, Number(event.currentTarget.value) || 0.1) })} /></Field>
           <Field label="Color"><input type="color" value={selected.color} onChange={(event) => updateLongitudinal({ color: event.currentTarget.value })} /></Field>
           <Field label="Line style"><select value={chartLinePattern({ color: selected.color, width: selected.lineWidth, dash: selected.dash })} onChange={(event) => updateLongitudinal({ dash: chartLineDash(event.currentTarget.value as 'solid' | 'dashed' | 'dotted' | 'dash-dot') })}><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="dash-dot">Dash-dot</option></select></Field>
-          <Field label="Line width"><input type="number" min="0.5" max="8" step="0.25" value={selected.lineWidth} onChange={(event) => updateLongitudinal({ lineWidth: Math.min(8, Math.max(0.5, Number(event.currentTarget.value) || 0.5)) })} /></Field>
+          <Field label="Culvert stroke width"><input type="number" min="0.5" max="8" step="0.25" value={selected.lineWidth} onChange={(event) => updateLongitudinal({ lineWidth: Math.min(8, Math.max(0.5, Number(event.currentTarget.value) || 0.5)) })} /></Field>
         </div>
         <button className="button danger full" type="button" onClick={() => onLongitudinalCulvertsChange(longitudinalCulverts.filter(({ id }) => id !== selected.id))}><Trash2 size={15} /> Remove selected culvert</button>
       </> : null}

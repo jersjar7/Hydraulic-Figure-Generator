@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type SetStateAction } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import { createDefaultAnnotationSettings } from '../../core/defaults'
 import type {
   AnnotationDefaults,
@@ -20,28 +20,18 @@ type Options = {
   settings: FigureSettings
   sceneReady: boolean
   keyboardEnabled: boolean
-  batchItemId?: string
-  batchAnnotations?: MapAnnotation[]
-  onBatchAnnotationsChange(update: SetStateAction<MapAnnotation[]>): void
+  annotations: MapAnnotation[]
+  setAnnotations: Dispatch<SetStateAction<MapAnnotation[]>>
 }
-
-const NO_ANNOTATIONS: MapAnnotation[] = []
 
 export function usePlanViewAnnotations({
   bounds,
   settings,
   sceneReady,
   keyboardEnabled,
-  batchItemId,
-  batchAnnotations,
-  onBatchAnnotationsChange,
+  annotations,
+  setAnnotations,
 }: Options) {
-  const [singleAnnotations, setSingleAnnotations] = useState<MapAnnotation[]>([])
-  const annotations = batchItemId ? batchAnnotations ?? NO_ANNOTATIONS : singleAnnotations
-  const setAnnotations = useCallback((update: SetStateAction<MapAnnotation[]>) => {
-    if (batchItemId) onBatchAnnotationsChange(update)
-    else setSingleAnnotations(update)
-  }, [batchItemId, onBatchAnnotationsChange])
   const [annotationDefaults, setAnnotationDefaults] =
     useState<AnnotationDefaults>(createDefaultAnnotationSettings)
   const [panelView, setPanelView] = useState<AnnotationPanelView>('create')
@@ -74,6 +64,7 @@ export function usePlanViewAnnotations({
     setAnnotationStart,
     setSelectedId,
     keyboardEnabled,
+    canvasKeyboardOnly: true,
   })
 
   const load = (value: {
@@ -81,7 +72,7 @@ export function usePlanViewAnnotations({
     annotationDefaults?: AnnotationDefaults
   }) => {
     controller.clearHistory()
-    setSingleAnnotations(value.annotations ?? [])
+    setAnnotations(value.annotations ?? [])
     setAnnotationDefaults(
       value.annotationDefaults ?? createDefaultAnnotationSettings(),
     )
@@ -94,18 +85,9 @@ export function usePlanViewAnnotations({
   }
 
   const reset = () => load({})
-  const { clearHistory } = controller
-  useEffect(() => {
-    clearHistory()
-    setSelectedId(null)
-    setAnnotationStart(null)
-    setTool('select')
-    setDragging(false)
-  }, [batchItemId, clearHistory])
-
   return {
     annotations,
-    singleAnnotations,
+    singleAnnotations: annotations,
     annotationDefaults,
     annotationStart,
     tool,

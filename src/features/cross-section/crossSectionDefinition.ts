@@ -1,9 +1,15 @@
 export const CROSS_SECTION_SETTINGS_SECTIONS = [
   {
+    key: 'view',
+    label: 'View',
+    title: 'Page and chart view',
+    description: 'Set the page orientation and zoom the chart preview.',
+  },
+  {
     key: 'display',
     label: 'Display',
     title: 'Profiles and averages',
-    description: 'Set the page layout, profile display, and comparison labels.',
+    description: 'Set the title, legend, axes, and profile display.',
   },
   {
     key: 'styles',
@@ -28,6 +34,12 @@ export const CROSS_SECTION_SETTINGS_SECTIONS = [
     label: 'Layers',
     title: 'Map overlays',
     description: 'Add or style zipped shapefiles, such as the stationing centerline.',
+  },
+  {
+    key: 'annotations',
+    label: 'Callouts',
+    title: 'Chart annotations',
+    description: 'Place and edit text, leaders, arrows, and lines on the figure.',
   },
   {
     key: 'export',

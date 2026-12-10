@@ -5,14 +5,14 @@ import {
   ArrowUp,
   RefreshCcw,
 } from 'lucide-react'
-import { ControlSection } from '../../../components/ControlSection'
-import type { FigureSettings } from '../../../core/types'
-import type { FigureSettingsChange } from '../settingsPanelTypes'
+import { ControlSection } from '../ControlSection'
+import type { MapViewSettings } from '../../core/types'
 import { NudgeButton } from './NudgeButton'
+import { PageOrientationControl } from './PageOrientationControl'
 
-type FrameSettingsPanelProps = {
-  settings: FigureSettings
-  onSettingsChange: FigureSettingsChange
+type Props = {
+  settings: MapViewSettings
+  onSettingsChange<Key extends keyof MapViewSettings>(key: Key, value: MapViewSettings[Key]): void
   onResetView: () => void
 }
 
@@ -21,35 +21,21 @@ const numeric = (value: string, fallback = 0) => {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
-export function FrameSettingsPanel({
+export function MapViewSettingsPanel({
   settings,
   onSettingsChange,
   onResetView,
-}: FrameSettingsPanelProps) {
+}: Props) {
   return (
     <ControlSection>
-      <div className="segmented" aria-label="Figure orientation">
-        <button
-          type="button"
-          className={settings.orientation === 'landscape' ? 'active' : ''}
-          onClick={() => onSettingsChange('orientation', 'landscape')}
-        >
-          Landscape
-        </button>
-        <button
-          type="button"
-          className={settings.orientation === 'portrait' ? 'active' : ''}
-          onClick={() => onSettingsChange('orientation', 'portrait')}
-        >
-          Portrait
-        </button>
-      </div>
+      <PageOrientationControl orientation={settings.orientation} onChange={(value) => onSettingsChange('orientation', value)} />
       <label className="range-field">
         <span>
           Rotation <output>{settings.rotation.toFixed(0)}°</output>
         </span>
         <input
           type="range"
+          aria-label="Rotation"
           min="-180"
           max="180"
           step="1"
@@ -65,6 +51,7 @@ export function FrameSettingsPanel({
         </span>
         <input
           type="range"
+          aria-label="Zoom"
           min="0.35"
           max="4"
           step="0.05"
@@ -81,9 +68,10 @@ export function FrameSettingsPanel({
         </span>
         <input
           type="range"
+          aria-label="Aerial opacity"
           min="0"
           max="1"
-          step="0.05"
+          step="0.01"
           value={settings.basemapOpacity}
           onChange={(event) =>
             onSettingsChange(

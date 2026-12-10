@@ -31,11 +31,12 @@ function projectState(): CrossSectionProjectState {
 }
 
 describe('cross-section project files', () => {
-  it('round-trips the figure, line, reviewed scenarios, and assessment setup', () => {
+  it('round-trips the figure, section line, map view, and assessment setup', () => {
     const state = projectState()
     state.settings.existingWseLabel = 'Baseline WSE'
     state.settings.legendPosition = 'bottom-left'
     state.settings.yMinimum = 12.5
+    state.mapView = { orientation: 'portrait', zoom: 1.5, basemapOpacity: 0, rotation: 23, panX: 30, panY: -60 }
     state.reviewedComparison = '[["EX",0],["PR",1]]'
     state.assessment = {
       centerlineId: 'centerline-1', direction: 'b-to-a', startStation: 2350, interval: 0.5, run: 0,
@@ -56,6 +57,7 @@ describe('cross-section project files', () => {
     const parsed = parseCrossSectionProject(JSON.stringify(legacy))
 
     assert.equal(parsed.settings.legendPosition, 'top-right')
+    assert.equal(parsed.mapView, undefined)
     assert.equal(parsed.settings.xAxisLabel, 'Distance (feet)')
     assert.deepEqual(parsed.settings.seriesOrder, [
       'existing-ground',
@@ -80,6 +82,12 @@ describe('cross-section project files', () => {
     assert.throws(
       () => parseCrossSectionProject(JSON.stringify(malformed)),
       /invalid numeric values/,
+    )
+
+    const invalidView = { ...projectState(), mapView: { zoom: 0 } }
+    assert.throws(
+      () => parseCrossSectionProject(serializeCrossSectionProject(invalidView)),
+      /map view.zoom must be between 0.35 and 4/,
     )
   })
 })

@@ -9,7 +9,7 @@ import { AssessmentLinesToolPanel } from '../../assessment-lines/AssessmentLines
 import type { WseSettingsSectionContext } from '../wseSettingsSections'
 import { AnnotationSettingsPanel } from './AnnotationSettingsPanel'
 import { CalculationSettingsPanel } from './CalculationSettingsPanel'
-import { FrameSettingsPanel } from './FrameSettingsPanel'
+import { MapViewSettingsPanel } from '../../../components/settings/MapViewSettingsPanel'
 import { CartographySettingsPanel } from './CartographySettingsPanel'
 
 type Props = {
@@ -29,7 +29,7 @@ export function CartographySection({ context }: Props) {
 }
 
 export function FrameSection({ context }: Props) {
-  return <FrameSettingsPanel {...context.frame} />
+  return <MapViewSettingsPanel {...context.frame} />
 }
 
 export function ElementsSection({ context }: Props) {

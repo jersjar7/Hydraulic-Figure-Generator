@@ -1,4 +1,5 @@
 import {
+  Frame,
   ImageDown,
   Layers3,
   MapPin,
@@ -6,7 +7,6 @@ import {
   Milestone,
   Palette,
   Settings2,
-  SlidersHorizontal,
   Spline,
 } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
@@ -20,7 +20,7 @@ import {
 } from '../figures/settingsSectionModule'
 import { AnnotationSettingsPanel } from './components/AnnotationSettingsPanel'
 import { CalculationSettingsPanel } from './components/CalculationSettingsPanel'
-import { FrameSettingsPanel } from './components/FrameSettingsPanel'
+import { MapViewSettingsPanel } from '../../components/settings/MapViewSettingsPanel'
 import { CartographySettingsPanel } from './components/CartographySettingsPanel'
 import {
   AnnotationsSection,
@@ -41,7 +41,7 @@ export type WseSettingsSectionContext = {
   calculation: ComponentProps<typeof CalculationSettingsPanel>
   assessmentLines: ComponentProps<typeof AssessmentLinesToolPanel>
   cartography: ComponentProps<typeof CartographySettingsPanel>
-  frame: ComponentProps<typeof FrameSettingsPanel>
+  frame: ComponentProps<typeof MapViewSettingsPanel>
   elements: ComponentProps<typeof FigureElementsPanel>
   stationing: ComponentProps<typeof CenterlineStationingToolPanel>
   annotations: ComponentProps<typeof AnnotationSettingsPanel>
@@ -69,7 +69,7 @@ const ICONS = {
   calculation: Settings2,
   assessmentLines: Spline,
   cartography: Palette,
-  frame: SlidersHorizontal,
+  frame: Frame,
   elements: MapPin,
   stationing: Milestone,
   annotations: MessageSquareText,

@@ -45,11 +45,6 @@
   box-shadow: 0 0 0 3px #dff2ea;
 }
 
-.map-toolbar-actions {
-  display: flex;
-  gap: 5px;
-}
-
 .map-stage {
   position: relative;
   min-width: 0;
@@ -123,6 +118,21 @@
 .map-canvas.is-visible {
   display: block;
   pointer-events: auto;
+}
+
+.map-canvas-frame.is-preview-zoomed {
+  overflow: auto;
+  place-items: safe center;
+  pointer-events: auto;
+}
+
+.is-preview-zoomed .map-canvas {
+  max-width: none;
+  max-height: none;
+}
+
+.is-preview-zoomed .map-canvas:not([data-station-label-editable]):is(:not([data-annotation-tool]), [data-annotation-tool="select"]) {
+  touch-action: pan-x pan-y;
 }
 
 .map-canvas[data-annotation-tool="select"] {

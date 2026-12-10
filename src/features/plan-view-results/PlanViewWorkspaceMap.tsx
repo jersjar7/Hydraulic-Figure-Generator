@@ -21,6 +21,7 @@ type Props = {
   canvasFrameRef: RefObject<HTMLDivElement | null>
   displaySize: CanvasDisplaySize
   figureDocument: ReturnType<typeof usePlanViewFigureDocument>
+  thumbnails?: ReactNode
   stationLabelDragging: boolean
   elementDragging: boolean
   hoveredElement: MapElementKey | null
@@ -42,6 +43,7 @@ export function PlanViewWorkspaceMap({
   canvasFrameRef,
   displaySize,
   figureDocument,
+  thumbnails,
   stationLabelDragging,
   elementDragging,
   hoveredElement,
@@ -64,6 +66,7 @@ export function PlanViewWorkspaceMap({
     )
   }
   return (
+    <>
     <PlanViewResultCanvas
       scene={scene}
       placeholder={placeholder ?? (
@@ -88,5 +91,7 @@ export function PlanViewWorkspaceMap({
       onPointerCancel={onPointerCancel}
       onPointerLeave={onPointerLeave}
     />
+    {thumbnails}
+    </>
   )
 }

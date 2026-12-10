@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { workspaceSessionFolderAdapter } from '../src/features/project-lifecycle/workspaceSessionFolderAdapter'
 import {
   parseWorkspaceSessionProject,
   serializeWorkspaceSessionProject,
@@ -22,6 +23,18 @@ const session: WorkspaceSessionProjectState = {
 }
 
 describe('workspace session project files', () => {
+  it('ignores draft property order while tracking ordered edits and reconnected copies', () => {
+    const fingerprint = (source: string, smsFiles = new Map<string, File>()) =>
+      workspaceSessionFolderAdapter.fingerprint({
+        project: { ...session, drafts: [{ ...session.drafts[0], source }] },
+        smsFiles,
+      })
+    const saved = '{"annotations":[{"points":[1,2],"id":"label"}]}'
+    assert.equal(fingerprint(saved), fingerprint('{"annotations":[{"id":"label","points":[1,2]}]}'))
+    assert.notEqual(fingerprint(saved), fingerprint('{"annotations":[{"id":"label","points":[2,1]}]}'))
+    assert.notEqual(fingerprint(saved), fingerprint(saved, new Map([['reattached', new File(['copy'], 'test.h5')]])))
+  })
+
   it('round-trips drafts, edit relationships, and local input references', () => {
     assert.deepEqual(
       parseWorkspaceSessionProject(serializeWorkspaceSessionProject(session)),

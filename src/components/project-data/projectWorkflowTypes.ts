@@ -56,6 +56,7 @@ export type ProjectDataPanelProps = {
   onMobileClose(): void
   onH5Files(files: File[]): void
   onOverlayFiles(files: File[]): void
+  onAddOverlayCallouts?(overlay: MapOverlay): void
   onRemoveCondition(key: ConditionKey): void
   onRenameCondition(key: ConditionKey, label: string): void
   onProjectionOverride(key: ConditionKey, crs: string): void

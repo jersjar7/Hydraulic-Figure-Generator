@@ -1,10 +1,11 @@
-import { Axis3d, Box, ImageDown, LayoutTemplate, Palette } from 'lucide-react'
+import { Axis3d, Box, Frame, ImageDown, LayoutTemplate, MessageSquareText, Palette } from 'lucide-react'
 import { HYDRAULIC_PROFILE_SETTINGS_SECTIONS } from './hydraulicProfileDefinition'
 
-export const HYDRAULIC_PROFILE_WORKSPACE_SETTINGS = [
-  { ...HYDRAULIC_PROFILE_SETTINGS_SECTIONS[0], icon: LayoutTemplate },
-  { ...HYDRAULIC_PROFILE_SETTINGS_SECTIONS[1], icon: Palette },
-  { ...HYDRAULIC_PROFILE_SETTINGS_SECTIONS[2], icon: Axis3d },
-  { ...HYDRAULIC_PROFILE_SETTINGS_SECTIONS[3], icon: Box },
-  { ...HYDRAULIC_PROFILE_SETTINGS_SECTIONS[4], icon: ImageDown },
-] as const
+const ICONS = {
+  view: Frame, layout: LayoutTemplate, lines: Palette, axes: Axis3d, structures: Box,
+  annotations: MessageSquareText, export: ImageDown,
+}
+export const HYDRAULIC_PROFILE_WORKSPACE_SETTINGS = HYDRAULIC_PROFILE_SETTINGS_SECTIONS.map((section) => ({
+  ...section,
+  icon: ICONS[section.key],
+}))

@@ -1,16 +1,20 @@
 import type { HydraulicProfileScene } from '../../core/types'
-import type { HydraulicLongitudinalScene } from '../../core/types'
+import type { HydraulicLongitudinalScene, MapAnnotation } from '../../core/types'
 import { hydraulicProfileFigure } from './hydraulicProfileFigure'
 import { renderHydraulicProfileDocument } from './hydraulicProfileRenderer'
 import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
 import { renderHydraulicLongitudinalDocument } from './hydraulicLongitudinalRenderer'
+import { exportFigureDocument } from '../../application/documents/exportFigureDocument'
+import { createDefaultFigureDocumentSettings } from '../../core/types'
+import { browserBinaryFilePort } from '../../infrastructure/browser/browserBinaryFilePort'
 
 export function downloadHydraulicProfilePng(
   scene: HydraulicProfileScene,
   settings: HydraulicProfileFigureSettings,
+  annotations?: MapAnnotation[],
 ) {
   const canvas = document.createElement('canvas')
-  renderHydraulicProfileDocument(canvas, { scene, settings })
+  renderHydraulicProfileDocument(canvas, { scene, settings, annotations })
   const link = document.createElement('a')
   link.download = hydraulicProfileFigure.exportFileName(scene)
   link.href = canvas.toDataURL('image/png')
@@ -20,11 +24,44 @@ export function downloadHydraulicProfilePng(
 export function downloadHydraulicLongitudinalPng(
   scene: HydraulicLongitudinalScene,
   settings: HydraulicProfileFigureSettings,
+  annotations?: MapAnnotation[],
 ) {
   const canvas = document.createElement('canvas')
-  renderHydraulicLongitudinalDocument(canvas, { scene, settings })
+  renderHydraulicLongitudinalDocument(canvas, { scene, settings, annotations })
   const link = document.createElement('a')
   link.download = 'Hydraulic_Longitudinal_Profile.png'
   link.href = canvas.toDataURL('image/png')
   link.click()
+}
+
+export async function downloadHydraulicStationWord(
+  scenes: HydraulicProfileScene[],
+  settings: HydraulicProfileFigureSettings,
+  annotationsFor: (scene: HydraulicProfileScene) => MapAnnotation[],
+  signal: AbortSignal,
+  onProgress: (completed: number) => void,
+) {
+  const { docxWordDocumentPort } = await import('../../infrastructure/documents/docxWordDocumentPort')
+  const canvas = document.createElement('canvas')
+  await exportFigureDocument({
+    items: scenes.map((scene) => ({
+      id: scene.section.id,
+      title: `${settings.title} · ${scene.section.station == null ? scene.section.stationLabel : `Station ${scene.section.stationLabel}`}`,
+      caption: scene.conditionLabel,
+      scene,
+    })),
+    settings: { ...createDefaultFigureDocumentSettings(), title: settings.title, orientation: settings.orientation },
+    fileName: 'Hydraulic_Station_Cross_Sections.docx',
+    signal,
+    onProgress,
+    writer: docxWordDocumentPort,
+    files: browserBinaryFilePort,
+    render: async ({ scene }) => {
+      renderHydraulicProfileDocument(canvas, { scene, settings, annotations: annotationsFor(scene) })
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((image) => image ? resolve(image) : reject(new Error('The station chart could not be encoded.')), 'image/png')
+      })
+      return { data: new Uint8Array(await blob.arrayBuffer()), widthPx: canvas.width, heightPx: canvas.height }
+    },
+  })
 }

@@ -8,7 +8,7 @@ import {
 describe('Plan-View workspace UI state', () => {
   it('guides inputs, markup, and export through the existing panels without resetting selections', () => {
     const initial = { ...createPlanViewWorkspaceUiState(), activeElement: 'north' as const }
-    assert.equal(initial.productionMode, 'set')
+    assert.equal(initial.productionMode, 'figure')
     const review = planViewWorkspaceUiReducer(initial, { type: 'guide/navigate', step: 'review' })
     assert.equal(review.activeSection, 'frame')
     assert.equal(review.rightOpen, true)
@@ -71,7 +71,7 @@ describe('Plan-View workspace UI state', () => {
     assert.deepEqual(next.notices, [])
     assert.equal(next.busy, false)
     assert.equal(next.leftCollapsed, false)
-    assert.equal(next.productionMode, 'set')
+    assert.equal(next.productionMode, 'figure')
     assert.equal(next.activeSection, 'frame')
     assert.equal(next.leftOpen, true)
     assert.equal(next.rightOpen, true)

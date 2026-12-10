@@ -11,6 +11,7 @@ import type {
   HydraulicProfileView,
 } from '../../core/types'
 import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
+import type { ChartMarkup } from '../../core/chartMarkup'
 import type { HydraulicProfileProjectState } from './hydraulicProfileProjectFile'
 import { createInitialHydraulicProfileDocument } from './hydraulicProfileDocument'
 
@@ -71,5 +72,6 @@ export function useHydraulicProfileDocument() {
     setCrossSectionCulverts: ((value) => setField('crossSectionCulverts', value)) as Dispatch<SetStateAction<HydraulicCrossSectionCulvert[]>>,
     setLongitudinalCulverts: ((value) => setField('longitudinalCulverts', value)) as Dispatch<SetStateAction<HydraulicLongitudinalCulvert[]>>,
     setSettings: ((value) => setField('settings', value)) as Dispatch<SetStateAction<HydraulicProfileFigureSettings>>,
+    setChartMarkup: ((value) => setField('chartMarkup', value)) as Dispatch<SetStateAction<ChartMarkup | undefined>>,
   }
 }

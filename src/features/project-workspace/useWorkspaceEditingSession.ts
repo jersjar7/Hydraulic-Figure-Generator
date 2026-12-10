@@ -11,7 +11,6 @@ import type {
   ReportFigureArtifact,
   WorkspaceDraftSnapshot,
 } from '../../core/types'
-import { PLAN_VIEW_RESULTS_FIGURE_ID } from '../../core/figureIds'
 import { HydraulicEngine, type HydraulicSourceIdentity } from '../../core/hydraulicEngine'
 import { REPORT_ASSEMBLY_WORKSPACE_ID } from '../report-assembly/reportAssemblyWorkspaceId'
 import { createWorkspaceDraftRepository } from '../figures/workspaceDraftRepository'
@@ -153,15 +152,6 @@ export function useWorkspaceEditingSession({
     setActiveWorkspace(REPORT_ASSEMBLY_WORKSPACE_ID)
   }
 
-  const completePlanFigureEdit = (figureId: string, discard = false) => {
-    if (reportSourceEdit?.workspaceId === PLAN_VIEW_RESULTS_FIGURE_ID) {
-      finishReportSourceEdit(discard ? undefined : figureId)
-    } else {
-      setCollectionSelection(figureId)
-      setActiveWorkspace(REPORT_ASSEMBLY_WORKSPACE_ID)
-    }
-  }
-
   useEffect(() => {
     if (reportSourceEdit && !flattenReportFigures(reportDocument).some(({ id }) => id === reportSourceEdit.figureId)) {
       restorePrevious(reportSourceEdit)
@@ -174,7 +164,6 @@ export function useWorkspaceEditingSession({
     reportSourceEdit,
     finishReportSourceEdit,
     openReportFigureDraft,
-    completePlanFigureEdit,
     collectionSelection,
     setCollectionSelection,
     folderBinding,

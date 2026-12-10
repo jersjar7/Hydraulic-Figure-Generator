@@ -20,32 +20,22 @@ type Options = {
   appendNotices(notices: IngestNotice[]): void
 }
 
-export async function exportPlanViewResult({
-  scene,
-  engine,
-  settings,
-  overlays,
-  centerlineStationing,
-  annotations,
-  appendNotices,
-}: Options) {
+export async function renderPlanViewResultExport(options: Omit<Options, 'appendNotices'>, signal?: AbortSignal) {
+  const canvas = document.createElement('canvas')
+  await planViewResultFigure.render({
+    canvas,
+    document: createPlanViewResultRenderDocument({ ...options, mode: 'published' }),
+    signal,
+  })
+  return canvas
+}
+
+export async function exportPlanViewResult({ appendNotices, ...options }: Options) {
   try {
-    const canvas = document.createElement('canvas')
-    await planViewResultFigure.render({
-      canvas,
-      document: createPlanViewResultRenderDocument({
-        engine,
-        scene,
-        settings,
-        overlays,
-        centerlineStationing,
-        annotations,
-        mode: 'published',
-      }),
-    })
+    const canvas = await renderPlanViewResultExport(options)
     const anchor = document.createElement('a')
     anchor.href = canvas.toDataURL('image/png')
-    anchor.download = planViewResultFigure.exportFileName(scene)
+    anchor.download = planViewResultFigure.exportFileName(options.scene)
     anchor.click()
   } catch (error) {
     appendNotices([{

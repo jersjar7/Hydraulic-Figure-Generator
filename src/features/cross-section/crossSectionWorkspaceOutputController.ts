@@ -1,4 +1,4 @@
-import type { HydraulicCrossSectionScene, WorkspaceDraftSnapshot } from '../../core/types'
+import type { HydraulicCrossSectionScene, MapAnnotation, WorkspaceDraftSnapshot } from '../../core/types'
 import { createCrossSectionReportFigure } from './crossSectionReportAdapter'
 import type { CrossSectionFigureSettings } from './crossSectionSettings'
 import { downloadCrossSectionPng, renderCrossSectionExport } from './exportCrossSection'
@@ -6,6 +6,7 @@ import { downloadCrossSectionPng, renderCrossSectionExport } from './exportCross
 type Options = {
   scene: HydraulicCrossSectionScene | null
   settings: CrossSectionFigureSettings
+  annotations?: MapAnnotation[]
   baselineLabel: string
   comparisonLabel: string
   captureDraft(): WorkspaceDraftSnapshot
@@ -15,18 +16,19 @@ type Options = {
 export function createCrossSectionWorkspaceOutputController({
   scene,
   settings,
+  annotations,
   baselineLabel,
   comparisonLabel,
   captureDraft,
   renderExport = renderCrossSectionExport,
 }: Options) {
   const download = () => {
-    if (scene) downloadCrossSectionPng(scene, settings)
+    if (scene) downloadCrossSectionPng(scene, settings, annotations)
   }
   const createExportFigure = () => {
     if (!scene) return null
     return createCrossSectionReportFigure(
-      renderExport(scene, settings),
+      renderExport(scene, settings, annotations),
       scene,
       baselineLabel,
       comparisonLabel,

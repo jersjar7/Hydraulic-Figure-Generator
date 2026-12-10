@@ -15,6 +15,7 @@ export function createPlanViewBatchReportDraft(
   return createWorkspaceDraftSnapshot(planViewResultWorkspaceDraft, {
     ...base,
     mode: 'figure',
+    reviewedSource: base.reviewedSource ?? item.id,
     settings: structuredClone(item.settings),
     annotations: item.annotations ?? [],
     scenarioSelection: {

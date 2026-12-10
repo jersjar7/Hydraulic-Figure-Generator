@@ -62,7 +62,7 @@ test('laptop editor keeps tools discoverable and supports precise undoable marku
   await expect(canvas).toHaveClass(/is-visible/)
   await expect(page.getByRole('heading', { name: 'Project workflow' })).toBeVisible()
   await expect(page.locator('.right-sidebar')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Review SMS source', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Figure setup steps' }).getByRole('button', { name: 'Review', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Source review' })).toBeVisible()
   await expect(page.locator('.left-sidebar')).toHaveCount(0)
   await page.getByRole('button', { name: 'Confirm source & open figure' }).click()

@@ -658,3 +658,11 @@ input[type="color"] {
 .reset-project {
   margin-top: 0;
 }
+.overlay-callout-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.overlay-callout-controls select { min-width: 0; }

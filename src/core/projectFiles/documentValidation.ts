@@ -83,6 +83,13 @@ export function annotation(
       'proposedDepth',
     ]),
     hydraulicExtremum: oneOf(['max-rise', 'max-reduction']),
+    sourceOverlayFeature: (value, field) => {
+      const source = record(value, field)
+      return {
+        overlayId: nonemptyText(source.overlayId, `${field}.overlayId`),
+        featureIndex: integer(0)(source.featureIndex, `${field}.featureIndex`),
+      }
+    },
   })
 
   return {
@@ -138,6 +145,7 @@ export function overlay(value: unknown, path: string): MapOverlay {
     width: ranged(0),
     visible: bool,
     geojson: geoJson,
+    labelField: text,
   }) as MapOverlay
 }
 

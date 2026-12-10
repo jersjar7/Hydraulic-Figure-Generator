@@ -13,7 +13,7 @@ import type { useMapElementController } from '../figures/useMapElementController
 import { CenterlineStationingToolPanel } from '../stationing/CenterlineStationingToolPanel'
 import { AnnotationSettingsPanel } from '../annotations/components/AnnotationSettingsPanel'
 import type { usePlanViewAnnotations } from './usePlanViewAnnotations'
-import { FrameSettingsPanel } from '../wse-difference/components/FrameSettingsPanel'
+import { MapViewSettingsPanel } from '../../components/settings/MapViewSettingsPanel'
 import { CartographyPanel } from '../cartography/CartographyPanel'
 import type { FigureSettingsChange } from '../wse-difference/settingsPanelTypes'
 import type { PlanViewResultSettingsSectionKey } from './planViewResultDefinition'
@@ -94,7 +94,7 @@ export function PlanViewResultSettingsPanel(props: Props) {
     return (
       <>
       {batchMode && <p className="batch-edit-scope">View settings apply to every map in the batch.</p>}
-      <FrameSettingsPanel
+      <MapViewSettingsPanel
         settings={settings}
         onSettingsChange={onSettingsChange as FigureSettingsChange}
         onResetView={elements.resetView}

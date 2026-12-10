@@ -1,5 +1,5 @@
 import {
-  useRef,
+  useRef, useState,
   type PointerEventHandler,
   type RefObject,
 } from 'react'
@@ -14,6 +14,8 @@ import {
 } from '../figures/useFittedCanvasAspect'
 import { HYDRAULIC_PROFILE_FRAMES } from './hydraulicProfileRenderer'
 import { HydraulicProfileStationNavigator } from './HydraulicProfileStationNavigator'
+import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
+import type { ChartMarkup } from '../../core/chartMarkup'
 
 type Props = {
   scene: HydraulicProfileScene | null
@@ -22,6 +24,9 @@ type Props = {
   scenes: HydraulicProfileScene[]
   selectedSectionId: string
   orientation: 'landscape' | 'portrait'
+  settings: HydraulicProfileFigureSettings
+  chartMarkup?: ChartMarkup
+  previewZoom: number
   canvasRef: RefObject<HTMLCanvasElement | null>
   onStationSelect(sectionId: string): void
   onPointerDown?: PointerEventHandler<HTMLCanvasElement>
@@ -29,6 +34,8 @@ type Props = {
   onPointerUp?: PointerEventHandler<HTMLCanvasElement>
   onPointerCancel?: PointerEventHandler<HTMLCanvasElement>
   onPointerLeave?: PointerEventHandler<HTMLCanvasElement>
+  'data-annotation-tool'?: string
+  'data-annotation-dragging'?: boolean
 }
 
 export function HydraulicProfileCanvas({
@@ -38,6 +45,9 @@ export function HydraulicProfileCanvas({
   scenes,
   selectedSectionId,
   orientation,
+  settings,
+  chartMarkup,
+  previewZoom,
   canvasRef,
   onStationSelect,
   onPointerDown,
@@ -45,27 +55,37 @@ export function HydraulicProfileCanvas({
   onPointerUp,
   onPointerCancel,
   onPointerLeave,
+  ...annotationState
 }: Props) {
   const frameRef = useRef<HTMLDivElement>(null)
+  const [thumbnailsCollapsed, setThumbnailsCollapsed] = useState(false)
+  const hasThumbnails = view === 'cross-sections' && scenes.length > 1
   const frame = HYDRAULIC_PROFILE_FRAMES[orientation]
   const displaySize = useFittedCanvasAspect(
     frameRef,
     frame.width / frame.height,
   )
+  const zoomed = previewZoom > 1 && Boolean(scene || longitudinalScene)
   return (
     <>
-      {view === 'cross-sections' && scenes.length > 0 ? <HydraulicProfileStationNavigator scenes={scenes} selectedSectionId={selectedSectionId} onSelect={onStationSelect} /> : null}
-      <div className={`map-canvas-frame${view === 'cross-sections' && scenes.length > 0 ? ' profile-canvas-with-stations' : ''}`} ref={frameRef}>
+      {hasThumbnails && <HydraulicProfileStationNavigator scenes={scenes} settings={settings} chartMarkup={chartMarkup}
+        selectedSectionId={selectedSectionId} onSelect={onStationSelect}
+        collapsed={thumbnailsCollapsed} onCollapseChange={setThumbnailsCollapsed} />}
+      <div className={`map-canvas-frame${hasThumbnails ? thumbnailsCollapsed ? ' profile-canvas-with-stations is-collapsed' : ' profile-canvas-with-stations' : ''}${zoomed ? ' is-preview-zoomed' : ''}`} ref={frameRef}
+        tabIndex={zoomed ? 0 : undefined} role={zoomed ? 'region' : undefined} aria-label={zoomed ? 'Chart preview' : undefined}>
         <canvas
           ref={canvasRef}
           className={view === 'cross-sections' ? (scene ? 'map-canvas is-visible' : 'map-canvas') : (longitudinalScene ? 'map-canvas is-visible' : 'map-canvas')}
           aria-label="Generated SMS hydraulic profile"
-          style={fittedCanvasStyle(displaySize)}
-          onPointerDown={view === 'longitudinal' ? onPointerDown : undefined}
-          onPointerMove={view === 'longitudinal' ? onPointerMove : undefined}
-          onPointerUp={view === 'longitudinal' ? onPointerUp : undefined}
-          onPointerCancel={view === 'longitudinal' ? onPointerCancel : undefined}
-          onPointerLeave={view === 'longitudinal' ? onPointerLeave : undefined}
+          tabIndex={scene || longitudinalScene ? 0 : undefined}
+          style={fittedCanvasStyle(displaySize, previewZoom)}
+          data-station-label-editable={view === 'longitudinal' ? true : undefined}
+          {...annotationState}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          onPointerLeave={onPointerLeave}
         />
       </div>
     </>

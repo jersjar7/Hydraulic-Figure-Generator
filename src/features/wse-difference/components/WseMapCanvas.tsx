@@ -64,6 +64,7 @@ export function WseMapCanvas({
           ref={canvasRef}
           className={scene ? 'map-canvas is-visible' : 'map-canvas'}
           aria-label="Generated WSE difference figure"
+          tabIndex={scene ? 0 : undefined}
           data-annotation-tool={annotationTool}
           data-annotation-dragging={
             annotationDragging ? 'true' : undefined

@@ -1,13 +1,9 @@
 import {
-  canvasPointToMap,
   duplicateAnnotation,
-  FRAMES,
   moveAnnotationPoints,
   type AnnotationHitPart,
 } from '../../core/mapRenderer'
 import type {
-  Bounds,
-  FigureSettings,
   MapAnnotation,
   MapCoordinate,
 } from '../../core/types'
@@ -25,6 +21,7 @@ import {
   nudgeMapAnnotationFigureObjectCommand,
 } from './mapAnnotationManipulation'
 import type { AnnotationEditorView } from './annotationEditorTypes'
+import { resolveAnnotationPositioning, type AnnotationPositioningOptions } from './annotationPositioning'
 
 export type AnnotationDrag = {
   id: string
@@ -85,37 +82,23 @@ export function duplicateSelectedAnnotation({
   selected,
   selectedIndex,
   id,
-  bounds,
-  settings,
-}: {
+  ...positioning
+}: AnnotationPositioningOptions & {
   selected: MapAnnotation
   selectedIndex: number
   id: string
-  bounds: Bounds
-  settings: FigureSettings
 }) {
   if (selected.kind === 'text' || isAnchoredMapCallout(selected)) {
     return duplicateMapAnnotationFigureObject({
       annotation: selected,
       index: selectedIndex,
       id,
-      bounds,
-      settings,
+      ...positioning,
     })
   }
-  const frame = FRAMES[settings.orientation]
-  const origin = canvasPointToMap(
-    frame.width / 2,
-    frame.height / 2,
-    bounds,
-    settings,
-  )
-  const shifted = canvasPointToMap(
-    frame.width / 2 + 18,
-    frame.height / 2 + 18,
-    bounds,
-    settings,
-  )
+  const { frame, adapter } = resolveAnnotationPositioning(positioning)
+  const origin = adapter.fromFrame({ x: frame.width / 2, y: frame.height / 2 })
+  const shifted = adapter.fromFrame({ x: frame.width / 2 + 18, y: frame.height / 2 + 18 })
   return duplicateAnnotation(
     selected,
     id,
@@ -128,14 +111,11 @@ export function nudgeSelectedAnnotationCommand({
   selected,
   dx,
   dy,
-  bounds,
-  settings,
-}: {
+  ...positioning
+}: AnnotationPositioningOptions & {
   selected: MapAnnotation
   dx: number
   dy: number
-  bounds: Bounds
-  settings: FigureSettings
 }): EditorCommand<MapAnnotation[]> | null {
   if (selected.kind === 'text' || isAnchoredMapCallout(selected)) {
     return selected.locked
@@ -144,23 +124,12 @@ export function nudgeSelectedAnnotationCommand({
           id: selected.id,
           dx,
           dy,
-          bounds,
-          settings,
+          ...positioning,
         })
   }
-  const frame = FRAMES[settings.orientation]
-  const center = canvasPointToMap(
-    frame.width / 2,
-    frame.height / 2,
-    bounds,
-    settings,
-  )
-  const offset = canvasPointToMap(
-    frame.width / 2 + dx,
-    frame.height / 2 + dy,
-    bounds,
-    settings,
-  )
+  const { frame, adapter } = resolveAnnotationPositioning(positioning)
+  const center = adapter.fromFrame({ x: frame.width / 2, y: frame.height / 2 })
+  const offset = adapter.fromFrame({ x: frame.width / 2 + dx, y: frame.height / 2 + dy })
   return {
     label: 'nudge annotation',
     apply: (current) => current.map((annotation) =>

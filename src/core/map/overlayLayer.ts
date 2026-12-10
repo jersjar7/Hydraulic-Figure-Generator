@@ -3,7 +3,7 @@ import type { MapView } from './view'
 
 const EARTH_RADIUS = 6_378_137
 
-function lonLatToMercator(longitude: number, latitude: number) {
+export function lonLatToMercator(longitude: number, latitude: number) {
   return [
     (longitude * Math.PI * EARTH_RADIUS) / 180,
     Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360)) *

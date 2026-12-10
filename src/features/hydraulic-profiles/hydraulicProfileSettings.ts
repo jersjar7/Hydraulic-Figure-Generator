@@ -28,6 +28,10 @@ export type HydraulicProfileFigureSettings = {
   showInundation: boolean
   showThalweg: boolean
   yMinimum: number | null
+  xMinimum: number | null
+  xMaximum: number | null
+  longitudinalXMinimum: number | null
+  longitudinalXMaximum: number | null
   yMaximum: number | null
   fontSize: number
   textColor: string
@@ -101,6 +105,10 @@ export function createDefaultHydraulicProfileSettings(): HydraulicProfileFigureS
     showInundation: true,
     showThalweg: true,
     yMinimum: null,
+    xMinimum: null,
+    xMaximum: null,
+    longitudinalXMinimum: null,
+    longitudinalXMaximum: null,
     yMaximum: null,
     fontSize: 18,
     textColor: '#263746',

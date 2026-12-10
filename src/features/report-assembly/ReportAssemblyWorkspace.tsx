@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import '../../App.css'
 import { flattenReportFigures } from '../../application/report-assembly/reportAssembly'
 import { FigureEditorShell } from '../../components/editor/FigureEditorShell'
+import { useSectionTabNavigation } from '../../components/editor/useSectionTabNavigation'
 import type { ReportFigureArtifact } from '../../core/types'
-import { figureWorkspaceById } from '../figures/workspaceRegistry'
+import { FIGURE_WORKSPACES, figureWorkspaceById } from '../figures/workspaceRegistry'
 import { ComparisonGuideNavigation } from '../project-workspace/components/HydraulicComparisonSetup'
 import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicProjectWorkspace'
 import { ReportExportPanel } from './ReportExportPanel'
@@ -14,6 +15,10 @@ import { ReportWorkspaceRow } from './ReportWorkspaceRow'
 import { useReportWordExport } from './useReportWordExport'
 
 type CollectionStep = 'collection' | 'review' | 'export'
+const WORKSPACE_TABS = [
+  ...FIGURE_WORKSPACES.map(({ id, figure }) => ({ key: id, label: figure.label })),
+  { key: 'combined', label: 'Combined report' },
+]
 
 export function ReportAssemblyWorkspace() {
   const {
@@ -22,6 +27,7 @@ export function ReportAssemblyWorkspace() {
     setCollectionSelection: setSelectedId,
   } = useHydraulicProjectWorkspace()
   const [exportOpen, setExportOpen] = useState(false)
+  const [workspaceTab, setWorkspaceTab] = useState<string>(lastFigureWorkspaceId)
   const [openingId, setOpeningId] = useState<string>()
   const [openError, setOpenError] = useState('')
   const opening = useRef<AbortController | null>(null)
@@ -30,12 +36,16 @@ export function ReportAssemblyWorkspace() {
   useEffect(() => () => { opening.current?.abort() }, [])
 
   const { document } = reportAssembly
-  const figures = useMemo(() => flattenReportFigures(document), [document])
+  const allFigures = useMemo(() => flattenReportFigures(document), [document])
+  const selected = allFigures.find(({ id }) => id === selectedId)
+  const activeTab = workspaceTab === 'combined' ? workspaceTab : selected?.workspaceId ?? workspaceTab
+  const groups = document.groups.filter((group) => activeTab === 'combined' || group.workspaceId === activeTab)
+  const figures = groups.flatMap(({ figures }) => figures)
   const figureNumbers = useMemo(() => new Map(figures.map(({ id }, index) => [id, index + 1])), [figures])
-  const selected = figures.find(({ id }) => id === selectedId)
   const step: CollectionStep = selected ? 'review' : exportOpen ? 'export' : 'collection'
-  const workspaceLabel = figureWorkspaceById(lastFigureWorkspaceId)?.figure.label ?? 'figure workspace'
-  const openWorkspace = () => setActiveFigureId(lastFigureWorkspaceId)
+  const workspace = figureWorkspaceById(activeTab) ?? figureWorkspaceById(lastFigureWorkspaceId)
+  const workspaceLabel = workspace?.figure.label ?? 'figure workspace'
+  const openWorkspace = () => setActiveFigureId(workspace?.id ?? lastFigureWorkspaceId)
 
   const stopOpening = () => {
     opening.current?.abort()
@@ -48,7 +58,15 @@ export function ReportAssemblyWorkspace() {
     lastReviewed.current = figureId
     setExportOpen(false)
     setSelectedId(figureId)
+    const owner = allFigures.find(({ id }) => id === figureId)?.workspaceId
+    if (owner && activeTab !== 'combined') setWorkspaceTab(owner)
   }
+  const chooseWorkspace = (tab: string) => {
+    stopOpening()
+    setSelectedId(null)
+    setWorkspaceTab(tab)
+  }
+  const onTabKeyDown = useSectionTabNavigation(WORKSPACE_TABS, chooseWorkspace)
   const openStep = (next: CollectionStep) => {
     const preferred = figures.find(({ id }) => id === (selectedId ?? lastReviewed.current)) ?? figures[0]
     if (next === 'review') {
@@ -69,10 +87,11 @@ export function ReportAssemblyWorkspace() {
     }
   }
   const clear = () => {
-    if (!window.confirm('Remove every figure from the Export Collection?')) return
+    if (!window.confirm(activeTab === 'combined' ? 'Remove every figure from the Export Collection?' : `Remove all ${workspaceLabel} figures from the Export Collection?`)) return
     stopOpening()
-    if (reportSourceEdit) finishReportSourceEdit()
-    reportAssembly.clear()
+    if (reportSourceEdit && figures.some(({ id }) => id === reportSourceEdit.figureId)) finishReportSourceEdit()
+    if (activeTab === 'combined') reportAssembly.clear()
+    else figures.forEach(({ id }) => reportAssembly.removeFigure(id))
     setSelectedId(null)
   }
   const openAsDraft = async (figure: ReportFigureArtifact) => {
@@ -102,13 +121,22 @@ export function ReportAssemblyWorkspace() {
           <div className="report-assembly-title"><Images size={18} aria-hidden="true" /><h2>Export Collection</h2></div>
           <span className="report-total">{figures.length} {figures.length === 1 ? 'figure' : 'figures'}</span>
         </header>
+        <nav className="report-workspace-tabs" aria-label="Export Collection workspaces" role="tablist">
+          {WORKSPACE_TABS.map(({ key, label }, index) => (
+            <button type="button" className="button secondary compact" key={key} role="tab"
+              id={`collection-tab-${key}`} aria-controls="collection-workspace-panel" tabIndex={activeTab === key ? 0 : -1}
+              aria-selected={activeTab === key} onKeyDown={(event) => onTabKeyDown(event, index)}
+              onClick={() => chooseWorkspace(key)}>{label}</button>
+          ))}
+        </nav>
         <ComparisonGuideNavigation label="Collection steps" step={step} steps={[
           { key: 'collection', label: 'Collection' },
           { key: 'review', label: 'Review figures', locked: !figures.length },
           { key: 'export', label: 'Export report' },
         ]} busy={false} onStep={openStep} />
         {reportSourceEdit && <ReportSourceEditBanner />}
-        <div className="report-assembly-content" key={step}>
+        <div className="report-assembly-content" id="collection-workspace-panel" key={step}
+          role="tabpanel" aria-labelledby={`collection-tab-${activeTab}`}>
           {selected ? (
             <ReportFigurePreview figure={selected} figures={figures} onSelect={review}
               onChange={(update) => reportAssembly.updateFigure(selected.id, update)}
@@ -117,7 +145,7 @@ export function ReportAssemblyWorkspace() {
               editingThisFigure={reportSourceEdit?.figureId === selected.id}
               onRemove={() => remove(selected.id)} onClose={() => openStep('collection')} />
           ) : step === 'export' ? (
-            <ReportExportPanel document={document} figures={figures} word={word}
+            <ReportExportPanel key={activeTab} document={{ ...document, groups }} figures={figures} word={word}
               onTitle={reportAssembly.setTitle} onOrientation={reportAssembly.setOrientation}
               onReview={(figure) => review(figure.id)} onCollection={() => openStep('collection')} />
           ) : figures.length === 0 ? (
@@ -131,17 +159,17 @@ export function ReportAssemblyWorkspace() {
           ) : (
             <>
               <div className="report-arrange-header">
-                <p>Move groups or reorder figures within a group. Word uses this same order.</p>
+                <p>Reorder figures here to set their order in Word.</p>
                 {reportSourceEdit?.workspaceId !== lastFigureWorkspaceId && <button className="button secondary compact" type="button" title={`Open ${workspaceLabel}`} onClick={openWorkspace}>
                   <Plus size={15} aria-hidden="true" /> Add another figure
                 </button>}
                 <button className="button ghost compact" type="button" onClick={clear}>
-                  <Trash2 size={15} aria-hidden="true" /> Clear collection
+                  <Trash2 size={15} aria-hidden="true" /> {activeTab === 'combined' ? 'Clear collection' : 'Clear workspace figures'}
                 </button>
               </div>
-              {document.groups.map((group, index) => (
+              {groups.map((group, index) => (
                 <ReportWorkspaceRow key={group.workspaceId} group={group} groupIndex={index}
-                  groupCount={document.groups.length} figureNumbers={figureNumbers}
+                  groupCount={groups.length} figureNumbers={figureNumbers}
                   onOpen={(figure) => review(figure.id)} onRemove={remove}
                   onMoveFigure={(sourceId, targetId) => reportAssembly.moveFigure(group.workspaceId, sourceId, targetId)}
                   onMoveFigureBy={(figureId, delta) => reportAssembly.moveFigureBy(group.workspaceId, figureId, delta)}

@@ -31,8 +31,6 @@
   .map-mode strong { font-size: 10px; }
   .map-stage { padding: 5px; }
   .map-canvas-frame { inset: 5px; }
-  .map-toolbar-actions { gap: 2px; }
-  .map-toolbar-actions .icon-button { width: 26px; height: 26px; }
   .map-workspace { grid-template-rows: auto minmax(0, 1fr); }
   .map-workspace.has-workflow { grid-template-rows: auto auto minmax(0, 1fr); }
 }

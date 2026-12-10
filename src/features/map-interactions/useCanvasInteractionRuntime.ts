@@ -37,12 +37,14 @@ export function useCanvasInteractionRuntime(options: Options) {
   const handlePointerDown = useCallback((event: CanvasPointerEvent) => {
     if (!optionsRef.current.enabled) return
     event.preventDefault()
+    if (event.currentTarget.tabIndex >= 0) event.currentTarget.focus({ preventScroll: true })
     const result = runtimeRef.current?.begin(
       optionsRef.current.pointerInput(event),
     )
     if (result?.capturePointer) {
       event.currentTarget.setPointerCapture(event.pointerId)
     }
+    return Boolean(result)
   }, [])
 
   const handlePointerMove = useCallback((event: CanvasPointerEvent) => {

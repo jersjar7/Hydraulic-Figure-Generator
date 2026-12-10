@@ -1,6 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+import { createCanvas } from '@napi-rs/canvas'
 import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
+import JSZip from 'jszip'
+import { File as H5File, FS, ready as h5Ready } from 'h5wasm'
 
 const h5Fixture = (name: string) =>
   join(process.cwd(), 'tests', 'fixtures', 'h5', name)
@@ -60,6 +64,89 @@ const profileStep = (page: Page, name: string) =>
 
 const collectionStep = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Collection steps' }).getByRole('button', { name, exact: true })
+
+const chartImage = (canvas: Locator) => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL('image/png'))
+const pngDigest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+const chartPngDigest = (dataUrl: string) => pngDigest(Buffer.from(dataUrl.split(',')[1], 'base64'))
+
+async function verifyDirectFigureDownloads(page: Page, preview: string, pngButton: string) {
+  const png = page.waitForEvent('download')
+  await page.getByRole('button', { name: pngButton, exact: true }).click()
+  expect(pngDigest(await readFile((await (await png).path())!))).toBe(chartPngDigest(preview))
+  const word = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download current figure Word', exact: true }).click()
+  const archive = await JSZip.loadAsync(await readFile((await (await word).path())!))
+  const images = archive.file(/^word\/media\/.*\.png$/)
+  expect(images).toHaveLength(1)
+  expect(pngDigest(await images[0].async('nodebuffer'))).toBe(chartPngDigest(preview))
+}
+
+async function saveTestProject(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Save project', exact: true }).click()
+  await page.getByLabel('Project name').fill(name)
+  await page.getByRole('button', { name: 'Choose location' }).click()
+  await expect(page.getByLabel(`${name}: Saved`)).toBeVisible()
+}
+
+async function reopenTestProject(page: Page) {
+  await page.reload()
+  await page.getByRole('dialog', { name: 'Project setup' }).getByRole('button', { name: 'Open project', exact: true }).click()
+}
+
+async function placeChartLabelAndArrow(page: Page, canvas: Locator, text: string) {
+  async function clickChart(x: number, y: number) {
+    const bounds = await canvas.boundingBox()
+    if (!bounds) throw new Error('The chart to annotate is unavailable.')
+    await canvas.click({ position: { x: bounds.width * x, y: bounds.height * y } })
+  }
+
+  const original = await chartImage(canvas)
+  await page.getByRole('button', { name: 'Canvas: Text', exact: true }).click()
+  await page.getByLabel('New annotation text').fill(text)
+  await clickChart(0.30, 0.20)
+  await page.getByRole('button', { name: 'Canvas: Arrow', exact: true }).click()
+  await clickChart(0.38, 0.23)
+  await clickChart(0.57, 0.40)
+  await expect(page.getByRole('tab', { name: /^Placed/ })).toHaveText(/2/)
+  await clickChart(0.04, 0.04)
+  await expect(page.getByRole('button', { name: 'Canvas: delete annotation' })).toHaveCount(0)
+  await expect.poll(() => chartImage(canvas)).not.toBe(original)
+  return chartImage(canvas)
+}
+
+async function verifyMarkupKeyboardFocus(page: Page, canvas: Locator, x: number, y: number, count: number) {
+  const clickMarkup = async () => {
+    const bounds = await canvas.boundingBox()
+    if (!bounds) throw new Error('The figure to annotate is unavailable.')
+    await page.mouse.click(bounds.x + x * bounds.width, bounds.y + y * bounds.height)
+  }
+  const placed = page.getByRole('tab', { name: /^Placed/ })
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
+  await clickMarkup()
+  await expect(page.getByRole('tab', { name: 'Callouts', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('tab', { name: 'Content', exact: true }).click()
+  const field = page.getByRole('textbox', { name: 'Text', exact: true })
+  await field.press('Home')
+  await field.press('Backspace')
+  await expect(placed).toHaveText(new RegExp(String(count)))
+  await clickMarkup()
+  await expect(canvas).toBeFocused()
+  await page.keyboard.press('Delete')
+  await expect(placed).toHaveText(new RegExp(String(count - 1)))
+  await page.keyboard.press('Control+z')
+  await expect(placed).toHaveText(new RegExp(String(count)))
+}
+
+async function chooseTestProjectFolders(page: Page, projectName: string) {
+  await page.addInitScript(({ projectName }) => {
+    Object.defineProperty(window, 'showDirectoryPicker', {
+      value: async ({ id }: { id: string }) => {
+        const root = await navigator.storage.getDirectory()
+        return id.includes('new-project') ? root : root.getDirectoryHandle(projectName)
+      },
+    })
+  }, { projectName })
+}
 
 async function uploadComparisonFiles(page: Page, ...fileNames: string[]) {
   const chooser = page.waitForEvent('filechooser')
@@ -171,11 +258,13 @@ test('mobile cross-section setup keeps the map tools reachable after review', as
   await expect(
     page.getByRole('heading', { name: 'Line selection tools' }),
   ).toBeVisible()
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
+  await expect(page.getByRole('slider', { name: 'Aerial opacity', exact: true })).toBeVisible()
   await page.getByRole('tab', { name: 'Layers' }).click()
   await expect(page.getByText('Add zipped shapefiles')).toBeVisible()
 })
 
-test('shared chart styling controls remain stable across chart workspaces', async ({
+test('shared chart styling and View controls work across chart workspaces', async ({
   page,
 }) => {
   const consoleErrors: string[] = []
@@ -183,6 +272,31 @@ test('shared chart styling controls remain stable across chart workspaces', asyn
     if (message.type() === 'error') consoleErrors.push(message.text())
   })
   page.on('pageerror', (error) => consoleErrors.push(error.message))
+  const tile = createCanvas(4, 4)
+  const context = tile.getContext('2d')
+  context.fillStyle = '#235e34'
+  context.fillRect(0, 0, tile.width, tile.height)
+  const tileBytes = tile.toBuffer('image/png')
+  await page.route('**/World_Imagery/MapServer/tile/**', (route) => route.fulfill({
+    contentType: 'image/png', body: tileBytes, headers: { 'access-control-allow-origin': '*' },
+  }))
+  const openView = () => page.getByRole('tab', { name: 'View', exact: true }).click()
+  const checkChartZoom = async (label: string) => {
+    const canvas = page.getByLabel(label, { exact: true })
+    await expect(canvas).toBeVisible()
+    await openView()
+    const chartWidth = () => canvas.evaluate((element) => element.getBoundingClientRect().width)
+    const fittedWidth = await chartWidth()
+    const zoom = page.getByRole('slider', { name: 'Preview zoom', exact: true })
+    await zoom.fill('2')
+    await expect.poll(chartWidth).toBeGreaterThan(fittedWidth * 1.9)
+    await expect(page.getByRole('region', { name: 'Chart preview' })).toBeVisible()
+    await page.getByRole('button', { name: 'Fit preview' }).click()
+    await expect(zoom).toHaveValue('1')
+    await page.getByRole('button', { name: 'Portrait', exact: true }).click()
+    await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => element.width < element.height)).toBe(true)
+    await page.getByRole('button', { name: 'Landscape', exact: true }).click()
+  }
 
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
@@ -192,7 +306,28 @@ test('shared chart styling controls remain stable across chart workspaces', asyn
   await workspace.selectOption('fra-cross-section-comparison')
   await uploadComparisonFiles(page, ...COMPARISON_H5)
   await confirmSectionComparison(page)
+  await expect(page.getByRole('button', { name: 'Draw manual section' })).toBeEnabled()
+  await openView()
+  await expect(page.getByRole('tabpanel', { name: 'View' }).getByText('Page and map view', { exact: true })).toBeVisible()
+  const map = page.getByLabel('Cross-section selection map')
+  const image = () => map.evaluate((element: HTMLCanvasElement) => element.toDataURL())
+  const withAerial = await image()
+  await page.getByRole('slider', { name: 'Aerial opacity', exact: true }).fill('0')
+  await expect.poll(image).not.toBe(withAerial)
+  const withoutAerial = await image()
+  await page.getByRole('slider', { name: 'Zoom', exact: true }).fill('1.5')
+  await expect.poll(image).not.toBe(withoutAerial)
+  await page.getByRole('slider', { name: 'Rotation', exact: true }).fill('30')
+  await page.getByRole('button', { name: 'Pan right', exact: true }).click()
+  await page.getByRole('button', { name: 'Portrait', exact: true }).click()
+  await expect.poll(() => map.evaluate((element: HTMLCanvasElement) => element.width < element.height)).toBe(true)
+  await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reset view', exact: true }).click()
+  await expect(page.getByRole('slider', { name: 'Rotation', exact: true })).toHaveValue('0')
+  await expect(page.getByRole('slider', { name: 'Zoom', exact: true })).toHaveValue('1')
+  await page.getByRole('button', { name: 'Landscape', exact: true }).click()
   await openManualComparisonChart(page)
+  await checkChartZoom('Generated hydraulic cross-section comparison')
   await page.getByRole('tab', { name: 'Display', exact: true }).click()
   await page.getByLabel('Figure title').fill('Shared XS Style Check')
   await page.getByLabel('Y-axis label').fill('Elevation test')
@@ -206,6 +341,7 @@ test('shared chart styling controls remain stable across chart workspaces', asyn
   await workspace.selectOption('hydraulic-profiles-sections')
   await addCrossSectionSources(page)
   await confirmCrossSectionSources(page)
+  await checkChartZoom('Generated SMS hydraulic profile')
   await page.getByRole('tab', { name: 'Layout', exact: true }).click()
   await page.getByLabel('Figure title').fill('Shared Profile Style Check')
   await page.getByLabel('Legend position').selectOption('bottom-right')
@@ -214,6 +350,53 @@ test('shared chart styling controls remain stable across chart workspaces', asyn
   await expect(page.getByLabel('X-axis label')).toHaveValue('Station test')
 
   expect(consoleErrors).toEqual([])
+})
+
+test('Cross-Section Comparison keeps chart markup through project reopen and PNG and Word export', async ({ page }) => {
+  const projectName = 'Marked hydraulic comparison'
+  await chooseTestProjectFolders(page, projectName)
+  await page.route(/^https:/, (route) => route.abort())
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('.')
+  await continueWithoutProject(page, 'fra-cross-section-comparison')
+  await uploadComparisonFiles(page, ...COMPARISON_H5)
+  await confirmSectionComparison(page)
+  await openManualComparisonChart(page)
+  const chart = page.getByLabel('Generated hydraulic cross-section comparison')
+  const marked = await placeChartLabelAndArrow(page, chart, 'Compare water levels here')
+  await verifyMarkupKeyboardFocus(page, chart, 0.30, 0.20, 2)
+
+  await page.getByRole('button', { name: 'Save project', exact: true }).click()
+  await page.getByLabel('Project name').fill(projectName)
+  await page.getByRole('button', { name: 'Choose location' }).click()
+  await expect(page.getByLabel(`${projectName}: Saved`)).toBeVisible()
+  await page.reload()
+  await page.getByRole('dialog', { name: 'Project setup' }).getByRole('button', { name: 'Open project', exact: true }).click()
+  await expect(chart).toBeVisible()
+  await expect.poll(async () => await chartImage(chart) === marked).toBe(true)
+
+  await profileStep(page, 'Export').click()
+  const png = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download cross-section PNG', exact: true }).click()
+  expect(pngDigest(await readFile((await (await png).path())!))).toBe(chartPngDigest(marked))
+  await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
+  await page.getByRole('button', { name: 'Export Collection (1)', exact: true }).click()
+  await page.getByRole('button', { name: /^Preview / }).click()
+  await expect.poll(async () => (await page.getByRole('img').getAttribute('src')) === marked).toBe(true)
+  await collectionStep(page, 'Export report').click()
+  const word = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export Word', exact: true }).click()
+  const archive = await JSZip.loadAsync(await readFile((await (await word).path())!))
+  const images = archive.file(/^word\/media\/.+\.png$/)
+  expect(images).toHaveLength(1)
+  expect(pngDigest(await images[0].async('nodebuffer'))).toBe(chartPngDigest(marked))
+
+  await collectionStep(page, 'Review figures').click()
+  await page.getByRole('button', { name: 'Edit figure in workspace', exact: true }).click()
+  await expect(chart).toBeVisible()
+  await expect.poll(async () => await chartImage(chart) === marked).toBe(true)
+  await page.getByRole('button', { name: 'Canvas: layers' }).click()
+  await expect(page.getByRole('option', { name: /Compare water levels here/ }).first()).toBeVisible()
 })
 
 test('figure workspace drafts survive navigation through the Export Collection', async ({
@@ -241,6 +424,8 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await confirmSectionComparison(page)
   await page.getByRole('tab', { name: 'Section', exact: true }).click()
   await page.getByLabel('Section name').fill('Retained section draft')
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
+  await page.getByRole('slider', { name: 'Aerial opacity', exact: true }).fill('0.45')
 
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'plan-view-hydraulic-results',
@@ -250,7 +435,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
     h5Fixture('Existing-Geometry.h5'),
     h5Fixture('Existing-Datasets.h5'),
   ])
-  await page.getByRole('button', { name: 'Review SMS source', exact: true }).click()
+  await profileStep(page, 'Review').click()
   await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
   await page.getByRole('tab', { name: /view/i }).click()
   await page.getByRole('button', { name: 'Portrait' }).click()
@@ -278,6 +463,8 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await expect(page.getByLabel('Section name')).toHaveValue(
     'Retained section draft',
   )
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
+  await expect(page.getByRole('slider', { name: 'Aerial opacity', exact: true })).toHaveValue('0.45')
 
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'plan-view-hydraulic-results',
@@ -381,6 +568,8 @@ test('folder project saves and restores profiles with the Export Collection', as
   await addCrossSectionSources(page)
   await confirmCrossSectionSources(page)
   await expect(page.getByLabel('Site 6 FRA: Unsaved changes')).toBeVisible()
+  const savedProfileCanvas = page.getByLabel('Generated SMS hydraulic profile')
+  const savedProfileImage = await placeChartLabelAndArrow(page, savedProfileCanvas, 'Saved profile callout')
   expect(await page.evaluate(() => {
     const event = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(event)
@@ -418,6 +607,7 @@ test('folder project saves and restores profiles with the Export Collection', as
   await expect(page.getByLabel('SMS Profile Values')).toHaveValue(PROFILE_VALUES)
   await profileStep(page, 'Figure').click()
   await expect(page.getByLabel('Generated SMS hydraulic profile')).toHaveClass(/is-visible/)
+  await expect.poll(async () => await chartImage(savedProfileCanvas) === savedProfileImage).toBe(true)
 
   await page.getByRole('button', { name: 'New project', exact: true }).click()
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -474,8 +664,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await expect.poll(() => canvas.evaluate((element) =>
     (element as HTMLCanvasElement).toDataURL(),
   )).not.toBe(initialProfileImage)
-  await expect(page.getByRole('navigation', { name: 'Generated cross sections' })).toBeVisible()
-  await expect(page.getByText('1 of 1')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Generated cross sections' })).toHaveCount(0)
   const fit = await canvas.evaluate((element) => {
     const chart = element.getBoundingClientRect()
     const frame = element.parentElement!.getBoundingClientRect()
@@ -509,6 +698,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
     return colored
   })).toBeGreaterThan(100)
 
+  const markedImage = await placeChartLabelAndArrow(page, canvas, 'Water depth at the crossing')
   await page.getByRole('tab', { name: 'Export', exact: true }).click()
   await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Export Collection (1)' })).toBeVisible()
@@ -516,6 +706,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await page.getByRole('button', { name: 'Download PNG' }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toMatch(/Hydraulic_Profile_10_47\.png/)
+  expect(pngDigest(await readFile((await download.path())!))).toBe(chartPngDigest(markedImage))
 
   await profileStep(page, 'Review').click()
   await page.getByRole('tab', { name: 'Scenario', exact: true }).click()
@@ -524,6 +715,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await page.getByRole('button', { name: 'Export Collection (1)' }).click()
   await expect(page.getByRole('heading', { name: 'Hydraulic Profiles & Sections' })).toBeVisible()
   await page.getByRole('button', { name: /^Preview / }).click()
+  await expect.poll(async () => (await page.getByRole('img').getAttribute('src')) === markedImage).toBe(true)
   await expect(page.getByLabel('Caption')).toHaveValue('Hydraulic cross section at Station 10+47.')
   await page.getByLabel('Caption').fill('Reviewed profile caption.')
   await expect(page.getByLabel('Caption')).toHaveValue('Reviewed profile caption.')
@@ -548,6 +740,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
     'profile-section-1',
   )
   await profileStep(page, 'Figure').click()
+  await expect.poll(async () => await chartImage(canvas) === markedImage).toBe(true)
   await page.getByLabel('Figure title').fill('Updated Hydraulic Cross Section')
   const editBanner = page.getByRole('complementary', { name: 'Saved figure source edit' })
   await page.getByRole('button', { name: 'Export Collection (1)', exact: true }).click()
@@ -689,6 +882,13 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   await page.getByRole('tab', { name: 'Structures', exact: true }).click()
   await expect(lowerStation).toHaveValue('920')
   await expect(upperStation).toHaveValue('940')
+  const marked = await placeChartLabelAndArrow(page, canvas, 'Longitudinal profile callout')
+  await page.getByRole('tab', { name: 'Export', exact: true }).click()
+  const png = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download PNG', exact: true }).click()
+  const download = await png
+  expect(download.suggestedFilename()).toBe('Hydraulic_Longitudinal_Profile.png')
+  expect(pngDigest(await readFile((await download.path())!))).toBe(chartPngDigest(marked))
 })
 
 test('one profile generation exposes every detected station and batch export', async ({ page }) => {
@@ -700,15 +900,201 @@ test('one profile generation exposes every detected station and batch export', a
   await confirmCrossSectionSources(page)
   await expect(page.getByRole('tab', { name: '1+00' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('1 of 2')).toBeVisible()
+  const canvas = page.getByLabel('Generated SMS hydraulic profile')
+  const firstStation = await placeChartLabelAndArrow(page, canvas, 'Callout for the first station')
 
   await page.getByRole('tab', { name: '2+00' }).click()
   await expect(page.getByRole('tab', { name: '2+00' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('2 of 2')).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^Placed/ })).toHaveText(/0/)
   await expect(page.getByTestId('generate-hydraulic-profile')).toHaveCount(0)
+  await page.getByRole('tab', { name: '1+00' }).click()
+  await expect.poll(async () => await chartImage(canvas) === firstStation).toBe(true)
 
   await page.getByRole('tab', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Add all 2 stations to Export Collection' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add to Export Collection', exact: true })).toBeVisible()
+})
+
+test('station thumbnails retain distinct structures and cropped chart exports after reopen', async ({ page }) => {
+  const projectName = 'Station chart crop'
+  await chooseTestProjectFolders(page, projectName)
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('.')
+  await openHydraulicProfiles(page)
+  await addCrossSectionSources(page, TWO_SECTION_PROFILE_SUMMARY, TWO_SECTION_PROFILE_VALUES)
+  await confirmCrossSectionSources(page)
+
+  const canvas = page.getByLabel('Generated SMS hydraulic profile')
+  await page.getByRole('tab', { name: '2+00', exact: true }).click()
+  await expect(page.getByText('Station 2+00 · Proposed Conditions', { exact: true })).toBeVisible()
+  await page.getByRole('tab', { name: 'Structures', exact: true }).click()
+  await page.getByLabel('Culvert at selected station').selectOption('box')
+  await page.getByLabel('Culvert stroke width').fill('7.5')
+  await page.getByLabel('Color', { exact: true }).fill('#ff00ff')
+  await page.getByRole('tab', { name: 'Axes', exact: true }).click()
+  await page.getByLabel('X minimum', { exact: true }).fill('8')
+  await page.getByLabel('X maximum', { exact: true }).fill('14')
+  await page.getByLabel('Y minimum', { exact: true }).fill('32')
+  await page.getByLabel('Y maximum', { exact: true }).fill('36')
+  await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
+    const pixels = element.getContext('2d')!.getImageData(0, 0, element.width, element.height).data
+    let inside = 0
+    let outside = 0
+    for (let y = 0; y < element.height; y += 1) for (let x = 0; x < element.width; x += 1) {
+      const index = (y * element.width + x) * 4
+      if (pixels[index] < 245 || pixels[index + 1] > 12 || pixels[index + 2] < 245) continue
+      if (x >= 120 && x < 1420 && y >= 135 && y < 780) inside += 1
+      else outside += 1
+    }
+    return { hasCulvert: inside > 30, outside }
+  })).toEqual({ hasCulvert: true, outside: 0 })
+  const preview = await placeChartLabelAndArrow(page, canvas, 'Second station only')
+  await verifyMarkupKeyboardFocus(page, canvas, 0.30, 0.20, 2)
+  await page.getByRole('tab', { name: '1+00', exact: true }).click()
+  await expect(page.getByRole('tab', { name: /^Placed/ })).toHaveText(/0/)
+  await page.getByRole('tab', { name: 'Structures', exact: true }).click()
+  await expect(page.getByLabel('Culvert at selected station')).toHaveValue('')
+  await page.getByRole('tab', { name: '2+00', exact: true }).click()
+  await expect(page.getByLabel('Culvert stroke width')).toHaveValue('7.5')
+  await saveTestProject(page, projectName)
+  await reopenTestProject(page)
+  await expect(page.getByRole('tab', { name: '2+00', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => chartImage(canvas)).toBe(preview)
+  await profileStep(page, 'Export').click()
+  await verifyDirectFigureDownloads(page, preview, 'Download PNG')
+  await page.getByText('Choose stations for Word (2 of 2)', { exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Station 1+00', exact: true }).uncheck()
+  const selectedWord = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download selected stations Word (1)' }).click()
+  const stationReport = await JSZip.loadAsync(await readFile((await (await selectedWord).path())!))
+  const stationImages = stationReport.file(/^word\/media\/.*\.png$/)
+  expect(stationImages).toHaveLength(1)
+  expect(pngDigest(await stationImages[0].async('nodebuffer'))).toBe(chartPngDigest(preview))
+})
+
+test('shapefile callout keyboard editing and map layout survive velocity and scenario changes and reopen', async ({ page }) => {
+  const projectName = 'Shared map callouts'
+  await chooseTestProjectFolders(page, projectName)
+  await page.route(/^https:/, (route) => route.abort())
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('.')
+  await continueWithoutProject(page, 'plan-view-hydraulic-results')
+  await expect(page.getByRole('tab', { name: 'Single Figure', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await h5Ready
+  const sources = await Promise.all(COMPARISON_H5.map(async (name) => {
+    const source = await readFile(h5Fixture(name))
+    if (name.includes('Geometry')) return [name, source.toString('base64')] as const
+    const condition = name.split('-')[0]
+    const path = `/${name}`
+    FS.writeFile(path, source)
+    const h5 = new H5File(path, 'a')
+    const run = h5.get(`Datasets/${condition} 100YR`)
+    run.create_group('Velocity_Mag_ft_p_s')
+    h5.get(`Datasets/${condition} 100YR/Velocity_Mag_ft_p_s`).create_dataset({
+      name: 'Values', data: new Float32Array([1, 2, 3, condition === 'Proposed' ? 6 : 4]), shape: [1, 4], dtype: '<f4',
+    })
+    const datasets = h5.get('Datasets')
+    datasets.create_group(`${condition} 500YR`)
+    h5.get(`Datasets/${condition} 500YR`).create_group('Velocity_Mag_ft_p_s')
+    h5.get(`Datasets/${condition} 500YR/Velocity_Mag_ft_p_s`).create_dataset({
+      name: 'Values', data: new Float32Array([1, 2, 3, 8]), shape: [1, 4], dtype: '<f4',
+    })
+    h5.close()
+    const bytes = FS.readFile(path)
+    FS.unlink(path)
+    return [name, Buffer.from(bytes).toString('base64')] as const
+  }))
+  const overlayName = 'Synthetic-Centerline.zip'
+  const files = [...sources, [overlayName, (await readFile(shapefileFixture(overlayName))).toString('base64')] as const]
+  const transfer = await page.evaluateHandle((entries) => {
+    const data = new DataTransfer()
+    for (const [name, bytes] of entries) data.items.add(new File([Uint8Array.fromBase64(bytes)], name))
+    return data
+  }, files)
+  const setup = page.getByRole('region', { name: 'Plan-View setup' })
+  await setup.dispatchEvent('dragover', { dataTransfer: transfer })
+  await setup.dispatchEvent('drop', { dataTransfer: transfer })
+  await page.getByLabel('Map content', { exact: true }).selectOption({ label: 'Topography' })
+  await page.getByRole('button', { name: 'Generate figure', exact: true }).click()
+  const canvas = page.getByLabel('Generated plan-view hydraulic result figure')
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
+  await page.locator('label.range-field').filter({ hasText: 'Aerial opacity' }).locator('input').fill('0')
+  await page.locator('label.range-field').filter({ hasText: 'Zoom' }).locator('input').fill('1.25')
+  await page.getByRole('tab', { name: /^Layers/ }).click()
+  await page.getByLabel(/callout label field/).selectOption('NAME')
+  await page.getByRole('button', { name: /Add callouts to Synthetic-Centerline/ }).click()
+  const placed = page.getByRole('tab', { name: /^Placed/ })
+  await expect(placed).toHaveText(/1/)
+  const box = await canvas.boundingBox()
+  if (!box) throw new Error('Map canvas is unavailable')
+  const leader = { x: box.width * (0.5 - 32 / 1650), y: box.height * (0.5 - 17 / 1275) }
+  await canvas.click({ position: leader })
+  const text = page.getByRole('textbox', { name: 'Text', exact: true })
+  await expect(text).toHaveValue('Centerline')
+  await text.press('Home')
+  await text.press('Delete')
+  await expect(text).toHaveValue('enterline')
+  await expect(placed).toHaveText(/1/)
+  await canvas.click({ position: leader })
+  await page.keyboard.press('Delete')
+  await expect(placed).toHaveText(/0/)
+  await page.getByRole('button', { name: 'Canvas: undo', exact: true }).click()
+  await expect(placed).toHaveText(/1/)
+  const countCallout = () => canvas.evaluate((element: HTMLCanvasElement) => {
+    const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height)
+    const indices: number[] = []
+    for (let index = 0; index < data.length; index += 4) {
+      if (data[index] === 180 && data[index + 1] === 35 && data[index + 2] === 24) indices.push(index)
+    }
+    return indices
+  })
+  await canvas.click({ position: { x: box.width * 0.15, y: box.height * 0.12 } })
+  const anchorPixels = await countCallout()
+  expect(anchorPixels.length).toBeGreaterThan(20)
+  await profileStep(page, 'Inputs').click()
+  await page.getByLabel('Map content', { exact: true }).selectOption({ label: 'Velocity (ft/s)' })
+  await profileStep(page, 'Figure').click()
+  await expect.poll(countCallout).toEqual(anchorPixels)
+  await profileStep(page, 'Inputs').click()
+  await page.getByRole('combobox', { name: 'Existing run', exact: true }).selectOption({ label: 'Existing 500YR' })
+  await profileStep(page, 'Figure').click()
+  await expect.poll(countCallout).toEqual(anchorPixels)
+  await profileStep(page, 'Inputs').click()
+  await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption({ label: 'Proposed' })
+  await profileStep(page, 'Figure').click()
+  await expect.poll(countCallout).toEqual(anchorPixels)
+  const preview = await chartImage(canvas)
+  await saveTestProject(page, projectName)
+  await reopenTestProject(page)
+  await expect.poll(() => chartImage(canvas)).toBe(preview)
+  await expect(page.getByLabel(`${projectName}: Saved`)).toBeVisible()
+  await profileStep(page, 'Export').click()
+  await verifyDirectFigureDownloads(page, preview, 'Download map PNG')
+  await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
+  await page.getByLabel('Workspace', { exact: true }).selectOption('hydraulic-profiles-sections')
+  await addCrossSectionSources(page)
+  await confirmCrossSectionSources(page)
+  await profileStep(page, 'Export').click()
+  await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
+  await page.getByRole('button', { name: 'Export Collection (2)', exact: true }).click()
+  const tabs = page.getByRole('tablist', { name: 'Export Collection workspaces' })
+  const collection = page.getByRole('tabpanel', { name: 'Hydraulic Profiles & Sections' })
+  await expect(collection.getByRole('heading', { name: 'Hydraulic Profiles & Sections' })).toBeVisible()
+  await expect(collection.getByRole('heading', { name: 'Plan-View Hydraulic Results' })).toHaveCount(0)
+  await tabs.getByRole('tab', { name: 'Plan-View Hydraulic Results', exact: true }).click()
+  await collectionStep(page, 'Export report').click()
+  await expect(page.getByRole('list', { name: 'Word page order' }).getByRole('checkbox')).toHaveCount(1)
+  await tabs.getByRole('tab', { name: 'Combined report', exact: true }).click()
+  const wordOrder = page.getByRole('list', { name: 'Word page order' })
+  await expect(wordOrder.getByRole('checkbox')).toHaveCount(2)
+  await wordOrder.getByRole('checkbox', { name: /Hydraulic Cross Section/ }).uncheck()
+  const combined = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export Word', exact: true }).click()
+  const report = await JSZip.loadAsync(await readFile((await (await combined).path())!))
+  const images = report.file(/^word\/media\/.*\.png$/)
+  expect(images).toHaveLength(1)
+  expect(pngDigest(await images[0].async('nodebuffer'))).toBe(chartPngDigest(preview))
 })
 
 test('profile generation waits for review when the detected ground is in another dataset slot', async ({ page }) => {
@@ -740,6 +1126,8 @@ test('profile generation waits for review when the detected ground is in another
 test('synthetic SMS files upload and render a nonblank figure', async ({
   page,
 }) => {
+  const projectName = 'Marked WSE source'
+  await chooseTestProjectFolders(page, projectName)
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
   await continueWithoutProject(page)
@@ -874,6 +1262,12 @@ test('synthetic SMS files upload and render a nonblank figure', async ({
   await page.getByText('Lock position', { exact: true }).click()
   await expect(lockToggle).not.toBeChecked()
   await resetPosition.click()
+  await verifyMarkupKeyboardFocus(page, canvas, 0.62, 0.38, 1)
+  await saveTestProject(page, projectName)
+  await reopenTestProject(page)
+  await expect(canvas).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Canvas: layers' })).toContainText('1')
+  await expect(page.getByLabel(`${projectName}: Saved`)).toBeVisible()
 
   await profileStep(page, 'Export').click()
   await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
@@ -1100,6 +1494,7 @@ test('Plan-View restores local SMS copies and reconnects only the missing input'
   await page.goto('.')
   await continueWithoutProject(page, null)
   await uploadComparisonFiles(page, datasetsName, geometryName)
+  await page.getByRole('tab', { name: 'Batch Figures', exact: true }).click()
 
   const preview = page.getByRole('combobox', { name: 'Preview figure' })
   const canvas = page.getByLabel('Generated plan-view hydraulic result figure')
@@ -1118,6 +1513,12 @@ test('Plan-View restores local SMS copies and reconnects only the missing input'
   }
 
   await preview.selectOption(depth)
+  await page.getByRole('button', { name: 'Canvas: Text', exact: true }).click()
+  await page.getByLabel('New annotation text').fill('Saved batch callout')
+  const canvasBounds = await canvas.boundingBox()
+  if (!canvasBounds) throw new Error('The map preview is unavailable.')
+  await canvas.click({ position: { x: canvasBounds.width * 0.3, y: canvasBounds.height * 0.3 } })
+  await expect(page.getByRole('tab', { name: /^Placed/ })).toContainText('1')
   await openTitle()
   await title.fill('Saved depth map')
   await page.getByRole('button', { name: 'Save project', exact: true }).click()
@@ -1140,6 +1541,8 @@ test('Plan-View restores local SMS copies and reconnects only the missing input'
     const workspaces = await project.getDirectoryHandle('workspaces')
     const document = await workspaces.getFileHandle('workspace-session.hfg.json')
     const session = JSON.parse(await (await document.getFile()).text())
+    const planView = session.drafts.find(({ workspaceId }) => workspaceId === 'plan-view-hydraulic-results')
+    if (JSON.parse(planView.source).mode !== 'set') throw new Error('The project did not save the batch workspace mode.')
     const inputs = await project.getDirectoryHandle('inputs')
     const sms = await inputs.getDirectoryHandle('sms')
     await sms.removeEntry(`${session.hydraulicInputs[0].datasetCopyId}.h5`)
@@ -1163,7 +1566,9 @@ test('Plan-View restores local SMS copies and reconnects only the missing input'
   await preview.selectOption(depth)
   await openTitle()
   await expect(title).toHaveValue('Saved depth map')
+  await expect(page.getByLabel(`${projectName}: Unsaved changes`)).toBeVisible()
   await page.getByRole('button', { name: 'Save project', exact: true }).click()
+  await expect(page.getByText('Project folder saved.', { exact: true })).toBeAttached()
   await expect(page.getByLabel(`${projectName}: Saved`)).toBeVisible()
 
   await reopen()
@@ -1212,7 +1617,7 @@ test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   const steps = page.getByRole('navigation', { name: 'Figure setup steps' })
   await expect(steps.getByRole('button', { name: 'Figure', exact: true })).toBeDisabled()
   await expect(steps.getByRole('button', { name: 'Export', exact: true })).toBeDisabled()
-  await page.getByRole('button', { name: 'Review SMS source', exact: true }).click()
+  await profileStep(page, 'Review').click()
   await expect(page.getByText('Final stored timestep', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
   await page.getByRole('tab', { name: 'View', exact: true }).click()
@@ -1313,7 +1718,7 @@ test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   await steps.getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Export', exact: true })).toHaveAttribute('aria-selected', 'true')
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Current figure PNG', exact: true }).click()
+  await page.getByRole('button', { name: 'Download map PNG', exact: true }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toMatch(/\.png$/)
   const outputPath = await download.path()
@@ -1326,8 +1731,8 @@ test('one SMS scenario renders a fitted plan-view scalar result map', async ({
   await steps.getByRole('button', { name: 'Inputs', exact: true }).click()
   await expect(page.getByLabel('EX scenario name')).toBeVisible()
   await page.getByLabel('Map content').selectOption('__topography__')
-  await expect(steps.getByRole('button', { name: 'Figure', exact: true })).toBeDisabled()
-  await expect(steps.getByRole('button', { name: 'Export', exact: true })).toBeDisabled()
+  await expect(steps.getByRole('button', { name: 'Figure', exact: true })).toBeEnabled()
+  await expect(steps.getByRole('button', { name: 'Export', exact: true })).toBeEnabled()
 })
 
 test('Plan-View loads a zipped centerline and renders station ticks', async ({
@@ -1499,6 +1904,7 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
       h5Fixture('Existing-Geometry.h5'),
       h5Fixture('Existing-Datasets.h5'),
     ])
+  await page.getByRole('tab', { name: 'Batch Figures', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Batch Figures', exact: true })).toHaveAttribute('aria-selected', 'true')
   const liveCanvas = page.getByLabel('Generated plan-view hydraulic result figure')
   await expect(liveCanvas).toHaveClass(/is-visible/)
@@ -1532,7 +1938,7 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
   await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('1')
   await previewPicker.selectOption({ index: 2 })
   await page.getByRole('tab', { name: 'Callouts', exact: true }).click()
-  await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('0')
+  await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('1')
   await previewPicker.selectOption({ index: 1 })
   await page.getByRole('tab', { name: 'Callouts', exact: true }).click()
   await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('1')
@@ -1552,6 +1958,12 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
     timeout: 15_000,
   })
   await expect(page.getByText('5 ready · 5 included · 5 total')).toBeVisible()
+  const mapThumbnails = page.getByRole('navigation', { name: 'Map thumbnails' })
+  await expect(mapThumbnails.locator('img')).toHaveCount(5)
+  await mapThumbnails.getByRole('button', { name: 'Collapse map thumbnails' }).click()
+  await expect(mapThumbnails.locator('img')).toHaveCount(0)
+  await mapThumbnails.getByRole('button', { name: 'Expand map thumbnails' }).click()
+  await expect(mapThumbnails.locator('img')).toHaveCount(5)
 
   const batchFooter = page.locator('.batch-action-footer')
   await expect(batchFooter.getByRole('button', {

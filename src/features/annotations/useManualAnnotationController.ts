@@ -7,8 +7,6 @@ import {
 import type {
   AnnotationDefaults,
   AnnotationTool,
-  Bounds,
-  FigureSettings,
   MapAnnotation,
   MapCoordinate,
   ResultLabelField,
@@ -41,13 +39,12 @@ import {
   type AnnotationToolModule,
 } from './annotationTools'
 import { useAnnotationNavigation } from './useAnnotationNavigation'
-import { alignAnnotationCommand } from './annotationAlignment'
+import { alignAnnotationInFrameCommand } from './annotationAlignment'
+import type { AnnotationPositioningOptions } from './annotationPositioning'
 
 type StateSetter<Value> = Dispatch<SetStateAction<Value>>
 
-type Options = {
-  bounds: Bounds
-  settings: FigureSettings
+type Options = AnnotationPositioningOptions & {
   sceneReady: boolean
   annotations: MapAnnotation[]
   annotationDefaults: AnnotationDefaults
@@ -67,6 +64,7 @@ type Options = {
   setSelectedId: StateSetter<string | null>
   tools?: readonly AnnotationToolModule[]
   keyboardEnabled?: boolean
+  canvasKeyboardOnly?: boolean
   duplicateAnnotation?: (
     selected: MapAnnotation,
     selectedIndex: number,
@@ -80,8 +78,6 @@ type Options = {
 
 export function useManualAnnotationController(options: Options) {
   const {
-    bounds,
-    settings,
     sceneReady,
     annotations,
     annotationDefaults,
@@ -102,6 +98,9 @@ export function useManualAnnotationController(options: Options) {
     tools = MANUAL_ANNOTATION_TOOLS,
     keyboardEnabled = true,
   } = options
+  const positioning = 'annotationPositioning' in options
+    ? { annotationPositioning: options.annotationPositioning }
+    : { bounds: options.bounds, settings: options.settings }
   const listItemRefs = useRef(new Map<string, HTMLButtonElement>())
   const selected = annotations.find((item) => item.id === selectedId) ?? null
   const selectedIndex = selected
@@ -164,7 +163,7 @@ export function useManualAnnotationController(options: Options) {
       background: kind === 'text'
         ? annotationDefaults.background
         : kind === 'leader' || kind === 'result',
-      resultField,
+      ...(resultField ? { resultField } : {}),
     }
     history.execute({
       label: `add ${kind} annotation`,
@@ -203,7 +202,7 @@ export function useManualAnnotationController(options: Options) {
     const id = globalThis.crypto.randomUUID()
     const copy = options.duplicateAnnotation
       ? options.duplicateAnnotation(selected, selectedIndex, id)
-      : duplicateSelectedAnnotation({ selected, selectedIndex, id, bounds, settings })
+      : duplicateSelectedAnnotation({ selected, selectedIndex, id, ...positioning })
     history.execute({ label: 'duplicate annotation', apply: (current) => [...current, copy] })
     setSelectedId(id)
     setTool('select')
@@ -219,8 +218,7 @@ export function useManualAnnotationController(options: Options) {
       selected,
       dx,
       dy,
-      bounds,
-      settings,
+      ...positioning,
     })
     if (command) history.execute(command)
   }
@@ -257,6 +255,7 @@ export function useManualAnnotationController(options: Options) {
 
   useFigureObjectKeyboard({
     enabled: keyboardEnabled,
+    canvasOnly: options.canvasKeyboardOnly,
     hasSelection: Boolean(selectedId),
     onCancel: () => {
       setAnnotationStart(null)
@@ -297,7 +296,7 @@ export function useManualAnnotationController(options: Options) {
     nudgeSelected,
     alignSelected: (alignment) => {
       if (!selected) return
-      const command = alignAnnotationCommand(selected, alignment, bounds, settings)
+      const command = alignAnnotationInFrameCommand(selected, alignment, positioning)
       if (command) history.execute(command)
     },
     setSelectedVisible: (visible) => {
@@ -356,6 +355,10 @@ export function useManualAnnotationController(options: Options) {
     model,
     actions,
     createAnnotation,
+    addAnnotations: (items: MapAnnotation[]) => history.execute({
+      label: 'add shapefile callouts',
+      apply: (current) => [...current, ...items],
+    }),
     commitAnnotationChange: (
       before: MapAnnotation[],
       after: MapAnnotation[],

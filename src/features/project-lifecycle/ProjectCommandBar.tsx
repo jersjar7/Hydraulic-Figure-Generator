@@ -10,6 +10,7 @@ export function ProjectCommandBar() {
       <ProjectSaveStatus
         projectName={projectLifecycle.projectName}
         dirty={projectLifecycle.isDirty}
+        saving={projectLifecycle.saving}
         error={projectLifecycle.error}
         notice={projectCommands.notice?.text}
       />

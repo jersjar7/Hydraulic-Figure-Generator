@@ -4,8 +4,9 @@ import type {
   IngestNotice,
   NewReportFigure,
 } from '../../core/types'
+import { chartAnnotations } from '../../core/chartMarkup'
 import { createWorkspaceDraftSnapshot } from '../figures/workspaceDraftRepository'
-import { downloadHydraulicLongitudinalPng, downloadHydraulicProfilePng } from './exportHydraulicProfile'
+import { downloadHydraulicLongitudinalPng, downloadHydraulicProfilePng, downloadHydraulicStationWord } from './exportHydraulicProfile'
 import type { HydraulicProfileProjectState } from './hydraulicProfileProjectFile'
 import {
   createHydraulicLongitudinalReportFigure,
@@ -13,6 +14,7 @@ import {
 } from './hydraulicProfileReportAdapter'
 import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
 import { hydraulicProfileWorkspaceDraft } from './hydraulicProfileWorkspaceDraft'
+import { hydraulicProfileSectionAnnotationKey } from './hydraulicProfileAnnotationKey'
 
 type Options = {
   snapshot: HydraulicProfileProjectState
@@ -33,6 +35,9 @@ export function createHydraulicProfileOutputController({
   addFigure,
   appendNotices,
 }: Options) {
+  const stationAnnotations = ({ section }: HydraulicProfileScene) =>
+    chartAnnotations(snapshot.chartMarkup, hydraulicProfileSectionAnnotationKey(section))
+  const longitudinalAnnotations = chartAnnotations(snapshot.chartMarkup, 'longitudinal')
   const captureDraft = (selectedSectionId = snapshot.selectedSectionId) =>
     createWorkspaceDraftSnapshot(hydraulicProfileWorkspaceDraft, {
       ...snapshot,
@@ -41,7 +46,7 @@ export function createHydraulicProfileOutputController({
 
   const createCrossSectionFigure = (generatedScene: HydraulicProfileScene) =>
     createHydraulicProfileReportFigure(
-      { scene: generatedScene, settings },
+      { scene: generatedScene, settings, annotations: stationAnnotations(generatedScene) },
       captureDraft(generatedScene.section.id),
     )
 
@@ -52,6 +57,7 @@ export function createHydraulicProfileOutputController({
             longitudinalScene,
             settings,
             captureDraft(),
+            longitudinalAnnotations,
           )
         : null
     }
@@ -71,11 +77,14 @@ export function createHydraulicProfileOutputController({
 
   const download = () => {
     if (snapshot.view === 'longitudinal' && longitudinalScene) {
-      downloadHydraulicLongitudinalPng(longitudinalScene, settings)
+      downloadHydraulicLongitudinalPng(longitudinalScene, settings, longitudinalAnnotations)
     } else if (scene) {
-      downloadHydraulicProfilePng(scene, settings)
+      downloadHydraulicProfilePng(scene, settings, stationAnnotations(scene))
     }
   }
 
-  return { createExportFigure, addAllToExport, download }
+  const downloadStationWord = (ids: ReadonlySet<string>, signal: AbortSignal, onProgress: (completed: number) => void) =>
+    downloadHydraulicStationWord(scenes.filter(({ section }) => ids.has(section.id)), settings, stationAnnotations, signal, onProgress)
+
+  return { createExportFigure, addAllToExport, download, downloadStationWord }
 }

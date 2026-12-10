@@ -1,5 +1,8 @@
 import { CROSS_SECTION_FIGURE_ID } from '../../core/figureIds'
-import type { CrossSectionLine } from '../../core/types'
+import type { CrossSectionLine, MapViewSettings } from '../../core/types'
+import type { ChartMarkup } from '../../core/chartMarkup'
+import { parseChartMarkup } from '../../core/projectFiles/chartMarkupValidation'
+import { finite, oneOf, ranged, shape } from '../../core/projectFiles/validationPrimitives'
 import type { HydraulicProjectDocument } from '../project-document/hydraulicProjectDocument'
 import type { ScenarioSelection } from '../project-session/useProjectSession'
 import {
@@ -27,6 +30,8 @@ export type CrossSectionProjectState = {
   reviewedComparison?: string
   assessment?: CrossSectionAssessmentDraft
   settings: CrossSectionFigureSettings
+  mapView?: Partial<MapViewSettings>
+  chartMarkup?: ChartMarkup
   selectedLine: CrossSectionLine | null
   selectedAssessmentLineId: string
   scenarioSelection: ScenarioSelection
@@ -120,6 +125,7 @@ export function serializeCrossSectionProject(
     version: CROSS_SECTION_PROJECT_VERSION,
     figureId: CROSS_SECTION_FIGURE_ID,
     ...state,
+    ...(state.chartMarkup ? { chartMarkup: parseChartMarkup(state.chartMarkup) } : {}),
   }
   return JSON.stringify(envelope, null, 2)
 }
@@ -159,6 +165,17 @@ export function parseCrossSectionProject(
       },
     }),
     settings: hydrateSettings(parsed.settings),
+    ...(parsed.chartMarkup !== undefined ? { chartMarkup: parseChartMarkup(parsed.chartMarkup) } : {}),
+    ...(parsed.mapView !== undefined ? {
+      mapView: shape(parsed.mapView, 'Cross-section map view', {
+        orientation: oneOf(['landscape', 'portrait']),
+        zoom: ranged(0.35, 4),
+        rotation: ranged(-180, 180),
+        basemapOpacity: ranged(0, 1),
+        panX: finite,
+        panY: finite,
+      }),
+    } : {}),
     selectedLine: parsed.selectedLine ?? null,
     selectedAssessmentLineId:
       typeof parsed.selectedAssessmentLineId === 'string'

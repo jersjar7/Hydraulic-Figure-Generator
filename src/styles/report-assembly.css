@@ -360,3 +360,11 @@
   .report-review-properties { border-top: 1px solid #ccd6df; border-left: 0; }
   .report-workspace-row { padding: 8px; }
 }
+.report-workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 12px;
+  background: #eef3f8;
+}
+.report-workspace-tabs [aria-selected="true"] { color: #fff; background: #1769aa; }

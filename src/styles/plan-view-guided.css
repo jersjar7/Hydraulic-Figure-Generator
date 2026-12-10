@@ -172,3 +172,50 @@
     min-height: 44px;
   }
 }
+.map-stage:has(> .plan-view-thumbnail-strip) .map-canvas-frame { bottom: 116px; }
+.map-stage:has(> .plan-view-thumbnail-strip.is-collapsed) .map-canvas-frame { bottom: 52px; }
+
+.plan-view-thumbnail-strip {
+  position: absolute;
+  z-index: 3;
+  bottom: 8px;
+  right: 10px;
+  left: 10px;
+  min-height: 38px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: #f9fbfc;
+  border: 1px solid #bdc9d4;
+  border-radius: 6px;
+  color: #38516a;
+  font-size: 11px;
+}
+
+.plan-view-thumbnail-list {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.plan-view-thumbnail-list button {
+  flex: 0 0 142px;
+  display: grid;
+  grid-template-rows: 58px auto;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid #cbd5df;
+  border-radius: 5px;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plan-view-thumbnail-list button[aria-current="true"] { color: #fff; background: #1769aa; border-color: #1769aa; }
+.plan-view-thumbnail-list img { width: 100%; height: 100%; object-fit: contain; }
+.plan-view-thumbnail-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

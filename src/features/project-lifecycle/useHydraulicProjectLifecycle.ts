@@ -68,6 +68,7 @@ export function useHydraulicProjectLifecycle({
   const [dialog, setDialog] = useState<ProjectLifecycleDialog>('welcome')
   const [replacement, setReplacement] = useState<Replacement | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [hydrationRevision, setHydrationRevision] = useState(0)
   const [initialSetup, setInitialSetup] = useState(true)
@@ -184,6 +185,7 @@ export function useHydraulicProjectLifecycle({
       return false
     }
     setBusy(true)
+    setSaving(true)
     setError('')
     try {
       const manifest = await saveHydraulicProjectFolder({
@@ -204,6 +206,7 @@ export function useHydraulicProjectLifecycle({
       setError(errorMessage(caught))
       throw caught
     } finally {
+      setSaving(false)
       setBusy(false)
     }
   }, [activeWorkspaceId, availableWorkspaceIds, fingerprint, now, project, storage, workspaces])
@@ -231,6 +234,7 @@ export function useHydraulicProjectLifecycle({
     proceedWithReplacement,
     saveBeforeReplacement,
     busy,
+    saving,
     error,
     hydrationRevision,
     requestNewProject,

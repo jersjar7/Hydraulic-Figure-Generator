@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type SetStateAction } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
-import type { MapAnnotation, PlanViewResultSettings } from '../../core/types'
+import type { PlanViewResultSettings } from '../../core/types'
 import { planViewResultFigure } from './planViewResultFigure'
 import type { usePlanViewFigureSet } from './usePlanViewFigureSet'
 
@@ -9,6 +9,7 @@ export function usePlanViewBatchPreview(
   sourceRevision: readonly unknown[],
   figureSet: ReturnType<typeof usePlanViewFigureSet>,
   enabled: boolean,
+  updateSite: (settings: PlanViewResultSettings) => void,
 ) {
   const [selectedId, select] = useState('')
   const item = enabled ? figureSet.draftItems.find(candidate => candidate.id === selectedId)
@@ -26,12 +27,12 @@ export function usePlanViewBatchPreview(
       return { scene: null, error: error instanceof Error ? error.message : String(error) }
     }
   }, [engine, parameter, runIndex, scenarioId, sourceRevision])
-  const { updateItemSettings, updateItemAnnotations } = figureSet
+  const { updateItemSettings } = figureSet
   const updateSettings = useCallback((update: SetStateAction<PlanViewResultSettings>) => {
-    if (item) updateItemSettings(item, update)
-  }, [item, updateItemSettings])
-  const updateAnnotations = useCallback((update: SetStateAction<MapAnnotation[]>) => {
-    if (item) updateItemAnnotations(item, update)
-  }, [item, updateItemAnnotations])
-  return { item, select, updateSettings, updateAnnotations, ...preview }
+    if (!item) return
+    const next = typeof update === 'function' ? update(item.settings) : update
+    updateSite(next)
+    updateItemSettings(item, next)
+  }, [item, updateItemSettings, updateSite])
+  return { item, select, updateSettings, ...preview }
 }

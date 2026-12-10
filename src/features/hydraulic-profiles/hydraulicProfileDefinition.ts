@@ -1,9 +1,15 @@
 export const HYDRAULIC_PROFILE_SETTINGS_SECTIONS = [
   {
+    key: 'view',
+    label: 'View',
+    title: 'Page and chart view',
+    description: 'Set the page orientation and zoom the chart preview.',
+  },
+  {
     key: 'layout',
     label: 'Layout',
     title: 'Figure layout',
-    description: 'Set the title, orientation, direction, fills, and legend.',
+    description: 'Set the title, direction, fills, and legend.',
   },
   {
     key: 'lines',
@@ -24,10 +30,16 @@ export const HYDRAULIC_PROFILE_SETTINGS_SECTIONS = [
     description: 'Add and edit culverts on cross sections or longitudinal profiles.',
   },
   {
+    key: 'annotations',
+    label: 'Callouts',
+    title: 'Chart annotations',
+    description: 'Place and edit text, leaders, arrows, and lines on the figure.',
+  },
+  {
     key: 'export',
     label: 'Export',
     title: 'Export figures',
-    description: 'Add current or all stations to the collection, or download a PNG.',
+    description: 'Download the current figure or choose stations for a Word report.',
   },
 ] as const
 

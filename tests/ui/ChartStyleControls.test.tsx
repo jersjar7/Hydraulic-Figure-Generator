@@ -14,6 +14,7 @@ import type {
 import { ChartAxesControls } from '../../src/features/chart-tools/ChartAxesControls'
 import { ChartLayoutControls } from '../../src/features/chart-tools/ChartLayoutControls'
 import { ChartSeriesControls } from '../../src/features/chart-tools/ChartSeriesControls'
+import { ChartViewPanel } from '../../src/features/chart-tools/ChartViewPanel'
 
 function LayoutHarness() {
   const [layout, setLayout] = useState<ChartLayoutSettings>({
@@ -21,7 +22,13 @@ function LayoutHarness() {
     orientation: 'landscape',
   })
   const [legend, setLegend] = useState(createDefaultChartLegendSettings)
-  return <ChartLayoutControls layout={layout} legend={legend} onLayoutChange={setLayout} onLegendChange={setLegend} />
+  const [zoom, setZoom] = useState(1)
+  return <>
+    <ChartViewPanel orientation={layout.orientation} zoom={zoom}
+      onOrientationChange={(orientation) => setLayout((current) => ({ ...current, orientation }))}
+      onZoomChange={setZoom} />
+    <ChartLayoutControls layout={layout} legend={legend} onLayoutChange={setLayout} onLegendChange={setLegend} />
+  </>
 }
 
 function AxesHarness() {

@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react'
+import type { ChartMarkup } from '../../core/chartMarkup'
 import type {
   CrossSectionLine,
   FigureSettings,
@@ -25,12 +26,15 @@ type Options = {
   assessmentInterval: number
   assessmentRunOverride: number | null
   settings: CrossSectionFigureSettings
+  mapSettings: FigureSettings
+  chartMarkup?: ChartMarkup
   selectedLine: CrossSectionLine | null
   selectedAssessmentLineId: string
   setAssessmentInterval: Dispatch<SetStateAction<number>>
   setAssessmentRunOverride: Dispatch<SetStateAction<number | null>>
   setSettings: Dispatch<SetStateAction<CrossSectionFigureSettings>>
   setMapSettings: Dispatch<SetStateAction<FigureSettings>>
+  setChartMarkup: Dispatch<SetStateAction<ChartMarkup | undefined>>
   generation: ReturnType<typeof useCrossSectionGeneration>
   selection: ReturnType<typeof useCrossSectionSelection>
   ui: ReturnType<typeof useCrossSectionWorkspaceUi>
@@ -50,11 +54,15 @@ export function useCrossSectionWorkspaceLifecycle(options: Options) {
       options.assessmentWorkflow.load(assessment ?? {}, interval)
     },
     settings: options.settings,
+    mapSettings: options.mapSettings,
+    chartMarkup: options.chartMarkup,
     selectedLine: options.selectedLine,
     selectedAssessmentLineId: options.selectedAssessmentLineId,
     projectSession: options.projectSession,
     projectDocument: options.projectDocument,
     setSettings: options.setSettings,
+    setMapSettings: options.setMapSettings,
+    setChartMarkup: options.setChartMarkup,
     loadSelection: options.selection.loadSelection,
     invalidateFigures: options.generation.invalidateFigures,
   })
@@ -91,6 +99,7 @@ export function useCrossSectionWorkspaceLifecycle(options: Options) {
     options.assessmentWorkflow.reset(1)
     options.setSettings(createDefaultCrossSectionSettings())
     options.setMapSettings(createDefaultCrossSectionMapSettings())
+    options.setChartMarkup(undefined)
     options.setAssessmentInterval(1)
     options.setAssessmentRunOverride(null)
     options.generation.invalidateFigures()

@@ -9,11 +9,20 @@ type Props = {
   missingSources?: readonly HydraulicInputReference[]
   compact?: boolean
   inputMessage?: string
+  overlayCount?: number
+  onOverlayFiles?(files: File[]): void | Promise<void>
 }
 
-export function PlanViewSetupGuide({ onFiles, busy, missingSources = [], compact, inputMessage }: Props) {
+export function PlanViewSetupGuide({ onFiles, onOverlayFiles, busy, missingSources = [], compact, inputMessage, overlayCount }: Props) {
   const input = useRef<HTMLInputElement>(null)
+  const overlayInput = useRef<HTMLInputElement>(null)
   const reconnecting = missingSources.length > 0
+  const dropFiles = async (files: File[]) => {
+    const archives = onOverlayFiles ? files.filter((file) => /\.zip$/i.test(file.name)) : []
+    const hydraulic = files.filter((file) => !archives.includes(file))
+    if (hydraulic.length) await onFiles(hydraulic)
+    if (archives.length) await onOverlayFiles?.(archives)
+  }
   const missingFiles = <ul className="plan-view-missing-sources">{missingSources.map((source) => (
     <li key={source.scenarioKey}>
       <strong>{source.scenarioLabel}</strong>
@@ -24,7 +33,12 @@ export function PlanViewSetupGuide({ onFiles, busy, missingSources = [], compact
   ))}</ul>
   return (
     <section className={compact ? 'plan-view-reconnect-inline' : 'plan-view-setup'}
-      aria-label={reconnecting ? 'SMS files needed' : 'Plan-View setup'}>
+      aria-label={reconnecting ? 'SMS files needed' : 'Plan-View setup'}
+      onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() }}
+      onDrop={(event) => {
+        event.preventDefault()
+        if (!busy && event.dataTransfer.files.length) void dropFiles([...event.dataTransfer.files])
+      }}>
       {compact ? (
         <details><summary>SMS files needed</summary>{missingFiles}</details>
       ) : reconnecting ? (
@@ -36,7 +50,7 @@ export function PlanViewSetupGuide({ onFiles, busy, missingSources = [], compact
       ) : (
         <>
           <h2>Create a plan-view map</h2>
-          <p>Select the geometry H5. For hydraulic results, select its matching datasets H5 too.</p>
+          <p>Drop the SMS geometry H5 here. For hydraulic results, add its matching datasets H5 too.</p>
         </>
       )}
       <div className="plan-view-upload-actions" data-testid={reconnecting ? 'h5-reconnect-drop' : 'h5-file-drop'}>
@@ -49,7 +63,17 @@ export function PlanViewSetupGuide({ onFiles, busy, missingSources = [], compact
           event.currentTarget.value = ''
           if (files.length) onFiles(files)
         }} />
+        {onOverlayFiles &&
+          <button className="button secondary" type="button" disabled={busy} onClick={() => overlayInput.current?.click()}>
+            Add zipped shapefiles
+          </button>}
       </div>
+      {onOverlayFiles && <input ref={overlayInput} type="file" accept=".zip" multiple hidden disabled={busy} onChange={(event) => {
+        const files = Array.from(event.currentTarget.files ?? [])
+        event.currentTarget.value = ''
+        if (files.length) void onOverlayFiles(files)
+      }} />}
+      {Boolean(overlayCount) && <p role="status">{overlayCount} overlay {overlayCount === 1 ? 'layer' : 'layers'} loaded.</p>}
       {inputMessage && !busy && <p className="plan-view-upload-message" role="alert">{inputMessage}</p>}
       {!reconnecting && <SmsInputGuide kind="model-h5" detailsOnly />}
     </section>

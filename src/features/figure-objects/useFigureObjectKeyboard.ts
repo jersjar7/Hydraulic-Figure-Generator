@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 
 type FigureObjectKeyboardOptions = {
   enabled: boolean
+  canvasOnly?: boolean
   hasSelection: boolean
   onCancel(): void
   onDelete(): void
@@ -12,6 +13,7 @@ type FigureObjectKeyboardOptions = {
 
 function isEditingText(target: EventTarget | null) {
   return (
+    (target instanceof HTMLElement && target.isContentEditable) ||
     target instanceof HTMLInputElement ||
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement
@@ -20,6 +22,7 @@ function isEditingText(target: EventTarget | null) {
 
 export function useFigureObjectKeyboard({
   enabled,
+  canvasOnly,
   hasSelection,
   onCancel,
   onDelete,
@@ -30,7 +33,7 @@ export function useFigureObjectKeyboard({
   useEffect(() => {
     if (!enabled) return
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (isEditingText(event.target)) return
+      if ((canvasOnly && !(event.target instanceof HTMLCanvasElement)) || isEditingText(event.target)) return
       if (event.key === 'Escape') {
         onCancel()
         return
@@ -71,6 +74,7 @@ export function useFigureObjectKeyboard({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [
     enabled,
+    canvasOnly,
     hasSelection,
     onCancel,
     onDelete,

@@ -3,7 +3,7 @@ import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicP
 import { REPORT_ASSEMBLY_WORKSPACE_ID } from './reportAssemblyWorkspaceId'
 
 export function ExportCollectionButton() {
-  const { activeFigureId, reportAssembly, setActiveFigureId } =
+  const { activeFigureId, reportAssembly, reportSourceEdit, setCollectionSelection, setActiveFigureId } =
     useHydraulicProjectWorkspace()
   const active = activeFigureId === REPORT_ASSEMBLY_WORKSPACE_ID
   const label = `Export Collection (${reportAssembly.figureCount})`
@@ -15,7 +15,10 @@ export function ExportCollectionButton() {
       aria-current={active ? 'page' : undefined}
       aria-label={label}
       title={label}
-      onClick={() => setActiveFigureId(REPORT_ASSEMBLY_WORKSPACE_ID)}
+      onClick={() => {
+        if (!active) setCollectionSelection(reportSourceEdit?.figureId ?? null)
+        setActiveFigureId(REPORT_ASSEMBLY_WORKSPACE_ID)
+      }}
     >
       <Images size={16} aria-hidden="true" />
       <span>{label}</span>

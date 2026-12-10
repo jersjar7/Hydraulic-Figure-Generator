@@ -100,3 +100,23 @@ export function updatePlanViewParameterStyle(
     [settings.resultParameter]: capturePlanViewParameterStyle(settings),
   }
 }
+
+export function withPlanViewSiteLayout(
+  result: PlanViewResultSettings,
+  site: PlanViewResultSettings,
+): PlanViewResultSettings {
+  return {
+    ...site,
+    ...capturePlanViewParameterStyle(result),
+    resultParameter: result.resultParameter,
+    titleTemplate: result.titleTemplate,
+    elementStyles: {
+      ...site.elementStyles,
+      diffLegend: {
+        ...site.elementStyles.diffLegend,
+        title: result.elementStyles.diffLegend.title,
+        units: result.elementStyles.diffLegend.units,
+      },
+    },
+  }
+}

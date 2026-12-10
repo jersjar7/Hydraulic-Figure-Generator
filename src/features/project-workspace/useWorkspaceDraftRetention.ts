@@ -30,6 +30,7 @@ export function useWorkspaceDraftRetention<
   const hydrateRef = useRef(hydrate)
   const restoreErrorRef = useRef(onRestoreError)
   const setupRevisionRef = useRef(0)
+  const mountedDraftGeneration = useRef<number | undefined>(undefined)
   const restoredRef = useRef(false)
   const skipFirstCaptureRef = useRef(false)
   snapshotRef.current = snapshot
@@ -41,6 +42,8 @@ export function useWorkspaceDraftRetention<
   }, [module, workspaceDrafts])
 
   const retain = useCallback(() => {
+    // A pending effect from the old canvas must not overwrite a reopened draft.
+    if (mountedDraftGeneration.current !== workspaceDrafts.replacementGeneration()) return
     if (initialSource !== undefined &&
       module.serializeDraft(snapshotRef.current) === initialSource &&
       !workspaceDrafts.entries().some((draft) => draft.workspaceId === module.workspaceId)) {
@@ -52,6 +55,7 @@ export function useWorkspaceDraftRetention<
   useLayoutEffect(() => {
     const setupRevision = setupRevisionRef.current + 1
     const replacementGeneration = workspaceDrafts.replacementGeneration()
+    mountedDraftGeneration.current = replacementGeneration
     setupRevisionRef.current = setupRevision
     try {
       if (!restoredRef.current) {

@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { HydraulicProfileScene } from '../../src/core/types'
 import { HydraulicProfileStationNavigator } from '../../src/features/hydraulic-profiles/HydraulicProfileStationNavigator'
+import { createDefaultHydraulicProfileSettings } from '../../src/features/hydraulic-profiles/hydraulicProfileSettings'
 
 const scenes = [
   { section: { id: 'section-1', stationLabel: '1+00' } },
@@ -13,15 +14,23 @@ const scenes = [
 
 function Navigator() {
   const [selected, setSelected] = useState('section-1')
+  const [collapsed, setCollapsed] = useState(false)
   return <HydraulicProfileStationNavigator
     scenes={scenes}
     selectedSectionId={selected}
     onSelect={setSelected}
+    settings={createDefaultHydraulicProfileSettings()}
+    collapsed={collapsed}
+    onCollapseChange={setCollapsed}
   />
 }
 
 describe('HydraulicProfileStationNavigator', () => {
   it('moves among every generated station without regenerating', async () => {
+    vi.stubGlobal('IntersectionObserver', class {
+      observe() {}
+      disconnect() {}
+    })
     const user = userEvent.setup()
     render(<Navigator />)
 
@@ -36,5 +45,6 @@ describe('HydraulicProfileStationNavigator', () => {
     await user.click(screen.getByRole('tab', { name: '3+00' }))
     expect(screen.getByText('3 of 3')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next station' })).toBeDisabled()
+    vi.unstubAllGlobals()
   })
 })

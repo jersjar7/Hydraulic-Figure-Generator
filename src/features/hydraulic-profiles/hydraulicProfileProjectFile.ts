@@ -1,4 +1,6 @@
 import { HYDRAULIC_PROFILES_FIGURE_ID } from '../../core/figureIds'
+import type { ChartMarkup } from '../../core/chartMarkup'
+import { parseChartMarkup } from '../../core/projectFiles/chartMarkupValidation'
 import type {
   HydraulicCrossSectionCulvert,
   HydraulicLongitudinalCulvert,
@@ -39,6 +41,7 @@ export type HydraulicProfileProjectState = {
   longitudinalDatasetConfiguration?: HydraulicProfileDatasetConfiguration | null
   reviewedSources?: Partial<Record<HydraulicProfileView, boolean>>
   settings: HydraulicProfileFigureSettings
+  chartMarkup?: ChartMarkup
 }
 
 type Envelope = HydraulicProfileProjectState & {
@@ -296,6 +299,8 @@ function hydrateSettings(
   ) throw new Error('Profile direction settings must be boolean values.')
   if (
     !Number.isFinite(settings.fontSize)
+    || [settings.xMinimum, settings.xMaximum, settings.longitudinalXMinimum, settings.longitudinalXMaximum]
+      .some((value) => value !== null && !Number.isFinite(value))
     || settings.fontSize < 8
     || settings.lineStyles.length === 0
     || settings.lineStyles.some((style) => !isLineStyle(style))
@@ -321,6 +326,7 @@ export function serializeHydraulicProfileProject(state: HydraulicProfileProjectS
     version: HYDRAULIC_PROFILE_PROJECT_VERSION,
     figureId: HYDRAULIC_PROFILES_FIGURE_ID,
     ...state,
+    ...(state.chartMarkup ? { chartMarkup: parseChartMarkup(state.chartMarkup) } : {}),
   }
   return JSON.stringify(envelope, null, 2)
 }
@@ -394,5 +400,6 @@ export function parseHydraulicProfileProject(text: string): HydraulicProfileProj
       },
     } : {}),
     settings: hydrateSettings(parsed.settings),
+    ...(parsed.chartMarkup !== undefined ? { chartMarkup: parseChartMarkup(parsed.chartMarkup) } : {}),
   }
 }

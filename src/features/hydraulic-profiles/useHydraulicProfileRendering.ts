@@ -1,17 +1,20 @@
 import { useEffect, type RefObject } from 'react'
+import type { ChartMarkupLayer } from '../../core/chartMarkup'
 import type {
   HydraulicLongitudinalScene,
   HydraulicProfileScene,
   HydraulicProfileView,
 } from '../../core/types'
-import { hydraulicProfileFigure } from './hydraulicProfileFigure'
+import { renderHydraulicProfileDocument } from './hydraulicProfileRenderer'
 import { renderHydraulicLongitudinalDocument } from './hydraulicLongitudinalRenderer'
+import type { ChartElementBounds } from '../chart-tools/chartCanvas'
 import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
 import type { LongitudinalStationLabelBounds } from '../chart-tools/longitudinalStationLabels'
 
-type Options = {
+type Options = ChartMarkupLayer & {
   canvasRef: RefObject<HTMLCanvasElement | null>
   longitudinalLabelBoundsRef: RefObject<LongitudinalStationLabelBounds[]>
+  elementBoundsRef: RefObject<ChartElementBounds | null>
   view: HydraulicProfileView
   scene: HydraulicProfileScene | null
   longitudinalScene: HydraulicLongitudinalScene | null
@@ -21,24 +24,28 @@ type Options = {
 export function useHydraulicProfileRendering({
   canvasRef,
   longitudinalLabelBoundsRef,
+  elementBoundsRef,
   view,
   scene,
   longitudinalScene,
   settings,
+  annotations,
+  selectedAnnotationId,
 }: Options) {
   useEffect(() => {
+    elementBoundsRef.current = null
     if (!canvasRef.current) return
+    const saveElements = (bounds: ChartElementBounds) => { elementBoundsRef.current = bounds }
     if (view === 'longitudinal' && longitudinalScene) {
       longitudinalLabelBoundsRef.current = renderHydraulicLongitudinalDocument(canvasRef.current, {
         scene: longitudinalScene,
         settings,
-      })
+        annotations,
+        selectedAnnotationId,
+      }, saveElements)
     } else if (view === 'cross-sections' && scene) {
       longitudinalLabelBoundsRef.current = []
-      void hydraulicProfileFigure.render({
-        canvas: canvasRef.current,
-        document: { scene, settings },
-      })
+      renderHydraulicProfileDocument(canvasRef.current, { scene, settings, annotations, selectedAnnotationId }, saveElements)
     }
-  }, [canvasRef, longitudinalLabelBoundsRef, longitudinalScene, scene, settings, view])
+  }, [annotations, canvasRef, elementBoundsRef, longitudinalLabelBoundsRef, longitudinalScene, scene, selectedAnnotationId, settings, view])
 }

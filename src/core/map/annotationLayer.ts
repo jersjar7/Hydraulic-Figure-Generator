@@ -10,8 +10,9 @@ import { hexToRgba } from './hydraulicLayers'
 import {
   FRAMES,
   makeMapView as makeView,
-  type MapView as View,
+  type MapView,
 } from './view'
+type View = Pick<MapView, 'toScreen'>
 function annotationScreenPoint(point: MapCoordinate, view: View) {
   const [x, y] = view.toScreen(point.x, point.y)
   return { x, y }
@@ -324,9 +325,15 @@ export function hitTestAnnotation(
   x: number,
   y: number,
 ): AnnotationHit | null {
-  const view = makeView(bounds, FRAMES[settings.orientation], settings)
-  const pointer = { x, y }
+  return hitTestAnnotationInView(annotations, makeView(bounds, FRAMES[settings.orientation], settings), { x, y })
+}
 
+export function hitTestAnnotationInView(
+  annotations: readonly MapAnnotation[],
+  view: View,
+  pointer: MapCoordinate,
+): AnnotationHit | null {
+  const { x, y } = pointer
   for (let index = annotations.length - 1; index >= 0; index -= 1) {
     const annotation = annotations[index]
     if (annotation.visible === false) continue

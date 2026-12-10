@@ -7,9 +7,13 @@ import {
 import '../../App.css'
 import { LayersWorkspace } from '../../components/project-data/LayersWorkspace'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
+import { MapViewSettingsPanel } from '../../components/settings/MapViewSettingsPanel'
 import { formatStation } from '../../core/centerlineStationing'
+import type { ChartMarkup } from '../../core/chartMarkup'
 import type { WseAssessmentLine } from '../../core/types'
 import { useAssessmentWorkflow } from '../assessment-lines/useAssessmentWorkflow'
+import { ChartViewPanel } from '../chart-tools/ChartViewPanel'
+import { useChartMarkup } from '../chart-tools/useChartMarkup'
 import { useHydraulicProjectWorkspace } from '../project-workspace/useHydraulicProjectWorkspace'
 import { getComparisonSourceReview } from '../project-workspace/comparisonSourceReview'
 import { HydraulicComparisonInputs, HydraulicComparisonReview } from '../project-workspace/components/HydraulicComparisonSetup'
@@ -24,7 +28,8 @@ import { createDefaultCrossSectionSettings } from './crossSectionSettings'
 import { useCrossSectionGeneration } from './useCrossSectionGeneration'
 import { useCrossSectionRendering } from './useCrossSectionRendering'
 import { useCrossSectionSelection } from './useCrossSectionSelection'
-import { CROSS_SECTION_WORKSPACE_SETTINGS } from './crossSectionSettingsSections'
+import { CROSS_SECTION_FIGURE_TOOLS, CROSS_SECTION_MAP_TOOLS } from './crossSectionSettingsSections'
+import { CROSS_SECTION_FRAMES } from './crossSectionRenderer'
 import { ReportFigureExportActions } from '../project-workspace/ReportFigureExportActions'
 import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
 import { ReportSourceEditBanner } from '../report-assembly/ReportSourceEditBanner'
@@ -53,6 +58,8 @@ export function CrossSectionWorkspace() {
   const [uploadIssue, setUploadIssue] = useState('')
   const ready = Boolean(source.key && source.key === reviewedComparison)
   const [settings, setSettings] = useState(createDefaultCrossSectionSettings)
+  const [chartMarkup, setChartMarkup] = useState<ChartMarkup>()
+  const [previewZoom, setPreviewZoom] = useState(1)
   const [mapSettings, setMapSettings] = useState(
     createDefaultCrossSectionMapSettings,
   )
@@ -157,8 +164,14 @@ export function CrossSectionWorkspace() {
   const mapOpen = step === 'section'
   const plotOpen = step === 'figure' || step === 'export'
   const view = mapOpen ? 'map' : 'chart'
+  const markup = useChartMarkup({
+    enabled: plotOpen && Boolean(chartScene), keyboardEnabled: plotOpen && activeSection === 'annotations',
+    frame: CROSS_SECTION_FRAMES[settings.orientation], figureKey: selectedLine?.id,
+    markup: chartMarkup, setMarkup: setChartMarkup,
+    onOpenProperties: () => { setActiveSection('annotations'); setRightOpen(true) },
+  })
 
-  const { mapPainted, mapRenderError } = useCrossSectionRendering({
+  const { mapVisible, mapPainted, mapRenderError } = useCrossSectionRendering({
     canvasRef,
     view,
     chartScene: plotOpen ? chartScene : null,
@@ -169,6 +182,7 @@ export function CrossSectionWorkspace() {
     overlays,
     assessment: assessmentLayers.displayLayer,
     selectedLine,
+    ...markup.renderDocument,
   })
 
   const lifecycle = useCrossSectionWorkspaceLifecycle({
@@ -181,12 +195,15 @@ export function CrossSectionWorkspace() {
     assessmentInterval,
     assessmentRunOverride,
     settings,
+    mapSettings,
+    chartMarkup,
     selectedLine,
     selectedAssessmentLineId,
     setAssessmentInterval,
     setAssessmentRunOverride,
     setSettings,
     setMapSettings,
+    setChartMarkup,
     generation,
     selection,
     ui,
@@ -195,6 +212,7 @@ export function CrossSectionWorkspace() {
   const output = createCrossSectionWorkspaceOutputController({
     scene: chartScene,
     settings,
+    annotations: markup.annotations,
     baselineLabel,
     comparisonLabel,
     captureDraft: lifecycle.workspaceDraft.capture,
@@ -217,18 +235,12 @@ export function CrossSectionWorkspace() {
     const result = await lifecycle.projectInputs.handleH5Files(files)
     setUploadIssue(result.filter(({ level }) => level !== 'success').map(({ text }) => text).join(' '))
   }
-  const mapTools = CROSS_SECTION_WORKSPACE_SETTINGS.filter(({ key }) => key === 'section' || key === 'assessment' || key === 'layers')
-  const figureTools = CROSS_SECTION_WORKSPACE_SETTINGS.filter(({ key }) => key !== 'assessment' && key !== 'layers')
-  const availableTools = mapOpen ? mapTools : figureTools
+  const availableTools = mapOpen ? CROSS_SECTION_MAP_TOOLS : CROSS_SECTION_FIGURE_TOOLS
   const panel = availableTools.some(({ key }) => key === activeSection) ? activeSection : mapOpen ? 'section' : 'display'
   const layers = <LayersWorkspace busy={busy} overlays={overlays} showOverlays={mapSettings.showOverlays}
     onOverlayFiles={lifecycle.projectInputs.handleOverlayFiles}
     onShowOverlaysChange={(showOverlays) => setMapSettings((current) => ({ ...current, showOverlays }))}
     onUpdateOverlay={lifecycle.projectInputs.updateOverlay} onRemoveOverlay={lifecycle.projectInputs.removeOverlay} />
-  const zoomMap = (amount: number) => setMapSettings((current) => ({
-    ...current, zoom: Math.min(4, Math.max(0.35, current.zoom + amount)),
-  }))
-
   return (
     <FigureWorkspaceScaffold<CrossSectionSettingsSectionKey>
       sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
@@ -241,9 +253,9 @@ export function CrossSectionWorkspace() {
       notices={notices}
       settingsSections={availableTools}
       activeSettingsSection={panel}
+      canvasTools={markup.toolbar}
       showSettingsPanel={mapOpen || plotOpen}
       settingsHeading={mapOpen ? 'Line selection tools' : undefined}
-      showMapActions={mapOpen}
       onOpenLeftPanel={() => openStep('inputs')}
       onOpenRightPanel={() => setRightOpen(true)}
       onCloseMobilePanels={() => setRightOpen(false)}
@@ -252,17 +264,6 @@ export function CrossSectionWorkspace() {
         setActiveSection(section)
         if (!mapOpen) setRequestedStep(section === 'export' ? 'export' : 'figure')
       }}
-      onZoomOut={() => zoomMap(-0.1)}
-      onZoomIn={() => zoomMap(0.1)}
-      onFitFrame={() =>
-        setMapSettings((current) => ({
-          ...current,
-          zoom: 1,
-          panX: 0,
-          panY: 0,
-          rotation: 0,
-        }))
-      }
       projectPanel={null}
       workflowContent={<CrossSectionGuide step={step} canReview={source.canReview} sourcesReviewed={ready}
         canOpenChart={Boolean(chartScene)} mapReady={mapPainted} busy={busy} drawing={drawing}
@@ -282,20 +283,30 @@ export function CrossSectionWorkspace() {
       ) : (
         <CrossSectionCanvas
           view={view}
-          mapScene={mapPainted ? mapScene : null}
+          mapScene={mapVisible ? mapScene : null}
           chartScene={chartScene}
           drawing={drawing}
           mapError={mapError || mapRenderError}
           draggingEndpoint={selection.draggingEndpoint}
-          orientation={settings.orientation}
+          orientation={mapOpen ? mapSettings.orientation : settings.orientation}
+          previewZoom={previewZoom}
           canvasRef={canvasRef}
-          onPointerDown={selection.handleCanvasPointerDown}
-          onPointerMove={selection.handleCanvasPointerMove}
-          onPointerUp={selection.handleCanvasPointerUp}
-          onPointerCancel={selection.handleCanvasPointerCancel}
+          {...(mapOpen ? {
+            onPointerDown: mapPainted ? selection.handleCanvasPointerDown : undefined,
+            onPointerMove: mapPainted ? selection.handleCanvasPointerMove : undefined,
+            onPointerUp: selection.handleCanvasPointerUp, onPointerCancel: selection.handleCanvasPointerCancel,
+          } : markup.canvas)}
         />
       )}
-      settingsContent={panel === 'layers' ? layers : panel === 'assessment' ? (
+      settingsContent={panel === 'annotations' ? markup.panel : panel === 'view' ? mapOpen ? (
+        <MapViewSettingsPanel settings={mapSettings}
+          onSettingsChange={(key, value) => setMapSettings((current) => ({ ...current, [key]: value }))}
+          onResetView={() => setMapSettings((current) => ({ ...current, zoom: 1, panX: 0, panY: 0, rotation: 0 }))} />
+      ) : (
+        <ChartViewPanel orientation={settings.orientation} zoom={previewZoom}
+          onOrientationChange={(orientation) => setSettings((current) => ({ ...current, orientation }))}
+          onZoomChange={setPreviewZoom} />
+      ) : panel === 'layers' ? layers : panel === 'assessment' ? (
         <CrossSectionMapTools session={projectSession} workflow={assessmentWorkflow} layers={assessmentLayers}
           mapSettings={mapSettings} setMapSettings={setMapSettings} assessmentRun={assessmentRun}
           busy={busy} selectableLines={assessmentOptions}

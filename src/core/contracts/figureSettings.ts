@@ -3,8 +3,16 @@ import type { CenterlineStationingSettings } from './stationing'
 import type { ColorRampKey } from '../colorRamps'
 import type { StrokePattern } from './cartography'
 
-export type FigureSettings = {
+export type MapViewSettings = {
   orientation: 'landscape' | 'portrait'
+  basemapOpacity: number
+  rotation: number
+  zoom: number
+  panX: number
+  panY: number
+}
+
+export type FigureSettings = MapViewSettings & {
   dryDepth: number
   assessmentLineInterval: number
   assessmentLineColor: string
@@ -33,11 +41,6 @@ export type FigureSettings = {
   legendFontSize: number
   newlyWetColor: string
   newlyDryColor: string
-  basemapOpacity: number
-  rotation: number
-  zoom: number
-  panX: number
-  panY: number
   centerlineStationing: CenterlineStationingSettings
   elementPositions: MapElementPositions
   elementStyles: MapElementStyles

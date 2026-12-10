@@ -74,19 +74,6 @@ export function usePlanViewMapInteractions(options: Options) {
     enabled: options.enabled,
     pointerInput,
     tools: () => [
-      createFigureElementInteractionTool({
-        enabled: options.activeSection === 'elements',
-        settings: options.settings,
-        elementBounds: () => options.elementBoundsRef.current,
-        selectElement: (key) => {
-          options.selectElement(key)
-          options.openElements()
-        },
-        previewPosition: options.elements.previewElementPosition,
-        commitPosition: options.elements.commitElementPosition,
-        setDragging: setElementDragging,
-        setHovered: setHoveredElement,
-      }),
       createManualAnnotationMapTool({
         tool: options.annotations.tool,
         annotations: options.annotations.annotations,
@@ -105,6 +92,19 @@ export function usePlanViewMapInteractions(options: Options) {
         },
         setDragging: options.annotations.setDragging,
         createAnnotation: options.annotations.controller.createAnnotation,
+      }),
+      createFigureElementInteractionTool({
+        enabled: options.annotations.tool === 'select',
+        settings: options.settings,
+        elementBounds: () => options.elementBoundsRef.current,
+        selectElement: (key) => {
+          options.selectElement(key)
+          options.openElements()
+        },
+        previewPosition: options.elements.previewElementPosition,
+        commitPosition: options.elements.commitElementPosition,
+        setDragging: setElementDragging,
+        setHovered: setHoveredElement,
       }),
       createStationLabelInteractionTool({
         enabled: options.annotations.tool === 'select',

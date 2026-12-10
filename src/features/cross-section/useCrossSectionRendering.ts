@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
+import type { ChartMarkupLayer } from '../../core/chartMarkup'
 import { createWseDifferenceRenderDocument } from '../../core/mapRenderer'
 import type {
   AssessmentMapLayer,
@@ -16,7 +17,7 @@ import {
 import type { CrossSectionFigureSettings } from './crossSectionSettings'
 import { drawCrossSectionSelectionOverlay } from './crossSectionSelectionOverlay'
 
-type Options = {
+type Options = ChartMarkupLayer & {
   canvasRef: RefObject<HTMLCanvasElement | null>
   view: 'map' | 'chart'
   chartScene: HydraulicCrossSectionScene | null
@@ -40,6 +41,8 @@ export function useCrossSectionRendering({
   overlays,
   assessment,
   selectedLine,
+  annotations,
+  selectedAnnotationId,
 }: Options) {
   const [painted, setPainted] = useState<{ scene: WseDifferenceScene; settings: FigureSettings } | null>(null)
   const [mapRenderError, setMapRenderError] = useState('')
@@ -49,7 +52,7 @@ export function useCrossSectionRendering({
     if (view !== 'map' || !mapScene) setPainted(null)
     if (!canvas) return
     if (view === 'chart' && chartScene) {
-      renderCrossSectionDocument(canvas, { scene: chartScene, settings })
+      renderCrossSectionDocument(canvas, { scene: chartScene, settings, annotations, selectedAnnotationId })
       return
     }
     if (view !== 'map' || !mapScene) return
@@ -96,6 +99,7 @@ export function useCrossSectionRendering({
       })
     return () => controller.abort()
   }, [
+    annotations,
     assessment,
     canvasRef,
     chartScene,
@@ -104,8 +108,10 @@ export function useCrossSectionRendering({
     mapSettings,
     overlays,
     selectedLine,
+    selectedAnnotationId,
     settings,
     view,
   ])
-  return { mapPainted: painted?.scene === mapScene && painted?.settings === mapSettings, mapRenderError }
+  const mapVisible = Boolean(mapScene && painted?.scene === mapScene)
+  return { mapVisible, mapPainted: mapVisible && painted?.settings === mapSettings, mapRenderError }
 }

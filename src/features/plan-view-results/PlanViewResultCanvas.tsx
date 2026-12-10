@@ -48,6 +48,7 @@ export function PlanViewResultCanvas({
           ref={canvasRef}
           className={scene ? 'map-canvas is-visible' : 'map-canvas'}
           aria-label="Generated plan-view hydraulic result figure"
+          tabIndex={scene ? 0 : undefined}
           data-station-label-enabled={scene ? 'true' : undefined}
           data-annotation-tool={scene ? annotationTool : undefined}
           data-station-label-dragging={

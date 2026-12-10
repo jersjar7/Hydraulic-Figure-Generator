@@ -491,6 +491,7 @@ export function useWseAnnotationController({
 
   useFigureObjectKeyboard({
     enabled: keyboardEnabled,
+    canvasOnly: true,
     hasSelection: Boolean(selectedId),
     onCancel: () => {
       setAnnotationStart(null)

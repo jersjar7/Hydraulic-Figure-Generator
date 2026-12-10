@@ -39,6 +39,7 @@ export type MapAnnotation = {
   defaultPoints?: MapCoordinate[]
   resultField?: ResultLabelField
   hydraulicExtremum?: WseExtremumKind
+  sourceOverlayFeature?: { overlayId: string; featureIndex: number }
 }
 
 export type AnnotationDefaults = {

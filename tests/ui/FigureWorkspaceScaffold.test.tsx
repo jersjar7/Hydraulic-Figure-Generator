@@ -51,9 +51,6 @@ function Harness() {
       onCloseMobilePanels={() => undefined}
       onCloseSettingsPanel={() => undefined}
       onSettingsSectionChange={setActive}
-      onZoomOut={() => undefined}
-      onZoomIn={() => undefined}
-      onFitFrame={() => undefined}
       />
     </EditorHeaderNavigationProvider>
   )
@@ -96,9 +93,6 @@ function GridHarness() {
         onCloseMobilePanels={() => undefined}
         onCloseSettingsPanel={() => undefined}
         onSettingsSectionChange={setActive}
-        onZoomOut={() => undefined}
-        onZoomIn={() => undefined}
-        onFitFrame={() => undefined}
       />
     </EditorHeaderNavigationProvider>
   )

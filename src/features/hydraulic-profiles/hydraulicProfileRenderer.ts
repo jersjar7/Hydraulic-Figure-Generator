@@ -3,6 +3,7 @@ import type {
   HydraulicProfileScene,
   MapElementBounds,
 } from '../../core/types'
+import { drawChartMarkup, type ChartMarkupLayer } from '../../core/chartMarkup'
 import {
   clipHydraulicProfileLineAtGround,
   hydraulicProfileLineSegments,
@@ -19,6 +20,9 @@ import {
   drawChartAxes,
   drawChartLabels,
   drawChartLegend,
+  chartRange,
+  clipChartToPlot,
+  type ChartElementBounds,
   type ChartPlotFrame,
 } from '../chart-tools/chartCanvas'
 import {
@@ -33,7 +37,7 @@ export const HYDRAULIC_PROFILE_FRAMES = {
   portrait: { width: 1050, height: 1350 },
 } as const
 
-export type HydraulicProfileRenderDocument = {
+export type HydraulicProfileRenderDocument = ChartMarkupLayer & {
   scene: HydraulicProfileScene
   settings: HydraulicProfileFigureSettings
 }
@@ -136,6 +140,7 @@ function roundedBox(
 export function renderHydraulicProfileDocument(
   canvas: HTMLCanvasElement,
   document: HydraulicProfileRenderDocument,
+  onElements?: (elements: ChartElementBounds) => void,
 ): MapElementBounds[] {
   const { scene, settings } = document
   const frame = HYDRAULIC_PROFILE_FRAMES[settings.orientation]
@@ -162,20 +167,15 @@ export function renderHydraulicProfileDocument(
     ? hydraulicCrossSectionCulvertPoints(scene.culvert, culvertGround)
     : []
   const points = [...lines.flatMap(hydraulicProfileLinePoints), ...culvertPoints]
+  if (!points.length) return []
   const rawXMinimum = Math.min(...points.map((point) => point.distance))
   const rawXMaximum = Math.max(...points.map((point) => point.distance))
   const rawYMinimum = Math.min(...points.map((point) => point.elevation))
   const rawYMaximum = Math.max(...points.map((point) => point.elevation))
   const xSpan = Math.max(rawXMaximum - rawXMinimum, 1)
   const ySpan = Math.max(rawYMaximum - rawYMinimum, 1)
-  const xMinimum = rawXMinimum - xSpan * 0.03
-  const xMaximum = rawXMaximum + xSpan * 0.03
-  const automaticYMinimum = rawYMinimum - ySpan * 0.16
-  const automaticYMaximum = rawYMaximum + ySpan * 0.12
-  const requestedYMinimum = settings.yMinimum ?? automaticYMinimum
-  const requestedYMaximum = settings.yMaximum ?? automaticYMaximum
-  const yMinimum = requestedYMaximum > requestedYMinimum ? requestedYMinimum : automaticYMinimum
-  const yMaximum = requestedYMaximum > requestedYMinimum ? requestedYMaximum : automaticYMaximum
+  const [xMinimum, xMaximum] = chartRange(rawXMinimum - xSpan * 0.03, rawXMaximum + xSpan * 0.03, settings.xMinimum, settings.xMaximum)
+  const [yMinimum, yMaximum] = chartRange(rawYMinimum - ySpan * 0.16, rawYMaximum + ySpan * 0.12, settings.yMinimum, settings.yMaximum)
   const axes = hydraulicProfileChartAxes(settings)
   const { x, y } = drawChartAxes(
     context,
@@ -199,6 +199,7 @@ export function renderHydraulicProfileDocument(
   const wseClippingGround = scene.section.grounds.find(
     ({ datasetSlot }) => datasetSlot === settings.wseClippingGroundSlot,
   ) ?? earthFillGround ?? scene.section.primaryGround
+  clipChartToPlot(context, plot)
   if (settings.showEarthFill && earthFillGround) {
     drawHydraulicProfileEarthFill(context, earthFillGround, x, y, plot.top + plot.height)
   }
@@ -241,7 +242,8 @@ export function renderHydraulicProfileDocument(
     context.fillText(`Thalweg ${thalweg.elevation.toFixed(2)}`, x(thalweg.distance), y(thalweg.elevation) + 22)
     context.restore()
   }
-  drawChartLegend(
+  context.restore()
+  const legend = drawChartLegend(
     context,
     [
       ...series.filter((item) => item.visible).map((item) => ({ label: item.label, style: item.style })),
@@ -259,7 +261,7 @@ export function renderHydraulicProfileDocument(
     axes.textColor,
     axes.fontSize,
   )
-  drawChartLabels(
+  const title = drawChartLabels(
     context,
     canvas,
     plot,
@@ -267,6 +269,7 @@ export function renderHydraulicProfileDocument(
     axes,
     `Station ${scene.section.stationLabel}`,
   )
+  onElements?.({ title, legend })
 
   context.save()
   context.font = `600 ${Math.max(14, settings.fontSize - 2)}px Arial`
@@ -280,5 +283,6 @@ export function renderHydraulicProfileDocument(
   context.fillStyle = settings.textColor
   context.fillText(direction, left + 12, top + settings.fontSize + 4)
   context.restore()
+  drawChartMarkup(context, document.annotations, document.selectedAnnotationId)
   return []
 }

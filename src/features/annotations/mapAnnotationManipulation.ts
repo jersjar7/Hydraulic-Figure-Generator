@@ -1,7 +1,5 @@
 import type {
-  Bounds,
   FigureObjectDragTarget,
-  FigureSettings,
   MapAnnotation,
   MapCoordinate,
 } from '../../core/types'
@@ -10,8 +8,8 @@ import {
   duplicateFigureObject,
   moveFigureObjectInFrame,
 } from '../figure-objects/figureObjectGeometry'
-import { createMapFigureObjectContext } from '../figure-objects/mapFigureObjectContext'
-import { mapAnnotationFigureObjectAdapter } from './mapAnnotationFigureObject'
+import { annotationFigureObjectAdapter, mapAnnotationFigureObjectAdapter } from './mapAnnotationFigureObject'
+import { resolveAnnotationPositioning, type AnnotationPositioningOptions } from './annotationPositioning'
 
 const FRAME_PADDING = 20
 
@@ -48,22 +46,20 @@ export function duplicateMapAnnotationFigureObject({
   annotation,
   index,
   id,
-  bounds,
-  settings,
   offset = { x: 18, y: 18 },
-}: {
+  ...positioning
+}: AnnotationPositioningOptions & {
   annotation: MapAnnotation
   index: number
   id: string
-  bounds: Bounds
-  settings: FigureSettings
   offset?: { x: number; y: number }
 }) {
-  const context = createMapFigureObjectContext(bounds, settings)
-  const duplicated = mapAnnotationFigureObjectAdapter.fromFigureObject(
+  const context = resolveAnnotationPositioning(positioning)
+  const adapter = annotationFigureObjectAdapter(context.adapter.space)
+  const duplicated = adapter.fromFigureObject(
     annotation,
     duplicateFigureObject(
-      mapAnnotationFigureObjectAdapter.toFigureObject(annotation, index),
+      adapter.toFigureObject(annotation, index),
       id,
       offset,
       context.adapter,
@@ -71,7 +67,7 @@ export function duplicateMapAnnotationFigureObject({
       FRAME_PADDING,
     ),
   )
-  const { hydraulicExtremum: _hydraulicExtremum, ...copy } = duplicated
+  const { hydraulicExtremum: _hydraulicExtremum, sourceOverlayFeature: _sourceOverlayFeature, ...copy } = duplicated
   return {
     ...copy,
     locked: false,
@@ -83,21 +79,18 @@ export function nudgeMapAnnotationFigureObjectCommand({
   id,
   dx,
   dy,
-  bounds,
-  settings,
-}: {
+  ...positioning
+}: AnnotationPositioningOptions & {
   id: string
   dx: number
   dy: number
-  bounds: Bounds
-  settings: FigureSettings
 }) {
-  const context = createMapFigureObjectContext(bounds, settings)
+  const context = resolveAnnotationPositioning(positioning)
   return updateFigureObjectCommand<MapAnnotation>({
     id,
     label: 'nudge annotation',
     mergeKey: `nudge:${id}`,
-    adapter: mapAnnotationFigureObjectAdapter,
+    adapter: annotationFigureObjectAdapter(context.adapter.space),
     update: (object) =>
       moveFigureObjectInFrame(
         object,

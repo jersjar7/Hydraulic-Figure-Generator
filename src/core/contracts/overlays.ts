@@ -26,5 +26,6 @@ export type MapOverlay = OverlayStyle & {
   id: string
   name: string
   geojson: GeoJsonFeatureCollection
+  labelField?: string
 }
 

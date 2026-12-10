@@ -19,6 +19,7 @@ export const layersWorkflowModule: ProjectWorkflowModule<ProjectWorkflowContext>
         overlays={context.overlays}
         showOverlays={context.showOverlays}
         onOverlayFiles={context.onOverlayFiles}
+        onAddOverlayCallouts={context.onAddOverlayCallouts}
         onShowOverlaysChange={context.onShowOverlaysChange}
         onUpdateOverlay={context.onUpdateOverlay}
         onRemoveOverlay={context.onRemoveOverlay}

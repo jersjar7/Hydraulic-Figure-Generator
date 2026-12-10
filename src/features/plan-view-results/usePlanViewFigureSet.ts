@@ -12,7 +12,6 @@ import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import type { HydraulicInputReference } from '../project-lifecycle/workspaceSessionProjectFile'
 import {
   createPlanViewFigureSetDocument,
-  changedBatchView,
   expandPlanViewFigureSet,
   type PlanViewFigureSetDocument,
   type PlanViewFigureSetItem,
@@ -24,6 +23,7 @@ import { planViewGeometryOutputOptions } from '../../core/hydraulics/planViewGeo
 import type { CenterlineStationingSource } from '../stationing/centerlineStationingSource'
 import {
   withPlanViewParameterStyle,
+  withPlanViewSiteLayout,
   type PlanViewParameterStyle,
   type PlanViewParameterStyleRegistry,
 } from './planViewParameterStyles'
@@ -35,6 +35,7 @@ type Options = {
   baselineId: string
   overlays: MapOverlay[]
   baseSettings: PlanViewResultSettings
+  siteAnnotations?: MapAnnotation[]
   parameterStyles: PlanViewParameterStyleRegistry
   appendNotices(notices: IngestNotice[]): void
 }
@@ -84,7 +85,6 @@ function scopeFromItems(items: PlanViewFigureSetItem[]): PlanViewFigureSetScope 
 }
 
 const EMPTY_SCOPE = scopeFromItems([])
-const EMPTY_ANNOTATIONS: MapAnnotation[] = []
 
 export function usePlanViewFigureSet({
   engine,
@@ -93,6 +93,7 @@ export function usePlanViewFigureSet({
   baselineId,
   overlays,
   baseSettings,
+  siteAnnotations,
   parameterStyles,
   appendNotices,
 }: Options) {
@@ -139,11 +140,12 @@ export function usePlanViewFigureSet({
       const prior = previous.get(item.id)
       return {
         ...item,
-        ...(prior ? { caption: prior.caption, included: prior.included, annotations: prior.annotations } : {}),
-        settings: { ...(prior?.settings ?? item.settings), ...storedSet.view },
+        ...(prior ? { caption: prior.caption, included: prior.included } : {}),
+        annotations: siteAnnotations ?? prior?.annotations,
+        settings: withPlanViewSiteLayout(prior?.settings ?? item.settings, baseSettings),
       }
     })
-  }, [expanded, storedSet.items, storedSet.view])
+  }, [baseSettings, expanded, siteAnnotations, storedSet.items])
   const draftIds = useMemo(() => new Set(draftItems.map(item => item.id)), [draftItems])
 
   const updateScope = useCallback(
@@ -381,25 +383,11 @@ export function usePlanViewFigureSet({
       markStale()
       setFigureSet(current => {
         const prior = current.items.find(item => item.id === candidate.id) ?? candidate
-        const previous = { ...prior.settings, ...current.view }
-        const settings = typeof update === 'function' ? update(previous) : update
-        const view = { ...current.view, ...changedBatchView(previous, settings) }
+        const settings = typeof update === 'function' ? update(candidate.settings) : update
         const items = current.items.some(item => item.id === prior.id) ? current.items : [...current.items, prior]
-        return { ...current, view, items: items.map(item => ({
-          ...item, settings: { ...(item.id === prior.id ? settings : item.settings), ...view },
+        return { ...current, items: items.map(item => ({
+          ...item, settings: item.id === prior.id ? settings : item.settings,
         })) }
-      })
-    },
-    updateItemAnnotations: (candidate: PlanViewFigureSetItem, update: SetStateAction<MapAnnotation[]>) => {
-      markStale()
-      setFigureSet(current => {
-        const prior = current.items.find(item => item.id === candidate.id) ?? candidate
-        const annotations = typeof update === 'function' ? update(prior.annotations ?? EMPTY_ANNOTATIONS) : update
-        const item = { ...prior, annotations }
-        const items = current.items.some(item => item.id === prior.id)
-          ? current.items.map(other => other.id === prior.id ? item : other)
-          : [...current.items, item]
-        return { ...current, items }
       })
     },
     updateParameterStyle: (

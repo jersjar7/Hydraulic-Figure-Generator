@@ -1,5 +1,6 @@
 import { Layers3, X } from 'lucide-react'
 import type { MapOverlay } from '../../core/types'
+import { overlayCalloutTargets, overlayLabelFields } from '../../core/map/overlayCallouts'
 import { FileDrop } from '../FileDrop'
 
 type LayersWorkspaceProps = {
@@ -7,6 +8,7 @@ type LayersWorkspaceProps = {
   overlays: MapOverlay[]
   showOverlays: boolean
   onOverlayFiles(files: File[]): void
+  onAddOverlayCallouts?(overlay: MapOverlay): void
   onShowOverlaysChange(visible: boolean): void
   onUpdateOverlay(id: string, patch: Partial<MapOverlay>): void
   onRemoveOverlay(id: string): void
@@ -17,6 +19,7 @@ export function LayersWorkspace({
   overlays,
   showOverlays,
   onOverlayFiles,
+  onAddOverlayCallouts,
   onShowOverlaysChange,
   onUpdateOverlay,
   onRemoveOverlay,
@@ -54,7 +57,8 @@ export function LayersWorkspace({
       ) : (
         <div className="overlay-list">
           {overlays.map((overlay) => (
-            <div className="overlay-row" key={overlay.id}>
+            <div key={overlay.id}>
+            <div className="overlay-row">
               <label className="overlay-visible">
                 <input
                   type="checkbox"
@@ -100,6 +104,18 @@ export function LayersWorkspace({
               >
                 <X size={14} aria-hidden="true" />
               </button>
+            </div>
+            {onAddOverlayCallouts && overlayCalloutTargets(overlay).length > 0 && (
+              <div className="overlay-callout-controls">
+                <select value={overlay.labelField ?? ''} aria-label={`${overlay.name} callout label field`}
+                  onChange={(event) => onUpdateOverlay(overlay.id, { labelField: event.currentTarget.value })}>
+                  <option value="">Feature number</option>
+                  {overlayLabelFields(overlay).map((field) => <option key={field} value={field}>{field}</option>)}
+                </select>
+                <button className="button secondary compact" type="button" disabled={busy}
+                  aria-label={`Add callouts to ${overlay.name}`} onClick={() => onAddOverlayCallouts(overlay)}>Add callouts</button>
+              </div>
+            )}
             </div>
           ))}
         </div>

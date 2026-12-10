@@ -13,6 +13,7 @@ export type ChartPlotFrame = {
 }
 
 export type ChartNumericDomain = { minimum: number; maximum: number }
+export type ChartElementBounds = { title: ChartPlotFrame; legend?: ChartPlotFrame }
 
 export type ChartLegendEntry = {
   label: string
@@ -25,6 +26,28 @@ function niceStep(span: number, targetTicks: number) {
   return [1, 2, 5, 10]
     .map((factor) => factor * magnitude)
     .find((candidate) => candidate >= rough) ?? 10 * magnitude
+}
+
+export function clipChartToPlot(context: CanvasRenderingContext2D, plot: ChartPlotFrame) {
+  context.save()
+  context.beginPath()
+  context.rect(plot.left, plot.top, plot.width, plot.height)
+  context.clip()
+}
+
+export function chartRange(autoMin: number, autoMax: number, min?: number | null, max?: number | null) {
+  const span = autoMax - autoMin
+  const lower = min ?? (max != null && max <= autoMin ? max - span : autoMin)
+  const upper = max ?? (min != null && min >= autoMax ? min + span : autoMax)
+  return upper > lower && Number.isFinite(upper - lower) ? [lower, upper] as const : [autoMin, autoMax] as const
+}
+
+function chartTicks({ minimum, maximum }: ChartNumericDomain, spacing: number | null, target: number) {
+  const span = maximum - minimum
+  const step = spacing != null && spacing > 0 && span / spacing < 200 ? spacing : niceStep(span, target)
+  const start = Math.ceil(minimum / step) * step
+  const count = Math.min(200, Math.max(0, Math.floor((maximum - start) / step + 1.00001)))
+  return { step, values: Array.from({ length: count }, (_, index) => start + index * step) }
 }
 
 export function chartRgba(hex: string, opacity: number) {
@@ -71,8 +94,8 @@ export function drawChartAxes(
   }
   const y = (value: number) => plot.top
     + ((yDomain.maximum - value) / (yDomain.maximum - yDomain.minimum)) * plot.height
-  const xStep = axes.xGridSpacing ?? niceStep(xDomain.maximum - xDomain.minimum, targetXTicks)
-  const yStep = axes.yGridSpacing ?? niceStep(yDomain.maximum - yDomain.minimum, 8)
+  const xTicks = chartTicks(xDomain, axes.xGridSpacing, targetXTicks)
+  const yTicks = chartTicks(yDomain, axes.yGridSpacing, 8)
 
   context.save()
   context.fillStyle = axes.plotBackgroundColor
@@ -81,7 +104,7 @@ export function drawChartAxes(
   context.fillStyle = axes.textColor
   context.textAlign = 'center'
   context.textBaseline = 'top'
-  for (let value = Math.ceil(xDomain.minimum / xStep) * xStep; value <= xDomain.maximum + xStep * 0.01; value += xStep) {
+  for (const value of xTicks.values) {
     const location = x(value)
     if (axes.showGrid) {
       context.strokeStyle = axes.gridColor
@@ -93,14 +116,14 @@ export function drawChartAxes(
     }
     context.fillStyle = axes.textColor
     context.fillText(
-      options.xTick?.(value) ?? value.toFixed(xStep < 1 ? 1 : 0),
+      options.xTick?.(value) ?? value.toFixed(xTicks.step < 1 ? 1 : 0),
       location,
       plot.top + plot.height + 12,
     )
   }
   context.textAlign = 'right'
   context.textBaseline = 'middle'
-  for (let value = Math.ceil(yDomain.minimum / yStep) * yStep; value <= yDomain.maximum + yStep * 0.01; value += yStep) {
+  for (const value of yTicks.values) {
     const location = y(value)
     if (axes.showGrid) {
       context.strokeStyle = axes.gridColor
@@ -112,7 +135,7 @@ export function drawChartAxes(
     }
     context.fillStyle = axes.textColor
     context.fillText(
-      options.yTick?.(value) ?? value.toFixed(yStep < 1 ? 1 : 0),
+      options.yTick?.(value) ?? value.toFixed(yTicks.step < 1 ? 1 : 0),
       plot.left - 12,
       location,
     )
@@ -169,6 +192,7 @@ export function drawChartLegend(
     context.fillText(entry.label, left + 57, location)
   })
   context.restore()
+  return { left, top, width, height }
 }
 
 export function drawChartLabels(
@@ -183,6 +207,7 @@ export function drawChartLabels(
   context.fillStyle = axes.textColor
   context.textAlign = 'center'
   context.font = `700 ${axes.fontSize + 8}px Arial`
+  const titleWidth = context.measureText(layout.title).width
   context.fillText(layout.title, canvas.width / 2, 43)
   if (subtitle) {
     context.font = `600 ${axes.fontSize + 1}px Arial`
@@ -194,4 +219,5 @@ export function drawChartLabels(
   context.rotate(-Math.PI / 2)
   context.fillText(axes.yLabel, 0, 0)
   context.restore()
+  return { left: (canvas.width - titleWidth) / 2, top: 43 - axes.fontSize - 8, width: titleWidth, height: axes.fontSize + 14 }
 }

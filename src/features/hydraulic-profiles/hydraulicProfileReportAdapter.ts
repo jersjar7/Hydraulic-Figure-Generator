@@ -1,4 +1,4 @@
-import type { NewReportFigure, WorkspaceDraftSnapshot } from '../../core/types'
+import type { MapAnnotation, NewReportFigure, WorkspaceDraftSnapshot } from '../../core/types'
 import { hydraulicProfileFigure } from './hydraulicProfileFigure'
 import {
   renderHydraulicProfileDocument,
@@ -32,9 +32,10 @@ export function createHydraulicLongitudinalReportFigure(
   scene: HydraulicLongitudinalScene,
   settings: HydraulicProfileFigureSettings,
   workspaceDraft: WorkspaceDraftSnapshot,
+  annotations?: MapAnnotation[],
 ): NewReportFigure {
   const canvas = window.document.createElement('canvas')
-  renderHydraulicLongitudinalDocument(canvas, { scene, settings })
+  renderHydraulicLongitudinalDocument(canvas, { scene, settings, annotations })
   const condition = scene.conditionLabel.trim()
   return {
     workspaceId: hydraulicProfileFigure.id,

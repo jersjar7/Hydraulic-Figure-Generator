@@ -1,10 +1,14 @@
 import { hydraulicLongitudinalCulvertPoints } from '../../core/hydraulic-profiles/culvertGeometry'
 import { hydraulicProfileLineSegments } from '../../core/hydraulic-profiles/clipHydraulicProfileLine'
 import type { HydraulicLongitudinalScene } from '../../core/types'
+import { drawChartMarkup, type ChartMarkupLayer } from '../../core/chartMarkup'
 import {
   drawChartAxes,
   drawChartLabels,
   drawChartLegend,
+  chartRange,
+  clipChartToPlot,
+  type ChartElementBounds,
   type ChartPlotFrame,
 } from '../chart-tools/chartCanvas'
 import {
@@ -27,7 +31,7 @@ import {
   type LongitudinalStationLabelBounds,
 } from '../chart-tools/longitudinalStationLabels'
 
-export type HydraulicLongitudinalRenderDocument = {
+export type HydraulicLongitudinalRenderDocument = ChartMarkupLayer & {
   scene: HydraulicLongitudinalScene
   settings: HydraulicProfileFigureSettings
 }
@@ -35,6 +39,7 @@ export type HydraulicLongitudinalRenderDocument = {
 export function renderHydraulicLongitudinalDocument(
   canvas: HTMLCanvasElement,
   document: HydraulicLongitudinalRenderDocument,
+  onElements?: (elements: ChartElementBounds) => void,
 ): LongitudinalStationLabelBounds[] {
   const { scene, settings } = document
   const frame = HYDRAULIC_PROFILE_FRAMES[settings.orientation]
@@ -64,15 +69,13 @@ export function renderHydraulicLongitudinalDocument(
   const rawYMaximum = Math.max(...points.map(({ elevation }) => elevation))
   const xSpan = Math.max(1, rawXMaximum - rawXMinimum)
   const ySpan = Math.max(1, rawYMaximum - rawYMinimum)
-  const xMinimum = rawXMinimum - xSpan * 0.03
-  const xMaximum = rawXMaximum + xSpan * 0.03
-  const automaticYMinimum = rawYMinimum - ySpan * 0.12
-  const automaticYMaximum = rawYMaximum + ySpan * 0.12
-  const yMinimum = settings.yMinimum ?? automaticYMinimum
-  const yMaximum = settings.yMaximum != null && settings.yMaximum > yMinimum
-    ? settings.yMaximum
-    : automaticYMaximum
-  const axes = hydraulicProfileChartAxes(settings)
+  const [xMinimum, xMaximum] = chartRange(
+    rawXMinimum - xSpan * 0.03, rawXMaximum + xSpan * 0.03,
+    settings.longitudinalXMinimum == null ? null : settings.longitudinalXMinimum - scene.stationStart,
+    settings.longitudinalXMaximum == null ? null : settings.longitudinalXMaximum - scene.stationStart,
+  )
+  const [yMinimum, yMaximum] = chartRange(rawYMinimum - ySpan * 0.12, rawYMaximum + ySpan * 0.12, settings.yMinimum, settings.yMaximum)
+  const axes = hydraulicProfileChartAxes(settings, 'longitudinal')
   const { x, y } = drawChartAxes(
     context,
     plot,
@@ -88,6 +91,7 @@ export function renderHydraulicLongitudinalDocument(
 
   const primaryGround = scene.grounds[0]
   const primarySurface = scene.surfaces[0]
+  clipChartToPlot(context, plot)
   if (settings.showEarthFill && primaryGround) {
     drawHydraulicProfileEarthFill(context, primaryGround, x, y, plot.top + plot.height)
   }
@@ -109,6 +113,7 @@ export function renderHydraulicLongitudinalDocument(
     { color: culvert.color, width: culvert.lineWidth, dash: culvert.dash },
   ))
 
+  context.restore()
   context.save()
   context.font = `600 ${Math.max(13, settings.fontSize - 3)}px Arial`
   context.textAlign = 'center'
@@ -190,7 +195,7 @@ export function renderHydraulicLongitudinalDocument(
   })
   context.restore()
 
-  drawChartLegend(
+  const legend = drawChartLegend(
     context,
     [
       ...series.filter(({ visible }) => visible).map(({ label, style }) => ({ label, style })),
@@ -204,7 +209,7 @@ export function renderHydraulicLongitudinalDocument(
     axes.textColor,
     axes.fontSize,
   )
-  drawChartLabels(
+  const title = drawChartLabels(
     context,
     canvas,
     plot,
@@ -212,5 +217,7 @@ export function renderHydraulicLongitudinalDocument(
     axes,
     scene.conditionLabel,
   )
+  onElements?.({ title, legend })
+  drawChartMarkup(context, document.annotations, document.selectedAnnotationId)
   return labelBounds
 }

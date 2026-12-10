@@ -196,6 +196,7 @@ export function WseDifferenceWorkspace() {
     appendNotices,
   })
 
+  const openAnnotations = () => { guide.open('figure'); setActiveSettingsSection('annotations'); setRightOpen(true) }
   const mapInteractions = useWseWorkspaceMapInteractions({
     scene,
     engine,
@@ -206,6 +207,7 @@ export function WseDifferenceWorkspace() {
     annotationController,
     figureElements,
     assessment,
+    openAnnotations,
   })
 
   const lifecycle = useWseWorkspaceLifecycle({
@@ -274,20 +276,12 @@ export function WseDifferenceWorkspace() {
       settingsSections={WSE_SETTINGS_SECTIONS}
       activeSettingsSection={activeSettingsSection}
       showSettingsPanel={figureOpen}
-      showMapActions={figureOpen}
       onOpenLeftPanel={() => openStep('inputs')}
       onOpenRightPanel={() => setRightOpen(true)}
       onCloseMobilePanels={() => setRightOpen(false)}
       onCloseSettingsPanel={() => setRightOpen(false)}
       onSettingsSectionChange={(section) => { guide.open(section === 'export' ? 'export' : 'figure'); setActiveSettingsSection(section) }}
-      canvasTools={figureOpen && scene ? <AnnotationCanvasToolbar {...annotationController} onOpenProperties={() => { guide.open('figure'); setActiveSettingsSection('annotations'); setRightOpen(true) }} /> : undefined}
-      onZoomOut={() =>
-        updateSetting('zoom', Math.max(0.35, settings.zoom - 0.1))
-      }
-      onZoomIn={() =>
-        updateSetting('zoom', Math.min(4, settings.zoom + 0.1))
-      }
-      onFitFrame={figureElements.resetView}
+      canvasTools={figureOpen && scene ? <AnnotationCanvasToolbar {...annotationController} onOpenProperties={openAnnotations} /> : undefined}
       projectPanel={null}
       workflowContent={<ComparisonGuideNavigation step={guide.step} steps={guide.steps} busy={busy} onStep={openStep}
         onDownload={exportReady ? output.downloadMap : undefined} />}

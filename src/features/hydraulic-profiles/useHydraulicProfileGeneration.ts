@@ -8,6 +8,7 @@ import type {
   HydraulicCrossSectionCulvert,
   HydraulicLongitudinalScene,
   HydraulicProfileDataset,
+  HydraulicProfileScene,
 } from '../../core/types'
 import { hydraulicProfileFigure } from './hydraulicProfileFigure'
 
@@ -16,14 +17,14 @@ type Options = {
   dataset: HydraulicProfileDataset
   selectedSectionId: string
   setSelectedSectionId: Dispatch<SetStateAction<string>>
-  currentCrossSectionCulvert: HydraulicCrossSectionCulvert | null
+  crossSectionCulverts: HydraulicCrossSectionCulvert[]
   longitudinalCandidate: HydraulicLongitudinalScene | null
 }
 
 function buildCrossSectionScenes(
   conditionLabel: string,
   dataset: HydraulicProfileDataset,
-) {
+): HydraulicProfileScene[] {
   return dataset.sections.map((section) =>
     hydraulicProfileFigure.buildScene({ conditionLabel, section }),
   )
@@ -34,27 +35,28 @@ export function useHydraulicProfileGeneration({
   dataset,
   selectedSectionId,
   setSelectedSectionId,
-  currentCrossSectionCulvert,
+  crossSectionCulverts,
   longitudinalCandidate,
 }: Options) {
   const crossSectionsReady = dataset.sections.length > 0 && dataset.mappingStatus.ready
-  const scenes = useMemo(
+  const baseScenes = useMemo(
     () => crossSectionsReady
       ? buildCrossSectionScenes(conditionLabel, dataset)
       : [],
     [conditionLabel, crossSectionsReady, dataset],
   )
-  const baseScene = useMemo(
+  const scenes = useMemo(() => {
+    const culverts = new Map(crossSectionCulverts.map((culvert) => [culvert.sectionId, culvert]))
+    return baseScenes.map((scene) => {
+      const culvert = culverts.get(scene.section.id)
+      return culvert ? { ...scene, culvert } : scene
+    })
+  }, [baseScenes, crossSectionCulverts])
+  const scene = useMemo(
     () => scenes.find(({ section }) => section.id === selectedSectionId)
       ?? scenes[0]
       ?? null,
     [scenes, selectedSectionId],
-  )
-  const scene = useMemo(
-    () => baseScene
-      ? { ...baseScene, culvert: currentCrossSectionCulvert }
-      : null,
-    [baseScene, currentCrossSectionCulvert],
   )
   const longitudinalScene = longitudinalCandidate?.lines.length
     ? longitudinalCandidate

@@ -76,11 +76,9 @@ export function usePlanViewWorkspaceLifecycle(options: Options) {
     changeRun: options.projectSession.changeRun,
     setOverlays: options.projectDocument.setOverlays,
     onFilesChanged: () => {
-      options.restoreSourceReview(undefined)
       options.singleFigure.invalidate()
     },
     onSelectionChanged: () => {
-      options.restoreSourceReview(undefined)
       options.singleFigure.invalidate()
     },
     onAssessmentSourceChanged: () => undefined,

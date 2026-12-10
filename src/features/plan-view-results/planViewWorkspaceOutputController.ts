@@ -1,4 +1,3 @@
-import type { RefObject } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import type {
   CenterlineStationLayer,
@@ -10,11 +9,10 @@ import type {
   WorkspaceDraftSnapshot,
 } from '../../core/types'
 import { createCanvasReportFigure } from '../figures/canvasReportFigure'
-import { exportPlanViewResult } from './exportPlanViewResult'
+import { exportPlanViewResult, renderPlanViewResultExport } from './exportPlanViewResult'
 import { planViewResultFigure } from './planViewResultFigure'
 
 type Options = {
-  canvasRef: RefObject<HTMLCanvasElement | null>
   scene: PlanViewResultScene | null
   engine: HydraulicEngine
   settings: PlanViewResultSettings
@@ -23,10 +21,10 @@ type Options = {
   annotations: MapAnnotation[]
   captureDraft(): WorkspaceDraftSnapshot
   appendNotices(notices: IngestNotice[]): void
+  renderExport?: typeof renderPlanViewResultExport
 }
 
 export function createPlanViewWorkspaceOutputController({
-  canvasRef,
   scene,
   engine,
   settings,
@@ -35,30 +33,26 @@ export function createPlanViewWorkspaceOutputController({
   annotations,
   captureDraft,
   appendNotices,
+  renderExport = renderPlanViewResultExport,
 }: Options) {
+  const renderOptions = scene && { scene, engine, settings, overlays, centerlineStationing, annotations }
   const download = () => {
-    if (!scene) return
-    void exportPlanViewResult({
-      scene,
-      engine,
-      settings,
-      overlays,
-      centerlineStationing,
-      annotations,
-      appendNotices,
-    })
+    if (renderOptions) void exportPlanViewResult({ ...renderOptions, appendNotices })
   }
 
-  const createExportFigure = () => {
-    if (!scene || !canvasRef.current) return null
+  const createExportFigure = async (signal?: AbortSignal) => {
+    if (!scene || !renderOptions || signal?.aborted) return null
     const title = `${scene.condition.label} - ${scene.result.label}`
     const run = scene.selection ? ` for ${scene.selection.run.name}` : ''
-    return createCanvasReportFigure(canvasRef.current, {
+    const workspaceDraft = captureDraft()
+    const canvas = await renderExport(renderOptions, signal)
+    if (signal?.aborted) return null
+    return createCanvasReportFigure(canvas, {
       workspaceId: planViewResultFigure.id,
       workspaceLabel: planViewResultFigure.label,
       title,
       caption: `${scene.result.label}${run}, ${scene.condition.label}.`,
-      workspaceDraft: captureDraft(),
+      workspaceDraft,
     })
   }
 

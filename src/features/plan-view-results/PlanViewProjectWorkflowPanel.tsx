@@ -28,7 +28,6 @@ type Props = Omit<
   batchMode?: boolean
   onResultParameterChange(paramName: string): void
   onShowOverlaysChange(visible: boolean): void
-  onReviewSource?: () => void
 }
 
 export function PlanViewProjectWorkflowPanel({
@@ -38,7 +37,6 @@ export function PlanViewProjectWorkflowPanel({
   batchMode,
   onResultParameterChange,
   onShowOverlaysChange,
-  onReviewSource,
   ...panelProps
 }: Props) {
   return (
@@ -48,23 +46,16 @@ export function PlanViewProjectWorkflowPanel({
       scenarioRoles={batchMode ? [] : SCENARIO_ROLES}
       showOverlays={settings.showOverlays}
       onShowOverlaysChange={onShowOverlaysChange}
-      modelsFooter={!batchMode &&
-        <>
-          <PlanViewMapContentSection
-            resultParameter={settings.resultParameter}
-            resultOptions={resultOptions}
-            waitingForDatasets={waitingForDatasets}
-            showOverlays={settings.showOverlays}
-            onResultParameterChange={onResultParameterChange}
-            onShowOverlaysChange={onShowOverlaysChange}
-          />
-          {onReviewSource && (
-            <button className="button primary full" type="button" onClick={onReviewSource}>
-              Review SMS source
-            </button>
-          )}
-        </>
-      }
+      modelsFooter={!batchMode && (
+        <PlanViewMapContentSection
+          resultParameter={settings.resultParameter}
+          resultOptions={resultOptions}
+          waitingForDatasets={waitingForDatasets}
+          showOverlays={settings.showOverlays}
+          onResultParameterChange={onResultParameterChange}
+          onShowOverlaysChange={onShowOverlaysChange}
+        />
+      )}
     />
   )
 }

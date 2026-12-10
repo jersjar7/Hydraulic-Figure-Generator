@@ -41,11 +41,14 @@ export function hydraulicProfileChartLegend(
 
 export function hydraulicProfileChartAxes(
   settings: HydraulicProfileFigureSettings,
+  view: HydraulicProfileView = 'cross-sections',
 ): ChartAxesSettings {
   return {
     showGrid: settings.showGrid,
     xGridSpacing: settings.xGridSpacing,
     yGridSpacing: settings.yGridSpacing,
+    xMinimum: view === 'longitudinal' ? settings.longitudinalXMinimum : settings.xMinimum,
+    xMaximum: view === 'longitudinal' ? settings.longitudinalXMaximum : settings.xMaximum,
     yMinimum: settings.yMinimum,
     yMaximum: settings.yMaximum,
     fontSize: settings.fontSize,
@@ -100,9 +103,13 @@ export function applyHydraulicProfileChartLegend(
 export function applyHydraulicProfileChartAxes(
   settings: HydraulicProfileFigureSettings,
   value: ChartAxesSettings,
+  view: HydraulicProfileView = 'cross-sections',
 ) {
   return {
     ...settings,
+    ...(view === 'longitudinal'
+      ? { longitudinalXMinimum: value.xMinimum ?? null, longitudinalXMaximum: value.xMaximum ?? null }
+      : { xMinimum: value.xMinimum ?? null, xMaximum: value.xMaximum ?? null }),
     showGrid: value.showGrid,
     xGridSpacing: value.xGridSpacing,
     yGridSpacing: value.yGridSpacing,

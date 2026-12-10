@@ -1,10 +1,7 @@
 import type { SetStateAction } from 'react'
-import { hitTestAnnotation } from '../../core/mapRenderer'
 import type {
   AnnotationDefaults,
   AnnotationTool,
-  Bounds,
-  FigureSettings,
   MapAnnotation,
   MapCoordinate,
   ResultLabelField,
@@ -14,7 +11,6 @@ import {
   beginFigureObjectDrag,
   updateFigureObjectDrag,
 } from '../figure-objects/figureObjectGeometry'
-import { createMapFigureObjectContext } from '../figure-objects/mapFigureObjectContext'
 import type {
   MapInteractionTool,
   MapPointerInput,
@@ -23,7 +19,8 @@ import {
   draggedAnnotationPoints,
   type AnnotationDrag,
 } from './annotationEditorOperations'
-import { mapAnnotationFigureObjectAdapter } from './mapAnnotationFigureObject'
+import { annotationFigureObjectAdapter } from './mapAnnotationFigureObject'
+import { resolveAnnotationPositioning, type AnnotationPositioningOptions } from './annotationPositioning'
 import {
   isAnchoredMapCallout,
   mapAnnotationDragTarget,
@@ -34,14 +31,12 @@ import {
   type AnnotationToolModule,
 } from './annotationTools'
 
-type Options = {
+type Options = AnnotationPositioningOptions & {
   tool: AnnotationTool
   tools?: readonly AnnotationToolModule[]
   annotations: MapAnnotation[]
   annotationStart: MapCoordinate | null
   defaults: AnnotationDefaults
-  bounds: Bounds
-  settings: FigureSettings
   setAnnotations(value: SetStateAction<MapAnnotation[]>): void
   commitAnnotationChange(
     before: MapAnnotation[],
@@ -82,8 +77,6 @@ export function createManualAnnotationMapTool(options: Options): MapInteractionT
     tools = MANUAL_ANNOTATION_TOOLS,
     annotations,
     annotationStart,
-    bounds,
-    settings,
     setAnnotations,
     commitAnnotationChange,
     setSelectedId,
@@ -101,13 +94,8 @@ export function createManualAnnotationMapTool(options: Options): MapInteractionT
       if (toolModule.activation === 'instant') return { handled: true }
 
       if (toolModule.activation === 'select') {
-        const hit = hitTestAnnotation(
-          annotations,
-          bounds,
-          settings,
-          screenPoint.x,
-          screenPoint.y,
-        )
+        const context = resolveAnnotationPositioning(options)
+        const hit = context.hitTest(annotations, screenPoint)
         setSelectedId(hit?.id ?? null)
         if (!hit) return null
         const annotation = annotations.find((item) => item.id === hit.id)
@@ -119,11 +107,11 @@ export function createManualAnnotationMapTool(options: Options): MapInteractionT
 
         if (annotation.kind === 'text' || isAnchoredMapCallout(annotation)) {
           if (annotation.locked) return { handled: true }
-          const context = createMapFigureObjectContext(bounds, settings)
+          const adapter = annotationFigureObjectAdapter(context.adapter.space)
           const originalAnnotations = annotations
           const objectIndex = annotations.findIndex((item) => item.id === annotation.id)
           const drag = beginFigureObjectDrag(
-            mapAnnotationFigureObjectAdapter.toFigureObject(annotation, objectIndex),
+            adapter.toFigureObject(annotation, objectIndex),
             mapAnnotationDragTarget(annotation, hit.part),
             screenPoint,
           )
@@ -139,7 +127,7 @@ export function createManualAnnotationMapTool(options: Options): MapInteractionT
             preview = updateAdaptedFigureObject(
               originalAnnotations,
               annotation.id,
-              mapAnnotationFigureObjectAdapter,
+              adapter,
               () => nextObject,
             )
             setAnnotations(preview)
