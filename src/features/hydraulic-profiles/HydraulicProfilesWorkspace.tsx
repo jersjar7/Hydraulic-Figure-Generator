@@ -16,7 +16,6 @@ import { hydraulicProfileWorkspaceDraft } from './hydraulicProfileWorkspaceDraft
 import { createHydraulicProfileOutputController } from './hydraulicProfileOutputController'
 import { ReportFigureExportActions } from '../project-workspace/ReportFigureExportActions'
 import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
-import { ReportSourceEditBanner } from '../report-assembly/ReportSourceEditBanner'
 import { useHydraulicProfileAnalysis } from './useHydraulicProfileAnalysis'
 import { useHydraulicProfileGeneration } from './useHydraulicProfileGeneration'
 import { useHydraulicProfileCanvasEditor } from './useHydraulicProfileCanvasEditor'
@@ -187,7 +186,7 @@ export function HydraulicProfilesWorkspace() {
 
   return (
     <FigureWorkspaceScaffold<HydraulicProfileSettingsSectionKey>
-      sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
+      savedFigures={{ actions: reportActions, onPasteMarkup: figureOpen ? markup.addAnnotations : undefined }}
       figureLabel={hydraulicProfileFigure.label}
       comparisonDescription={[
         conditionLabel.trim(),
@@ -271,8 +270,7 @@ export function HydraulicProfilesWorkspace() {
           onSettingsChange={setSettings}
           onCrossSectionCulvertChange={updateCrossSectionCulvert}
           onLongitudinalCulvertsChange={setLongitudinalCulverts}
-          exportActions={<ReportFigureExportActions actions={reportActions}
-            addVariant={view === 'cross-sections' && scenes.length > 1 ? 'secondary' : 'primary'} />}
+          exportActions={<ReportFigureExportActions actions={reportActions} />}
           stationExport={view === 'cross-sections' && !reportActions.target && scenes.length > 1 &&
             <HydraulicProfileStationExport scenes={scenes} onAddAll={output.addAllToExport} onDownload={output.downloadStationWord} />}
           onDownload={output.download}

@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { flattenReportFigures } from '../../src/application/report-assembly/reportAssembly'
 import type { NewReportFigure } from '../../src/core/types'
 import { ReportFigureExportActions } from '../../src/features/project-workspace/ReportFigureExportActions'
 import { useReportFigureSave } from '../../src/features/project-workspace/useReportFigureSave'
-import { ReportSourceEditBanner } from '../../src/features/report-assembly/ReportSourceEditBanner'
+import { SavedFiguresRail } from '../../src/features/project-workspace/SavedFiguresRail'
 import { HydraulicProjectWorkspaceProvider } from '../../src/features/project-workspace/HydraulicProjectWorkspaceProvider'
 import { useHydraulicProjectWorkspace } from '../../src/features/project-workspace/useHydraulicProjectWorkspace'
 import { createWorkspaceDraftSnapshot } from '../../src/features/figures/workspaceDraftRepository'
@@ -27,7 +27,8 @@ function figure(version: number): NewReportFigure {
 }
 
 function Harness() {
-  const { reportAssembly, openReportFigureDraft } = useHydraulicProjectWorkspace()
+  const { reportAssembly, setActiveFigureId } = useHydraulicProjectWorkspace()
+  useEffect(() => { setActiveFigureId(WORKSPACE_ID) }, [setActiveFigureId])
   const [version, setVersion] = useState(1)
   const [ready, setReady] = useState(true)
   const figures = flattenReportFigures(reportAssembly.document)
@@ -36,8 +37,7 @@ function Harness() {
     <>
       <button type="button" onClick={() => setVersion(2)}>Change figure</button>
       <button type="button" onClick={() => setReady(!ready)}>Toggle figure readiness</button>
-      {figures[0] && <button type="button" onClick={() => { void openReportFigureDraft(figures[0]) }}>Edit first saved figure</button>}
-      {actions.target && <ReportSourceEditBanner actions={actions} />}
+      <SavedFiguresRail actions={actions} id="rail" onClose={() => undefined} />
       <ReportFigureExportActions actions={actions} />
       <output aria-label="Figure count">{figures.length}</output>
       <output aria-label="Figure titles">
@@ -55,18 +55,17 @@ describe('ReportFigureExportActions', () => {
       </HydraulicProjectWorkspaceProvider>,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add to Export Collection' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add current figure' }))
     await waitFor(() => expect(screen.getByLabelText('Figure count')).toHaveTextContent('1'))
     expect(screen.getByLabelText('Figure titles')).toHaveTextContent('Profile version 1')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit first saved figure' }))
-    const banner = await screen.findByRole('complementary', { name: 'Saved figure source edit' })
+    fireEvent.click(screen.getByRole('button', { name: 'Open Profile version 1' }))
+    const banner = await screen.findByRole('complementary', { name: 'Saved figures' })
     const update = within(banner).getByRole('button', { name: 'Update saved figure' })
     expect(screen.getAllByRole('button', { name: 'Update saved figure' })).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: 'Add to Export Collection' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add current figure' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Toggle figure readiness' }))
     expect(update).toBeDisabled()
-    expect(update).toHaveAccessibleDescription('Load any missing inputs and open the figure to update it.')
     fireEvent.click(screen.getByRole('button', { name: 'Toggle figure readiness' }))
     fireEvent.click(screen.getByRole('button', { name: 'Change figure' }))
     fireEvent.click(update)
@@ -74,15 +73,13 @@ describe('ReportFigureExportActions', () => {
     expect(screen.getByLabelText('Figure count')).toHaveTextContent('1')
     expect(screen.getByLabelText('Figure titles')).toHaveTextContent('Profile version 2')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit first saved figure' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Save as new figure' }))
     await waitFor(() => expect(screen.getByLabelText('Figure count')).toHaveTextContent('2'))
     expect(screen.getByLabelText('Figure titles')).toHaveTextContent(
       'Profile version 2|Profile version 2',
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Edit first saved figure' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel source edit' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Add to Export Collection' })).toBeVisible())
+    fireEvent.click(await screen.findByRole('button', { name: 'Return to working figure' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add current figure' })).toBeVisible())
   })
 })

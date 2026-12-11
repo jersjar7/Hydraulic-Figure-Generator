@@ -2,15 +2,12 @@ import type { ReportFigureArtifact } from '../../core/types'
 import type { FigureId } from '../figures/workspaceRegistry'
 import { figureWorkspaceById } from '../figures/workspaceRegistry'
 import type { WorkspaceDraftModule } from '../figures/workspaceDraftModule'
-import type { WorkspaceDraftRepository } from '../figures/workspaceDraftRepository'
+import { createWorkspaceDraftSnapshot } from '../figures/workspaceDraftRepository'
 
-export async function stageReportFigureDraft(
+export async function readReportFigureDraft(
   figure: ReportFigureArtifact,
-  repository: WorkspaceDraftRepository,
-  signal?: AbortSignal,
-): Promise<FigureId> {
-  const generation = repository.replacementGeneration()
-  const snapshot = figure.workspaceDraft
+  snapshot = figure.workspaceDraft,
+) {
   if (!snapshot) {
     throw new Error('This legacy figure does not contain an editable workspace draft.')
   }
@@ -26,7 +23,7 @@ export async function stageReportFigureDraft(
     FigureId,
     unknown
   >
-  if (snapshot.schemaVersion !== module.schemaVersion) {
+  if (snapshot.schemaVersion > module.schemaVersion) {
     throw new Error(
       `This figure uses ${figure.workspaceLabel} draft version ${snapshot.schemaVersion}; version ${module.schemaVersion} is required.`,
     )
@@ -39,10 +36,5 @@ export async function stageReportFigureDraft(
     const detail = caught instanceof Error ? caught.message : String(caught)
     throw new Error(`The saved ${figure.workspaceLabel} draft is invalid: ${detail}`)
   }
-  signal?.throwIfAborted()
-  if (generation !== repository.replacementGeneration()) {
-    throw new Error('The project changed while the figure was opening. Open it again from the current collection.')
-  }
-  repository.capture(module, draft)
-  return workspace.id
+  return createWorkspaceDraftSnapshot(module, draft)
 }

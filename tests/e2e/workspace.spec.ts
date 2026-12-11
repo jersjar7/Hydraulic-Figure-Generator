@@ -62,8 +62,21 @@ async function openHydraulicProfiles(page: Page) {
 const profileStep = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Figure setup steps' }).getByRole('button', { name, exact: true })
 
-const collectionStep = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Collection steps' }).getByRole('button', { name, exact: true })
+const savedFigures = (page: Page) => page.getByRole('complementary', { name: 'Saved figures', exact: true })
+const savedFiguresToggle = (page: Page) => page.getByRole('button', { name: /^Saved figures \(\d+\)/ })
+const wordDialog = (page: Page) => page.getByRole('dialog', { name: 'Export saved figures to Word' })
+
+async function openSavedFigures(page: Page) {
+  if (await savedFiguresToggle(page).getAttribute('aria-expanded') !== 'true') await savedFiguresToggle(page).click()
+}
+async function addCurrentFigure(page: Page) {
+  await openSavedFigures(page)
+  await savedFigures(page).getByRole('button', { name: 'Add current figure', exact: true }).click()
+}
+async function openSavedFiguresWord(page: Page) {
+  await openSavedFigures(page)
+  await savedFigures(page).getByRole('button', { name: 'Export saved figures', exact: true }).click()
+}
 
 const chartImage = (canvas: Locator) => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL('image/png'))
 const pngDigest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -241,7 +254,7 @@ test('shared figure workspace exposes scalable project and settings navigation',
     'Plan-View Hydraulic Results',
     'WSE Difference',
   ])
-  await expect(page.getByRole('button', { name: 'Export Collection (0)' })).toBeVisible()
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (0)')
 
   await expect(
     page.getByRole('heading', { name: 'Hydraulic Figure Generator' }),
@@ -275,11 +288,9 @@ test('mobile cross-section setup keeps the map tools reachable after review', as
   await page.goto('.')
   await continueWithoutProject(page, 'fra-cross-section-comparison')
 
-  const collectionButton = page.getByRole('button', { name: 'Export Collection (0)', exact: true })
-  await expect(collectionButton.getByText('Collection', { exact: true })).toBeVisible()
-  await collectionButton.click()
-  await expect(page.getByRole('heading', { name: 'Add your first figure' })).toBeVisible()
-  await page.getByRole('button', { name: 'Open Cross-Section Comparison', exact: true }).click()
+  await openSavedFigures(page)
+  await expect(savedFigures(page).getByRole('button', { name: 'Add current figure' })).toBeDisabled()
+  await savedFigures(page).getByRole('button', { name: 'Hide saved figures' }).click()
   await expect(page.getByRole('button', { name: 'Add SMS files' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Open figure settings' })).toHaveCount(0)
   await uploadComparisonFiles(page, ...COMPARISON_H5)
@@ -418,27 +429,25 @@ test('Cross-Section Comparison keeps chart markup through project reopen and PNG
   const png = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download cross-section PNG', exact: true }).click()
   expect(pngDigest(await readFile((await (await png).path())!))).toBe(chartPngDigest(marked))
-  await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
-  await page.getByRole('button', { name: 'Export Collection (1)', exact: true }).click()
-  await page.getByRole('button', { name: /^Preview / }).click()
-  await expect.poll(async () => (await page.getByRole('img').getAttribute('src')) === marked).toBe(true)
-  await collectionStep(page, 'Export report').click()
+  await addCurrentFigure(page)
+  await expect.poll(async () => (await savedFigures(page).locator('img').getAttribute('src')) === marked).toBe(true)
+  await openSavedFiguresWord(page)
   const word = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export Word', exact: true }).click()
+  await wordDialog(page).getByRole('button', { name: 'Export Word (1)', exact: true }).click()
   const archive = await JSZip.loadAsync(await readFile((await (await word).path())!))
   const images = archive.file(/^word\/media\/.+\.png$/)
   expect(images).toHaveLength(1)
   expect(pngDigest(await images[0].async('nodebuffer'))).toBe(chartPngDigest(marked))
 
-  await collectionStep(page, 'Review figures').click()
-  await page.getByRole('button', { name: 'Edit figure in workspace', exact: true }).click()
+  await wordDialog(page).getByRole('button', { name: 'Close Word export' }).click()
+  await savedFigures(page).locator('.saved-figure-thumbnail').click()
   await expect(chart).toBeVisible()
   await expect.poll(async () => await chartImage(chart) === marked).toBe(true)
   await page.getByRole('button', { name: 'Canvas: layers' }).click()
   await expect(page.getByRole('option', { name: /Compare water levels here/ }).first()).toBeVisible()
 })
 
-test('figure workspace drafts survive navigation through the Export Collection', async ({
+test('figure workspace drafts survive navigation with the Saved figures rail', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 1000 })
@@ -479,7 +488,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
   await page.getByRole('tab', { name: /view/i }).click()
   await page.getByRole('button', { name: 'Portrait' }).click()
 
-  await page.getByRole('button', { name: /^Export Collection \(/ }).click()
+  await openSavedFigures(page)
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'fra-wse-difference',
   )
@@ -514,7 +523,7 @@ test('figure workspace drafts survive navigation through the Export Collection',
   )
 })
 
-test('folder project saves and restores profiles with the Export Collection', async ({
+test('folder project saves and restores profiles and their saved figures', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -618,27 +627,25 @@ test('folder project saves and restores profiles with the Export Collection', as
   await page.getByRole('button', { name: 'Save project' }).click()
   await expect(page.getByLabel('Site 6 FRA: Saved')).toBeVisible()
 
-  await page.getByRole('button', { name: /Export Collection/ }).click()
-  await expect(page.getByLabel('Site 6 FRA: Unsaved changes')).toBeVisible()
-  await collectionStep(page, 'Export report').click()
-  await page.getByLabel('Document title').fill('Site 6 Hydraulic Report')
-  await expect(page.getByLabel('Site 6 FRA: Unsaved changes')).toBeVisible()
+  await addCurrentFigure(page)
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (1)')
+  await openSavedFiguresWord(page)
+  await wordDialog(page).getByLabel('Document title').fill('Site 6 Hydraulic Report')
+  await wordDialog(page).getByRole('button', { name: 'Close Word export' }).click()
   await page.getByRole('button', { name: 'Save project' }).click()
   await expect(page.getByLabel('Site 6 FRA: Saved')).toBeVisible()
-  await page.getByLabel('Document title').fill('Temporary Report')
-
+  await openSavedFiguresWord(page)
+  await wordDialog(page).getByLabel('Document title').fill('Temporary Report')
+  await wordDialog(page).getByRole('button', { name: 'Close Word export' }).click()
   await page.getByRole('button', { name: 'Open project' }).click()
   await page.getByRole('button', { name: 'Discard changes', exact: true }).click()
   await page.getByRole('button', { name: 'Choose project folder', exact: true }).click()
-  await expect(page.getByRole('button', { name: /Export Collection/ })).toHaveClass(/active/)
-  await collectionStep(page, 'Export report').click()
-  await expect(page.getByLabel('Document title')).toHaveValue('Site 6 Hydraulic Report')
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (1)')
+  await openSavedFiguresWord(page)
+  await expect(wordDialog(page).getByLabel('Document title')).toHaveValue('Site 6 Hydraulic Report')
+  await wordDialog(page).getByRole('button', { name: 'Close Word export' }).click()
   await expect(page.getByLabel('Site 6 FRA: Saved')).toBeVisible()
 
-  await page.getByLabel('Workspace', { exact: true }).selectOption(
-    'hydraulic-profiles-sections',
-  )
-  await expect(page.getByLabel('Site 6 FRA: Unsaved changes')).toBeVisible()
   await profileStep(page, 'Inputs').click()
   await page.getByRole('tab', { name: 'Summary Table', exact: true }).click()
   await expect(page.getByLabel('SMS Summary Table')).toHaveValue(PROFILE_SUMMARY)
@@ -648,9 +655,24 @@ test('folder project saves and restores profiles with the Export Collection', as
   await expect(page.getByLabel('Generated SMS hydraulic profile')).toHaveClass(/is-visible/)
   await expect.poll(async () => await chartImage(savedProfileCanvas) === savedProfileImage).toBe(true)
 
+  await savedFigures(page).locator('.saved-figure-thumbnail').click()
+  await page.getByLabel('Figure title').fill('Draft chart title')
+  await savedFigures(page).getByRole('button', { name: 'Return to working figure' }).click()
+  await expect(savedFigures(page).getByText('Figure 1 · Draft')).toBeVisible()
+  await page.getByRole('button', { name: 'Save project' }).click()
+  await expect(page.getByLabel('Site 6 FRA: Saved')).toBeVisible()
+  await page.getByRole('button', { name: 'Open project', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Project folder opened.' })).toBeAttached()
+  await expect(savedFigures(page).getByText('Figure 1 · Draft')).toBeVisible()
+  await savedFigures(page).locator('.saved-figure-thumbnail').click()
+  await expect(page.getByLabel('Figure title')).toHaveValue('Draft chart title')
+  await savedFigures(page).getByRole('button', { name: 'Return to working figure' }).click()
+  await expect.poll(async () => await chartImage(savedProfileCanvas) === savedProfileImage).toBe(true)
+
   await page.getByRole('button', { name: 'New project', exact: true }).click()
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('button', { name: 'Close project window', exact: true }).click()
   await expect(page.getByLabel('Generated SMS hydraulic profile')).toHaveClass(/is-visible/)
+  await page.getByLabel('Figure title').fill('Another unsaved title')
   await page.getByRole('button', { name: 'New project', exact: true }).click()
   await page.getByRole('button', { name: 'Discard changes', exact: true }).click()
   await page.getByLabel('Project name').fill('Empty hydraulic project')
@@ -658,10 +680,9 @@ test('folder project saves and restores profiles with the Export Collection', as
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue('plan-view-hydraulic-results')
   await expect(page.getByRole('heading', { name: 'Create a plan-view map' })).toBeVisible()
   await expect(page.getByLabel('Empty hydraulic project: Saved')).toBeVisible()
-  await page.getByRole('button', { name: 'Export Collection (0)', exact: true }).click()
-  await collectionStep(page, 'Export report').click()
-  await expect(page.getByRole('button', { name: 'Export Word' })).toBeDisabled()
-  await expect(page.getByLabel('Document title')).not.toHaveValue('Site 6 Hydraulic Report')
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (0)')
+  await openSavedFigures(page)
+  await expect(savedFigures(page).getByRole('button', { name: 'Export saved figures' })).toBeDisabled()
 })
 
 test('SMS profile paste maps, renders, and assembles one fitted station cross section', async ({
@@ -739,8 +760,8 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
 
   const markedImage = await placeChartLabelAndArrow(page, canvas, 'Water depth at the crossing')
   await page.getByRole('tab', { name: 'Export', exact: true }).click()
-  await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Export Collection (1)' })).toBeVisible()
+  await addCurrentFigure(page)
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (1)')
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download PNG' }).click()
   const download = await downloadPromise
@@ -751,23 +772,16 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await page.getByRole('tab', { name: 'Scenario', exact: true }).click()
   await page.getByLabel('Condition label').fill('Later workspace edit')
 
-  await page.getByRole('button', { name: 'Export Collection (1)' }).click()
-  await expect(page.getByRole('heading', { name: 'Hydraulic Profiles & Sections' })).toBeVisible()
-  await page.getByRole('button', { name: /^Preview / }).click()
-  await expect.poll(async () => (await page.getByRole('img').getAttribute('src')) === markedImage).toBe(true)
-  await expect(page.getByLabel('Caption')).toHaveValue('Hydraulic cross section at Station 10+47.')
-  await page.getByLabel('Caption').fill('Reviewed profile caption.')
-  await expect(page.getByLabel('Caption')).toHaveValue('Reviewed profile caption.')
-  await collectionStep(page, 'Export report').click()
+  await expect.poll(async () => (await savedFigures(page).locator('img').getAttribute('src')) === markedImage).toBe(true)
+  await savedFigures(page).getByRole('button', { name: /^Options for / }).click()
+  await expect(savedFigures(page).getByLabel('Word caption')).toHaveValue('Hydraulic cross section at Station 10+47.')
+  await savedFigures(page).getByLabel('Word caption').fill('Reviewed profile caption.')
+  await openSavedFiguresWord(page)
   const wordPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export Word' }).click()
+  await wordDialog(page).getByRole('button', { name: 'Export Word (1)' }).click()
   expect((await wordPromise).suggestedFilename()).toBe('Hydraulic_Figure_Report.docx')
-
-  await collectionStep(page, 'Collection').click()
-  await page.getByRole('button', {
-    name: /Preview Live hydraulic cross section/,
-  }).click()
-  await page.getByRole('button', { name: 'Edit figure in workspace' }).click()
+  await wordDialog(page).getByRole('button', { name: 'Close Word export' }).click()
+  await savedFigures(page).getByRole('button', { name: /^Open Live hydraulic cross section/ }).click()
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(
     'hydraulic-profiles-sections',
   )
@@ -781,28 +795,36 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await profileStep(page, 'Figure').click()
   await expect.poll(async () => await chartImage(canvas) === markedImage).toBe(true)
   await page.getByLabel('Figure title').fill('Updated Hydraulic Cross Section')
-  const editBanner = page.getByRole('complementary', { name: 'Saved figure source edit' })
-  await page.getByRole('button', { name: 'Export Collection (1)', exact: true }).click()
-  await expect(editBanner.getByRole('button', { name: 'Resume source edit' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Edit figure in workspace' })).toHaveCount(0)
-  await editBanner.getByRole('button', { name: 'Resume source edit' }).click()
-  await profileStep(page, 'Figure').click()
+  const rail = savedFigures(page)
+  await rail.getByRole('button', { name: 'Return to working figure' }).click()
+  await expect(rail.getByText('Figure 1 · Draft')).toBeVisible()
+  await rail.getByRole('button', { name: /^Open Live hydraulic cross section/ }).click()
   await expect(page.getByLabel('Figure title')).toHaveValue('Updated Hydraulic Cross Section')
   await expect(page.getByRole('button', { name: 'Update saved figure', exact: true })).toHaveCount(1)
-  await editBanner.getByRole('button', { name: 'Update saved figure', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Export Collection (1)' })).toBeVisible()
-  await expect(page.getByLabel('Caption')).toHaveValue('Reviewed profile caption.')
-  await page.getByRole('button', { name: 'Edit figure in workspace' }).click()
-  await profileStep(page, 'Export').click()
-  await expect(page.getByText('Use Update saved figure in the editing banner to save your changes to the collection.', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Add to Export Collection', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Update saved figure', exact: true })).toHaveCount(1)
-  await editBanner.getByRole('button', { name: 'Save as new figure', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Export Collection (2)' })).toBeVisible()
-  await collectionStep(page, 'Collection').click()
-  await expect(page.getByRole('button', {
-    name: /Preview Updated Hydraulic Cross Section/,
-  })).toHaveCount(2)
+  await rail.getByRole('button', { name: 'Update saved figure' }).click()
+  await expect(rail.getByRole('button', { name: /^Open Updated Hydraulic Cross Section/ })).toBeVisible()
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (1)')
+  await rail.getByRole('button', { name: /^Options for / }).click()
+  await expect(rail.getByLabel('Word caption')).toHaveValue('Reviewed profile caption.')
+  await rail.getByRole('button', { name: 'Copy saved markup' }).click()
+  await rail.getByRole('button', { name: 'Paste markup (2)' }).click()
+  await expect(page.getByRole('button', { name: 'Canvas: layers' })).toContainText('4')
+  await page.getByRole('button', { name: 'Canvas: undo' }).click()
+  await expect(page.getByRole('button', { name: 'Canvas: layers' })).toContainText('2')
+  await expect(page.getByRole('button', { name: 'Add current figure', exact: true })).toHaveCount(0)
+  await rail.getByRole('button', { name: 'Save as new figure', exact: true }).click()
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (2)')
+  await expect(rail.getByRole('button', { name: /^Open Updated Hydraulic Cross Section/ })).toHaveCount(2)
+  await page.getByLabel('Figure title').fill('Unfinished alternative')
+  await rail.getByRole('button', { name: /^Open Updated Hydraulic Cross Section/ }).first().click()
+  await expect(page.getByLabel('Figure title')).toHaveValue('Updated Hydraulic Cross Section')
+  await expect(rail.getByText('Figure 2 · Draft')).toBeVisible()
+  await rail.getByRole('button', { name: /^Open Updated Hydraulic Cross Section/ }).last().click()
+  await expect(page.getByLabel('Figure title')).toHaveValue('Unfinished alternative')
+  await rail.getByRole('button', { name: /^Options for / }).last().click()
+  await rail.getByLabel('Saved figure title').fill('Alternative section')
+  await rail.getByRole('button', { name: 'Move up' }).click()
+  await expect(rail.locator('.saved-figure-thumbnail').first()).toHaveAccessibleName('Open Alternative section')
 })
 
 test('SMS Summary and Profile Values text files feed the profile parser', async ({ page }) => {
@@ -961,8 +983,9 @@ test('one profile generation exposes every detected station and batch export', a
   await expect.poll(async () => await chartImage(canvas) === firstStation).toBe(true)
 
   await page.getByRole('tab', { name: 'Export', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Add all 2 stations to Export Collection' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Add to Export Collection', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add all 2 stations to Saved figures' })).toBeVisible()
+  await openSavedFigures(page)
+  await expect(savedFigures(page).getByRole('button', { name: 'Add current figure', exact: true })).toBeEnabled()
 })
 
 test('station thumbnails retain distinct structures and cropped chart exports after reopen', async ({ page }) => {
@@ -1141,26 +1164,35 @@ test('shapefile callout keyboard editing and map layout survive velocity and sce
   await expect(page.getByLabel(`${projectName}: Saved`)).toBeVisible()
   await profileStep(page, 'Export').click()
   await verifyDirectFigureDownloads(page, preview, 'Download map PNG')
-  await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
+  await addCurrentFigure(page)
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (1)')
+  const rail = savedFigures(page)
+  await rail.getByRole('button', { name: /^Options for / }).click()
+  await rail.getByRole('button', { name: 'Copy saved markup' }).click()
+  await rail.locator('.saved-figure-thumbnail').click()
+  await expect.poll(countCallout).toEqual(anchorPixels)
+  await rail.getByRole('button', { name: 'Paste markup (1)' }).click()
+  await expect(page.getByRole('button', { name: 'Canvas: layers' })).toContainText('2')
+  await page.getByRole('button', { name: 'Canvas: undo' }).click()
+  await expect.poll(countCallout).toEqual(anchorPixels)
   await page.getByLabel('Workspace', { exact: true }).selectOption('hydraulic-profiles-sections')
   await addCrossSectionSources(page)
   await confirmCrossSectionSources(page)
   await profileStep(page, 'Export').click()
-  await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
-  await page.getByRole('button', { name: 'Export Collection (2)', exact: true }).click()
-  const tabs = page.getByRole('tablist', { name: 'Export Collection workspaces' })
-  const collection = page.getByRole('tabpanel', { name: 'Hydraulic Profiles & Sections' })
-  await expect(collection.getByRole('heading', { name: 'Hydraulic Profiles & Sections' })).toBeVisible()
-  await expect(collection.getByRole('heading', { name: 'Plan-View Hydraulic Results' })).toHaveCount(0)
-  await tabs.getByRole('tab', { name: 'Plan-View Hydraulic Results', exact: true }).click()
-  await collectionStep(page, 'Export report').click()
-  await expect(page.getByRole('list', { name: 'Word page order' }).getByRole('checkbox')).toHaveCount(1)
-  await tabs.getByRole('tab', { name: 'Combined report', exact: true }).click()
-  const wordOrder = page.getByRole('list', { name: 'Word page order' })
-  await expect(wordOrder.getByRole('checkbox')).toHaveCount(2)
-  await wordOrder.getByRole('checkbox', { name: /Hydraulic Cross Section/ }).uncheck()
+  await addCurrentFigure(page)
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (1)')
+  await expect(savedFigures(page).locator('img')).toHaveCount(1)
+  await openSavedFiguresWord(page)
+  const word = wordDialog(page)
+  const combine = word.getByRole('checkbox', { name: 'Combine workspaces in one report' })
+  await expect(combine).not.toBeChecked()
+  await expect(word.getByRole('checkbox', { name: /Hydraulic Cross Section/ })).toBeVisible()
+  await expect(word.getByRole('checkbox', { name: /Proposed.*Velocity/ })).toHaveCount(0)
+  await combine.check()
+  await expect(word.getByRole('checkbox', { name: /Proposed.*Velocity/ })).toBeVisible()
+  await word.getByRole('checkbox', { name: /Hydraulic Cross Section/ }).uncheck()
   const combined = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export Word', exact: true }).click()
+  await word.getByRole('button', { name: 'Export Word (1)', exact: true }).click()
   const report = await JSZip.loadAsync(await readFile((await (await combined).path())!))
   const images = report.file(/^word\/media\/.*\.png$/)
   expect(images).toHaveLength(1)
@@ -1395,13 +1427,12 @@ test('synthetic SMS files upload and render a nonblank figure', async ({
 
   await profileStep(page, 'Export').click()
   await verifyDirectFigureDownloads(page, styled, 'Download map PNG')
-  await page.getByRole('button', { name: 'Add to Export Collection', exact: true }).click()
-  await page.getByRole('button', { name: 'Export Collection (1)', exact: true }).click()
-  await page.getByRole('button', { name: /^Preview / }).click()
-  await page.getByRole('button', { name: 'Edit figure in workspace' }).click()
+  await addCurrentFigure(page)
+  await expect(savedFiguresToggle(page)).toHaveText('Saved figures (1)')
+  await savedFigures(page).locator('.saved-figure-thumbnail').click()
   await expect(canvas).toBeVisible()
   await profileStep(page, 'Export').click()
-  await expect(page.getByRole('complementary', { name: 'Saved figure source edit' })
+  await expect(savedFigures(page)
     .getByRole('button', { name: 'Update saved figure' })).toBeEnabled()
 })
 
@@ -2147,16 +2178,16 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
 
   const batchFooter = page.locator('.batch-action-footer')
   await expect(batchFooter.getByRole('button', {
-    name: 'Add included to Export Collection (5)',
+    name: 'Add included to Saved figures (5)',
   })).toBeVisible()
   await expect(batchFooter.getByRole('button', {
     name: 'Quick Word Export',
   })).toBeVisible()
   await batchFooter.getByRole('button', {
-    name: 'Add included to Export Collection (5)',
+    name: 'Add included to Saved figures (5)',
   }).click()
   await expect(page.getByRole('button', {
-    name: 'Export Collection (5)',
+    name: 'Saved figures (5)',
     exact: true,
   })).toBeVisible({ timeout: 15_000 })
 

@@ -355,8 +355,8 @@ export function useManualAnnotationController(options: Options) {
     model,
     actions,
     createAnnotation,
-    addAnnotations: (items: MapAnnotation[]) => history.execute({
-      label: 'add shapefile callouts',
+    addAnnotations: (items: MapAnnotation[], label = 'paste markup') => history.execute({
+      label,
       apply: (current) => [...current, ...items],
     }),
     commitAnnotationChange: (

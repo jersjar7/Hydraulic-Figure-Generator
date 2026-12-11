@@ -7,7 +7,7 @@ import {
   createWorkspaceDraftSnapshot,
 } from '../src/features/figures/workspaceDraftRepository'
 import { FIGURE_WORKSPACES } from '../src/features/figures/workspaceRegistry'
-import { stageReportFigureDraft } from '../src/features/project-workspace/stageReportFigureDraft'
+import { readReportFigureDraft } from '../src/features/project-workspace/stageReportFigureDraft'
 
 function figure(
   workspaceId: string,
@@ -39,13 +39,8 @@ describe('report figure draft staging', () => {
       const snapshot = createWorkspaceDraftSnapshot(module, draft)
       const repository = createWorkspaceDraftRepository()
 
-      assert.equal(
-        await stageReportFigureDraft(
-          figure(workspace.id, workspace.figure.label, snapshot),
-          repository,
-        ),
-        workspace.id,
-      )
+      const stored = await readReportFigureDraft(figure(workspace.id, workspace.figure.label, snapshot))
+      repository.replace([stored])
       assert.deepEqual(repository.restore(module), module.parseDraft(snapshot.source))
     }
   })
@@ -58,9 +53,8 @@ describe('report figure draft staging', () => {
     const before = repository.entries()
 
     await assert.rejects(
-      stageReportFigureDraft(
+      readReportFigureDraft(
         figure(workspace.id, workspace.figure.label, null),
-        repository,
       ),
       /legacy figure/,
     )
@@ -69,12 +63,11 @@ describe('report figure draft staging', () => {
       module.createInitialDraft(),
     )
     await assert.rejects(
-      stageReportFigureDraft(
+      readReportFigureDraft(
         figure(workspace.id, workspace.figure.label, {
           ...incompatible,
           schemaVersion: incompatible.schemaVersion + 1,
         }),
-        repository,
       ),
       /version .* is required/,
     )
@@ -89,13 +82,12 @@ describe('report figure draft staging', () => {
     const before = repository.entries()
 
     await assert.rejects(
-      stageReportFigureDraft(
+      readReportFigureDraft(
         figure(workspace.id, workspace.figure.label, {
           workspaceId: workspace.id,
           schemaVersion: module.schemaVersion,
           source: '{malformed',
         }),
-        repository,
       ),
       /saved .* draft is invalid/,
     )

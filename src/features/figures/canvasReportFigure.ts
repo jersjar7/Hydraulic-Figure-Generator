@@ -10,7 +10,7 @@ export function createCanvasReportFigure(
   metadata: Metadata,
 ): NewReportFigure {
   if (canvas.width <= 0 || canvas.height <= 0) {
-    throw new Error('Generate the figure before adding it to the Export Collection.')
+    throw new Error('Generate the figure before adding it to Saved figures.')
   }
   return {
     ...metadata,

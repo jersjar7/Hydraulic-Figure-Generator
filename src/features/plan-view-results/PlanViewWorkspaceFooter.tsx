@@ -85,8 +85,8 @@ export function PlanViewWorkspaceFooter({
             className="button secondary compact"
             type="button"
             aria-label={batchExport.adding
-              ? `Cancel Export Collection transfer (${batchExport.progress.completed}/${batchExport.progress.total})`
-              : `Add included to Export Collection (${batchExport.includedCount})`}
+              ? `Cancel Saved figures transfer (${batchExport.progress.completed}/${batchExport.progress.total})`
+              : `Add included to Saved figures (${batchExport.includedCount})`}
             disabled={!batchExport.adding && (batchExport.includedCount === 0 || figureSet.reviewRequired)}
             onClick={batchExport.adding ? batchExport.onCancel : batchExport.onAdd}
           >
@@ -96,7 +96,7 @@ export function PlanViewWorkspaceFooter({
             <span>
               {batchExport.adding
                 ? `Cancel (${batchExport.progress.completed}/${batchExport.progress.total})`
-                : `Add included to Export Collection (${batchExport.includedCount})`}
+                : `Add included to Saved figures (${batchExport.includedCount})`}
             </span>
           </button>
           <button

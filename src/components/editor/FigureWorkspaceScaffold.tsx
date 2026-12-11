@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react'
+import { Images } from 'lucide-react'
+import { useContext, useId, useRef, type ReactNode } from 'react'
+import { HydraulicProjectWorkspaceContext } from '../../features/project-workspace/hydraulicProjectWorkspaceContext'
+import { SavedFiguresRail, type SavedFiguresTools } from '../../features/project-workspace/SavedFiguresRail'
 import type { IngestNotice } from '../../core/types'
 import { FigureEditorShell } from './FigureEditorShell'
 import { FigureMapWorkspace } from './FigureMapWorkspace'
@@ -22,7 +25,7 @@ type Props<Key extends string> = {
   mapContent: ReactNode
   settingsContent: ReactNode
   settingsFooter?: ReactNode
-  sourceEditBanner?: ReactNode
+  savedFigures?: SavedFiguresTools
   mapToolbarContent?: ReactNode
   workflowContent?: ReactNode
   canvasTools?: ReactNode
@@ -50,7 +53,7 @@ export function FigureWorkspaceScaffold<Key extends string>({
   mapContent,
   settingsContent,
   settingsFooter,
-  sourceEditBanner,
+  savedFigures,
   mapToolbarContent,
   workflowContent,
   canvasTools,
@@ -68,32 +71,38 @@ export function FigureWorkspaceScaffold<Key extends string>({
     onSettingsSectionChange,
     1,
   )
-  const hasInputs = Boolean(projectPanel)
+  const project = useContext(HydraulicProjectWorkspaceContext)
+  const railId = useId()
+  const railTrigger = useRef<HTMLButtonElement>(null)
+  const railEnabled = Boolean(project && savedFigures)
+  const railOpen = railEnabled && project?.railWorkspace === project?.activeFigureId
+  const count = project?.reportAssembly.document.groups.find(({ workspaceId }) =>
+    workspaceId === project.activeFigureId)?.figures.length ?? 0
+  const closeRail = () => {
+    project?.setRailWorkspace(undefined)
+    railTrigger.current?.focus()
+  }
+  const hasInputs = Boolean(projectPanel || railOpen)
   const layout = !hasInputs && !showSettingsPanel ? 'editor-canvas-only'
     : !hasInputs ? 'editor-without-inputs'
     : !showSettingsPanel ? 'editor-without-settings' : ''
-  const sections = sourceEditBanner ? settingsSections.map((section) => section.key === 'export'
-    ? {
-        ...section,
-        title: 'Download figure',
-        description: 'Use Update saved figure in the editing banner to save your changes to the collection.',
-      }
-    : section) : settingsSections
 
   return (
     <FigureEditorShell
-      inputsCollapsed={inputsCollapsed}
-      leftPanelOpen={hasInputs && leftPanelOpen}
-      rightPanelOpen={showSettingsPanel && rightPanelOpen}
+      inputsCollapsed={!railOpen && inputsCollapsed}
+      leftPanelOpen={railOpen || hasInputs && leftPanelOpen}
+      rightPanelOpen={!railOpen && showSettingsPanel && rightPanelOpen}
       workspaceClassName={layout}
-      showInputButton={hasInputs}
+      showInputButton={Boolean(projectPanel) && !railOpen}
       showSettingsButton={showSettingsPanel}
-      banner={sourceEditBanner}
       onOpenLeftPanel={onOpenLeftPanel}
-      onOpenRightPanel={onOpenRightPanel}
-      onCloseMobilePanels={onCloseMobilePanels}
+      onOpenRightPanel={() => { if (railOpen) closeRail(); onOpenRightPanel() }}
+      onCloseMobilePanels={() => { if (railOpen) closeRail(); onCloseMobilePanels() }}
     >
-      {projectPanel}
+      {railOpen && savedFigures
+        ? <SavedFiguresRail {...savedFigures} id={railId} onClose={closeRail}
+          onProjectData={projectPanel ? () => { closeRail(); onOpenLeftPanel() } : undefined} />
+        : projectPanel}
       <FigureMapWorkspace
         figureLabel={figureLabel}
         comparisonDescription={comparisonDescription}
@@ -102,13 +111,23 @@ export function FigureWorkspaceScaffold<Key extends string>({
         toolbarContent={mapToolbarContent}
         workflowContent={workflowContent}
         canvasTools={canvasTools}
+        canvasCorner={railEnabled && <button className="button secondary compact saved-figures-trigger"
+          ref={railTrigger} type="button" title={savedFigures?.actions.target?.title}
+          aria-expanded={railOpen} aria-controls={railOpen ? railId : undefined}
+          onClick={() => {
+            if (railOpen) closeRail()
+            else { onCloseMobilePanels(); project?.setRailWorkspace(project.activeFigureId) }
+          }}>
+          <Images size={15} aria-hidden="true" /> Saved figures ({count})
+          {savedFigures?.actions.target && <span className="saved-figures-edit-dot" aria-label="Editing a saved figure" />}
+        </button>}
         onCanvasBackgroundClick={onCanvasBackgroundClick}
       >
         {mapContent}
       </FigureMapWorkspace>
       {showSettingsPanel && <FigureSettingsSidebar<Key>
-        mobileOpen={rightPanelOpen}
-        sections={sections}
+        mobileOpen={!railOpen && rightPanelOpen}
+        sections={settingsSections}
         activeSection={activeSettingsSection}
         onSectionChange={onSettingsSectionChange}
         onSectionKeyDown={handleSettingsTabKeyDown}

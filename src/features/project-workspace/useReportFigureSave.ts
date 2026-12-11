@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { NewReportFigure, ReportFigureArtifact } from '../../core/types'
 import type { FigureId } from '../figures/workspaceRegistry'
-import { REPORT_ASSEMBLY_WORKSPACE_ID } from '../report-assembly/reportAssemblyWorkspaceId'
 import { reportFigureSaveMessage } from './reportFigureExport'
 import { useHydraulicProjectWorkspace } from './useHydraulicProjectWorkspace'
 import { useReportFigureExport } from './useReportFigureExport'
@@ -18,10 +17,10 @@ export function useReportFigureSave({
   workspaceId, canExport, createFigure, onSuccess, validateUpdate,
 }: Options) {
   const editor = useReportFigureExport(workspaceId)
-  const { finishReportSourceEdit, setCollectionSelection, setActiveFigureId } = useHydraulicProjectWorkspace()
+  const { commitReportSourceEdit, finishReportSourceEdit } = useHydraulicProjectWorkspace()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [lastAddedId, setLastAddedId] = useState<string>()
+  const [status, setStatus] = useState('')
   const saveRequest = useRef<AbortController | null>(null)
   useEffect(() => () => { saveRequest.current?.abort() }, [])
 
@@ -31,6 +30,7 @@ export function useReportFigureSave({
     saveRequest.current = request
     setSaving(true)
     setError('')
+    setStatus('')
     try {
       if (action === 'update' && editor.target) validateUpdate?.(editor.target)
       const input = await createFigure(request.signal)
@@ -49,9 +49,10 @@ export function useReportFigureSave({
       }
       const figure = action === 'update' ? editor.update(input) : editor.saveAsNew(input)
       const savedAction = action === 'update' ? 'updated' : editor.target ? 'duplicated' : 'added'
-      if (editor.target) finishReportSourceEdit(figure.id)
-      else setLastAddedId(figure.id)
-      onSuccess?.(reportFigureSaveMessage(figure, savedAction))
+      if (editor.target) commitReportSourceEdit(figure.id)
+      const message = reportFigureSaveMessage(figure, savedAction)
+      setStatus(message)
+      onSuccess?.(message)
     } catch (caught) {
       if (!request.signal.aborted) setError(caught instanceof Error ? caught.message : String(caught))
     } finally {
@@ -60,17 +61,12 @@ export function useReportFigureSave({
     }
   }
 
-  const reviewAdded = lastAddedId ? () => {
-    setCollectionSelection(lastAddedId)
-    setActiveFigureId(REPORT_ASSEMBLY_WORKSPACE_ID)
-  } : undefined
-
   const cancelEdit = () => {
     saveRequest.current?.abort()
     finishReportSourceEdit()
   }
 
-  return { target: editor.target, canExport, error, saving, save, reviewAdded, cancelEdit }
+  return { target: editor.target, canExport, error, saving, save, status, cancelEdit }
 }
 
 export type ReportFigureSaveController = ReturnType<typeof useReportFigureSave>

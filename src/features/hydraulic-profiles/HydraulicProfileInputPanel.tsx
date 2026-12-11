@@ -371,7 +371,7 @@ export function HydraulicProfileInputPanel({
             {nextInput === 'summary' ? 'Open Summary Table' : nextInput === 'profile' ? 'Open Profile Values'
               : guided.step === 'inputs' ? 'Review SMS sources' : 'Confirm source & open figure'}
           </button>
-          {guided.onCancelEdit ? <button type="button" className="button ghost" onClick={guided.onCancelEdit}>Return to Export Collection</button>
+          {guided.onCancelEdit ? <button type="button" className="button ghost" onClick={guided.onCancelEdit}>Return to working figure</button>
             : (summaryText || profileText || longitudinalProfileText) && reset}
         </div>
       </footer>

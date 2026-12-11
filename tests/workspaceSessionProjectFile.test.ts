@@ -42,6 +42,7 @@ describe('workspace session project files', () => {
     )
     const editing = {
       ...session,
+      savedFigureDrafts: { 'figure-6': { ...session.drafts[0], source: '{"title":"Pending figure edits"}' } },
       reportSourceEdit: {
         workspaceId: 'wse-difference',
         figureId: 'figure-7',

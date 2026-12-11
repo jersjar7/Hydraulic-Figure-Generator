@@ -32,7 +32,6 @@ import { CROSS_SECTION_FIGURE_TOOLS, CROSS_SECTION_MAP_TOOLS } from './crossSect
 import { CROSS_SECTION_FRAMES } from './crossSectionRenderer'
 import { ReportFigureExportActions } from '../project-workspace/ReportFigureExportActions'
 import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
-import { ReportSourceEditBanner } from '../report-assembly/ReportSourceEditBanner'
 import { createDefaultCrossSectionMapSettings } from './crossSectionWorkspaceDefaults'
 import { useCrossSectionWorkspaceUi } from './useCrossSectionWorkspaceUi'
 import { useCrossSectionWorkspaceLifecycle } from './useCrossSectionWorkspaceLifecycle'
@@ -238,7 +237,8 @@ export function CrossSectionWorkspace() {
     onUpdateOverlay={lifecycle.projectInputs.updateOverlay} onRemoveOverlay={lifecycle.projectInputs.removeOverlay} />
   return (
     <FigureWorkspaceScaffold<CrossSectionSettingsSectionKey>
-      sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
+      savedFigures={{ actions: reportActions, onPasteMarkup: plotOpen && chartScene ? markup.addAnnotations : undefined,
+        onReconnect: onFiles }}
       figureLabel={crossSectionFigure.label}
       comparisonDescription={source.canReview ? `${comparisonLabel} vs ${baselineLabel}` : ''}
       inputsCollapsed={false}

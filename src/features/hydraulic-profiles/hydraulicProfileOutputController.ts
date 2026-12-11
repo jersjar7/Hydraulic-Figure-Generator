@@ -71,7 +71,7 @@ export function createHydraulicProfileOutputController({
     ))
     appendNotices([{
       level: 'success',
-      text: `${scenes.length} hydraulic cross sections were added to the Export Collection.`,
+      text: `${scenes.length} hydraulic cross sections were added to Saved figures.`,
     }])
   }
 

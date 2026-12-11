@@ -65,7 +65,7 @@ export function HydraulicProfileStationExport({ scenes, onAddAll, onDownload }: 
       }}>Cancel Word export</button>}
       {message && <p className="field-help" role="status">{message}</p>}
       <button className="button secondary full" type="button" disabled={busy} onClick={onAddAll}>
-        <Images size={17} aria-hidden="true" /> Add all {scenes.length} stations to Export Collection
+        <Images size={17} aria-hidden="true" /> Add all {scenes.length} stations to Saved figures
       </button>
     </>
   )

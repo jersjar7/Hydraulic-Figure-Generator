@@ -84,7 +84,7 @@ describe('Plan-View workspace output controller', () => {
     const figure = await output.createExportFigure()
 
     assert.ok(figure)
-    assert.equal(figure.title, 'Existing - Water Depth')
+    assert.equal(figure.title, 'Existing 100YR · Water Depth')
     assert.equal(
       figure.caption,
       'Water Depth for Existing 100YR, Existing.',

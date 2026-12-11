@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import './App.css'
 import { EditorHeaderNavigationProvider } from './components/editor/EditorHeaderNavigation'
 import { FigurePicker } from './features/figures/FigurePicker'
@@ -8,26 +8,11 @@ import {
 } from './features/project-workspace/HydraulicProjectWorkspaceProvider'
 import { ProjectLifecycleGate } from './features/project-workspace/ProjectLifecycleGate'
 import { useHydraulicProjectWorkspace } from './features/project-workspace/useHydraulicProjectWorkspace'
-import { REPORT_ASSEMBLY_WORKSPACE_ID } from './features/report-assembly/reportAssemblyWorkspaceId'
-import { ExportCollectionButton } from './features/report-assembly/ExportCollectionButton'
 import { ProjectCommandBar } from './features/project-lifecycle/ProjectCommandBar'
 import { INITIAL_EDITOR_WORKSPACE_ID } from './features/project-workspace/initialEditorWorkspace'
 
-const ReportAssemblyWorkspace = lazy(() =>
-  import('./features/report-assembly/ReportAssemblyWorkspace').then((module) => ({
-    default: module.ReportAssemblyWorkspace,
-  })),
-)
-
 function ActiveWorkspace() {
-  const { activeFigureId } = useHydraulicProjectWorkspace()
-  if (activeFigureId === REPORT_ASSEMBLY_WORKSPACE_ID) {
-    return (
-      <Suspense fallback={<div className="workspace-loading" role="status">Loading Export Collection…</div>}>
-        <ReportAssemblyWorkspace />
-      </Suspense>
-    )
-  }
+  const { activeFigureId, figureRevision } = useHydraulicProjectWorkspace()
   const definition =
     FIGURE_WORKSPACES.find((workspace) => workspace.id === activeFigureId)
       ?? FIGURE_WORKSPACES.find((workspace) => workspace.id === INITIAL_EDITOR_WORKSPACE_ID)
@@ -41,7 +26,7 @@ function ActiveWorkspace() {
         </div>
       }
     >
-      <Workspace />
+      <Workspace key={figureRevision} />
     </Suspense>
   )
 }
@@ -51,7 +36,7 @@ function ProjectApplication() {
   return (
     <EditorHeaderNavigationProvider
       workspacePicker={<FigurePicker />}
-      actions={<><ProjectCommandBar /><ExportCollectionButton /></>}
+      actions={<ProjectCommandBar />}
     >
       <div className="project-editor-surface" inert={Boolean(projectLifecycle.dialog)}
         aria-hidden={projectLifecycle.dialog ? true : undefined}>

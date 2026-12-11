@@ -3,7 +3,6 @@ import {
   FIGURE_WORKSPACES,
 } from './workspaceRegistry'
 import type { AppWorkspaceId } from '../project-workspace/hydraulicProjectWorkspaceContext'
-import { REPORT_ASSEMBLY_WORKSPACE_ID } from '../report-assembly/reportAssemblyWorkspaceId'
 
 export function FigurePicker() {
   const { activeFigureId, setActiveFigureId } =
@@ -12,15 +11,12 @@ export function FigurePicker() {
       id: workspace.id,
       label: workspace.figure.label,
     })).sort((left, right) => left.label.localeCompare(right.label))
-  const selectedValue = activeFigureId === REPORT_ASSEMBLY_WORKSPACE_ID
-    ? ''
-    : activeFigureId
   return (
     <label className="figure-picker">
       <span className="visually-hidden">Workspace</span>
       <select
         aria-label="Workspace"
-        value={selectedValue}
+        value={activeFigureId}
         onChange={(event) => {
           const workspaceId = event.currentTarget.value
           if (workspaceId) setActiveFigureId(workspaceId as AppWorkspaceId)

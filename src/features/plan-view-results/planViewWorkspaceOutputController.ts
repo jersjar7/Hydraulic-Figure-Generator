@@ -42,7 +42,10 @@ export function createPlanViewWorkspaceOutputController({
 
   const createExportFigure = async (signal?: AbortSignal) => {
     if (!scene || !renderOptions || signal?.aborted) return null
-    const title = `${scene.condition.label} - ${scene.result.label}`
+    const condition = scene.condition.label
+    const runName = scene.selection?.run.name
+    const title = [runName?.startsWith(`${condition} `) ? undefined : condition, runName, scene.result.label]
+      .filter(Boolean).join(' · ')
     const run = scene.selection ? ` for ${scene.selection.run.name}` : ''
     const workspaceDraft = captureDraft()
     const canvas = await renderExport(renderOptions, signal)

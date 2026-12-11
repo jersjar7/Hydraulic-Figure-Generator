@@ -38,7 +38,6 @@ import { PlanViewGuidedNavigation } from './PlanViewGuidedNavigation'
 import { PlanViewSetupGuide } from './PlanViewSetupGuide'
 import { planViewSourceKey } from './planViewSourceKey'
 import { PlanViewBatchThumbnails } from './PlanViewBatchThumbnails'
-import { ReportSourceEditBanner } from '../report-assembly/ReportSourceEditBanner'
 import { ReportFigureExportActions } from '../project-workspace/ReportFigureExportActions'
 import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
 type WorkspaceSettingsSectionKey =
@@ -235,6 +234,7 @@ export function PlanViewResultWorkspace() {
     parameterStyles,
     appendNotices,
   })
+  const batchItem = batch.item
   const output = createPlanViewWorkspaceOutputController({
     scene: figureTools && !busy ? renderScene : null,
     engine,
@@ -242,12 +242,12 @@ export function PlanViewResultWorkspace() {
     overlays,
     centerlineStationing: stationing.layers,
     annotations: annotations.annotations,
-    captureDraft: lifecycle.draftRetention.capture,
+    captureDraft: batchItem ? () => batchReportExport.createDraft(batchItem) : lifecycle.draftRetention.capture,
     appendNotices,
   })
   const reportActions = useReportFigureSave({
     workspaceId: planViewResultFigure.id,
-    canExport: productionMode === 'figure' && figureTools && Boolean(currentScene) && !busy,
+    canExport: productionMode !== 'document' && figureTools && Boolean(renderScene) && !busy,
     createFigure: output.createExportFigure,
   })
   const changeMode = (mode: typeof productionMode) => {
@@ -290,7 +290,8 @@ export function PlanViewResultWorkspace() {
     onModeChange={changeMode} onDownload={figureTools && activeStep !== 'export' ? output.download : undefined} busy={busy} />
   return (
     <FigureWorkspaceScaffold<WorkspaceSettingsSectionKey>
-      sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
+      savedFigures={{ actions: reportActions, onPasteMarkup: figureTools && Boolean(renderScene) ? annotations.controller.addAnnotations : undefined,
+        onReconnect: async (files) => { await lifecycle.projectInputs.handleH5Files(files) } }}
       {...planViewWorkspaceHeading(productionMode, planViewResultFigure.label,
         hasScenarios ? `${scenarioLabel} · ${selectedResult?.label ?? 'Select map content'}` : '',
         figureSet.draftCount, figureDocument.pages.length)}
@@ -338,7 +339,7 @@ export function PlanViewResultWorkspace() {
           onAddOverlayCallouts={renderScene ? (overlay) => {
             if (!inBatch && !reviewed) confirmSource()
             const created = buildPlanViewOverlayCallouts(overlay, siteAnnotations, annotations.annotationDefaults, mapBounds, settings)
-            if (created.length) annotations.controller.addAnnotations(created)
+            if (created.length) annotations.controller.addAnnotations(created, 'add shapefile callouts')
             annotations.controller.actions.choosePanelView('placed')
             openTool('annotations')
           } : undefined}

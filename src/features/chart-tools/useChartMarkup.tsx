@@ -110,6 +110,7 @@ export function useChartMarkup({
 
   return {
     annotations,
+    addAnnotations: controller.addAnnotations,
     clearSelection: () => setSelectedId(null),
     renderDocument: { annotations: preview ?? annotations, selectedAnnotationId: selectedId },
     toolbar: enabled ? <AnnotationCanvasToolbar {...controller} onOpenProperties={onOpenProperties} /> : null,

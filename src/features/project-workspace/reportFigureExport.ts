@@ -7,6 +7,6 @@ export function reportFigureSaveMessage(
   action: ReportFigureSaveAction,
 ) {
   return action === 'updated'
-    ? `${figure.title} was updated in the Export Collection.`
-    : `${figure.title} was added to the Export Collection.`
+    ? `${figure.title} was updated in Saved figures.`
+    : `${figure.title} was added to Saved figures.`
 }

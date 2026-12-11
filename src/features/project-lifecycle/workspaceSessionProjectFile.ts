@@ -24,6 +24,7 @@ export type WorkspaceSessionProjectState = Readonly<{
   reportFigureEditTargets: ReportFigureEditTargets
   hydraulicInputs: readonly HydraulicInputReference[]
   reportSourceEdit?: SavedReportSourceEdit
+  savedFigureDrafts?: Readonly<Record<string, WorkspaceDraftSnapshot>>
 }>
 
 type WorkspaceSessionEnvelope = WorkspaceSessionProjectState & {
@@ -63,6 +64,16 @@ function parseDraft(value: unknown): WorkspaceDraftSnapshot {
     schemaVersion: Number(draft.schemaVersion),
     source: draft.source,
   }
+}
+
+function parseSavedFigureDrafts(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Saved figure drafts are malformed.')
+  }
+  return Object.fromEntries(Object.entries(value).map(([figureId, draft]) => {
+    if (!figureId.trim()) throw new Error('A saved figure draft is missing its figure ID.')
+    return [figureId, parseDraft(draft)]
+  }))
 }
 
 function parseEditTargets(value: unknown): ReportFigureEditTargets {
@@ -145,6 +156,9 @@ export function parseWorkspaceSessionProject(
     drafts,
     reportFigureEditTargets: parseEditTargets(parsed.reportFigureEditTargets),
     hydraulicInputs,
+    ...(parsed.savedFigureDrafts === undefined ? {} : {
+      savedFigureDrafts: parseSavedFigureDrafts(parsed.savedFigureDrafts),
+    }),
     ...(parsed.reportSourceEdit === undefined ? {} : { reportSourceEdit: parseSourceEdit(parsed.reportSourceEdit) }),
   }
 }

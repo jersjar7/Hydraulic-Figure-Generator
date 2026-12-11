@@ -46,6 +46,8 @@ function sessionFingerprint({ project, smsFiles }: WorkspaceSessionFolderState) 
   return JSON.stringify({
     ...project,
     drafts: project.drafts.map(draftFingerprint),
+    savedFigureDrafts: Object.fromEntries(Object.entries(project.savedFigureDrafts ?? {})
+      .map(([id, draft]) => [id, draftFingerprint(draft)])),
     reportSourceEdit: edit?.previousDraft ? { ...edit, previousDraft: draftFingerprint(edit.previousDraft) } : edit,
     attachedCopies: [...smsFiles.keys()].sort(),
   }, orderFingerprintProperties)

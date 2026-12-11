@@ -20,7 +20,6 @@ import type { WorkspaceDraftSnapshot } from '../../core/types'
 import { HYDRAULIC_PROFILES_FIGURE_ID } from '../../core/figureIds'
 import { createWorkspaceDraftSnapshot } from '../figures/workspaceDraftRepository'
 import { hydraulicProfileWorkspaceDraft } from '../hydraulic-profiles/hydraulicProfileWorkspaceDraft'
-import { REPORT_ASSEMBLY_WORKSPACE_ID } from '../report-assembly/reportAssemblyWorkspaceId'
 import { HydraulicProjectWorkspaceContext } from './hydraulicProjectWorkspaceContext'
 import { useWorkspaceEditingSession } from './useWorkspaceEditingSession'
 import { INITIAL_EDITOR_WORKSPACE_ID } from './initialEditorWorkspace'
@@ -33,11 +32,8 @@ export function HydraulicProjectWorkspaceProvider({
   const [activeFigureId, setWorkspace] = useState<AppWorkspaceId>(
     INITIAL_EDITOR_WORKSPACE_ID,
   )
-  const [lastFigureWorkspaceId, setLastFigureWorkspaceId] = useState(INITIAL_EDITOR_WORKSPACE_ID as Exclude<AppWorkspaceId, 'report-assembly'>)
-  const setActiveFigureId = useCallback((workspaceId: AppWorkspaceId) => {
-    if (workspaceId !== REPORT_ASSEMBLY_WORKSPACE_ID) setLastFigureWorkspaceId(workspaceId)
-    setWorkspace(workspaceId)
-  }, [])
+  const [railWorkspace, setRailWorkspace] = useState<AppWorkspaceId>()
+  const setActiveFigureId = setWorkspace
   const projectSession = useProjectSession()
   const projectDocument = useHydraulicProjectDocument()
   const reportAssembly = useReportAssembly()
@@ -85,7 +81,6 @@ export function HydraulicProjectWorkspaceProvider({
     availableWorkspaceIds: [
       INITIAL_EDITOR_WORKSPACE_ID,
       ...FIGURE_WORKSPACES.filter((workspace) => workspace.id !== INITIAL_EDITOR_WORKSPACE_ID).map((workspace) => workspace.id),
-      'report-assembly',
     ],
     newProjectWorkspaceId: INITIAL_EDITOR_WORKSPACE_ID,
     activeWorkspaceId: activeFigureId,
@@ -96,19 +91,23 @@ export function HydraulicProjectWorkspaceProvider({
     <HydraulicProjectWorkspaceContext.Provider
       value={{
         activeFigureId,
-        lastFigureWorkspaceId,
         setActiveFigureId,
         projectSession,
         projectDocument,
         reportAssembly,
         hydraulicProfiles,
         workspaceDrafts: editingSession.workspaceDrafts,
+        figureRevision: editingSession.figureRevision,
+        markupClipboard: editingSession.markupClipboard,
+        setMarkupClipboard: editingSession.setMarkupClipboard,
+        railWorkspace,
+        setRailWorkspace,
+        savedFigureDrafts: editingSession.savedFigureDrafts,
+        forgetFigureDraft: editingSession.forgetFigureDraft,
+        commitReportSourceEdit: editingSession.commitReportSourceEdit,
         reportFigureEditTargets: editingSession.reportFigureEditTargets,
-        reportSourceEdit: editingSession.reportSourceEdit,
         finishReportSourceEdit: editingSession.finishReportSourceEdit,
         openReportFigureDraft: editingSession.openReportFigureDraft,
-        collectionSelection: editingSession.collectionSelection,
-        setCollectionSelection: editingSession.setCollectionSelection,
         projectLifecycle,
         projectCommands,
       }}

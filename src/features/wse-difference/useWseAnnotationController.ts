@@ -568,6 +568,9 @@ export function useWseAnnotationController({
   return {
     model,
     actions,
+    addAnnotations: (items: MapAnnotation[]) => executeAnnotationCommand({
+      label: 'paste markup', apply: (current) => [...current, ...items],
+    }),
     createAnnotation,
     commitAnnotationChange: (
       before: MapAnnotation[],

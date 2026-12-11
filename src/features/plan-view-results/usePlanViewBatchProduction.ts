@@ -69,7 +69,7 @@ export function usePlanViewBatchProduction({
     ],
   )
 
-  return usePlanViewBatchReportExport({
+  const batchExport = usePlanViewBatchReportExport({
     engine: projectSession.engine,
     overlays: projectDocument.overlays,
     stationingSource: renderStationingSource,
@@ -78,4 +78,5 @@ export function usePlanViewBatchProduction({
     createDraft,
     appendNotices,
   })
+  return { ...batchExport, createDraft }
 }

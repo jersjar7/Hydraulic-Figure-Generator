@@ -21,7 +21,6 @@ import { useWseGenerationController } from './useWseGenerationController'
 import { createWseScenarioContext } from './wseScenarioContext'
 import { ReportFigureExportActions } from '../project-workspace/ReportFigureExportActions'
 import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
-import { ReportSourceEditBanner } from '../report-assembly/ReportSourceEditBanner'
 import { useWseWorkspaceLifecycle } from './useWseWorkspaceLifecycle'
 import { createWseWorkspaceOutputController } from './wseWorkspaceOutputController'
 import { useWseAssessmentComposition } from './useWseAssessmentComposition'
@@ -265,7 +264,8 @@ export function WseDifferenceWorkspace() {
 
   return (
     <FigureWorkspaceScaffold<SettingsSectionKey>
-      sourceEditBanner={reportActions.target && <ReportSourceEditBanner actions={reportActions} />}
+      savedFigures={{ actions: reportActions, onPasteMarkup: figureOpen && scene ? annotationController.addAnnotations : undefined,
+        onReconnect: onFiles }}
       figureLabel={ACTIVE_FIGURE.label}
       comparisonDescription={source.canReview ? `${comparisonLabel} minus ${baselineLabel}` : ''}
       inputsCollapsed={false}

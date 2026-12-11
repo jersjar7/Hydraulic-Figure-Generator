@@ -400,8 +400,12 @@ export function parseHydraulicProfileProject(text: string): HydraulicProfileProj
     } : {}),
     ...(parsed.reviewedSources ? {
       reviewedSources: {
-        'cross-sections': parsed.reviewedSources['cross-sections'] === true,
-        longitudinal: parsed.reviewedSources.longitudinal === true,
+        ...(parsed.reviewedSources['cross-sections'] === undefined ? {} : {
+          'cross-sections': parsed.reviewedSources['cross-sections'] === true,
+        }),
+        ...(parsed.reviewedSources.longitudinal === undefined ? {} : {
+          longitudinal: parsed.reviewedSources.longitudinal === true,
+        }),
       },
     } : {}),
     settings: hydrateSettings(parsed.settings),

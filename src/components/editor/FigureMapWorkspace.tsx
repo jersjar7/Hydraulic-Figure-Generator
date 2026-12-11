@@ -10,6 +10,7 @@ type Props = {
   toolbarContent?: ReactNode
   workflowContent?: ReactNode
   canvasTools?: ReactNode
+  canvasCorner?: ReactNode
   onCanvasBackgroundClick?(): void
   children: ReactNode
 }
@@ -22,6 +23,7 @@ export function FigureMapWorkspace({
   toolbarContent,
   workflowContent,
   canvasTools,
+  canvasCorner,
   onCanvasBackgroundClick,
   children,
 }: Props) {
@@ -47,6 +49,7 @@ export function FigureMapWorkspace({
           }
         })}
       >
+        {canvasCorner}
         {canvasTools}
         {children}
         {busy ? (

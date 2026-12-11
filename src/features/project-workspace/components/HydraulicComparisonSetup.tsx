@@ -91,7 +91,7 @@ export function HydraulicComparisonInputs({
           }} />
         <span>or drop H5 files here</span>
         {onCancelEdit && <button className="button secondary" type="button" onClick={onCancelEdit}>
-          Return to Export Collection
+          Return to working figure
         </button>}
       </div>
       {uploadIssue && !busy && <p className="plan-view-upload-message" role="alert">{uploadIssue}</p>}
@@ -214,7 +214,7 @@ export function HydraulicComparisonReview({
           {variant === 'wse' ? 'Confirm comparison & open figure' : 'Confirm comparison & select line'}
         </button>
         <button className="button secondary" type="button" onClick={onInputs}>Back to inputs</button>
-        {onCancelEdit && <button className="button ghost" type="button" onClick={onCancelEdit}>Return to Export Collection</button>}
+        {onCancelEdit && <button className="button ghost" type="button" onClick={onCancelEdit}>Return to working figure</button>}
       </footer>
     </section>
   )

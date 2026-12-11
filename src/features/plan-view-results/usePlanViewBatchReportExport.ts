@@ -68,7 +68,7 @@ export function usePlanViewBatchReportExport({
       }
       appendNotices([{
         level: 'success',
-        text: `${completed} batch figure${completed === 1 ? '' : 's'} added to the Export Collection.`,
+        text: `${completed} batch figure${completed === 1 ? '' : 's'} added to Saved figures.`,
       }])
     } catch (caught) {
       const cancelled = caught instanceof DOMException && caught.name === 'AbortError'
