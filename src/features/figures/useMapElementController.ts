@@ -5,7 +5,7 @@ import { useFigureElementController } from '../figure-elements/useFigureElementC
 export function useMapElementController<Settings extends FigureSettings>(
   settings: Settings,
   setSettings: Dispatch<SetStateAction<Settings>>,
-  selectedElement: MapElementKey = 'title',
+  selectedElement: MapElementKey | null = 'title',
   keyboardEnabled = false,
 ) {
   return useFigureElementController({

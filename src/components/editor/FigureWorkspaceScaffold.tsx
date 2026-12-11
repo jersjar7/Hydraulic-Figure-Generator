@@ -26,6 +26,7 @@ type Props<Key extends string> = {
   mapToolbarContent?: ReactNode
   workflowContent?: ReactNode
   canvasTools?: ReactNode
+  onCanvasBackgroundClick?(): void
   settingsHeading?: string
   showSettingsPanel?: boolean
   onOpenLeftPanel(): void
@@ -53,6 +54,7 @@ export function FigureWorkspaceScaffold<Key extends string>({
   mapToolbarContent,
   workflowContent,
   canvasTools,
+  onCanvasBackgroundClick,
   settingsHeading,
   showSettingsPanel = true,
   onOpenLeftPanel,
@@ -100,6 +102,7 @@ export function FigureWorkspaceScaffold<Key extends string>({
         toolbarContent={mapToolbarContent}
         workflowContent={workflowContent}
         canvasTools={canvasTools}
+        onCanvasBackgroundClick={onCanvasBackgroundClick}
       >
         {mapContent}
       </FigureMapWorkspace>

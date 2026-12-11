@@ -37,6 +37,7 @@ export function usePlanViewWorkspaceUi() {
       setBatchPanel: setter('batchPanel'),
       setActiveSection: setter('activeSection'),
       setActiveElement: setter('activeElement'),
+      clearElementSelection: () => dispatch({ type: 'field/set', field: 'elementSelected', value: false }),
     }
   }, [])
 

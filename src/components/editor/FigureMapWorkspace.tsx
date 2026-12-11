@@ -10,6 +10,7 @@ type Props = {
   toolbarContent?: ReactNode
   workflowContent?: ReactNode
   canvasTools?: ReactNode
+  onCanvasBackgroundClick?(): void
   children: ReactNode
 }
 
@@ -21,6 +22,7 @@ export function FigureMapWorkspace({
   toolbarContent,
   workflowContent,
   canvasTools,
+  onCanvasBackgroundClick,
   children,
 }: Props) {
   return (
@@ -35,7 +37,12 @@ export function FigureMapWorkspace({
       </div>
 
       {workflowContent}
-      <div className={`map-stage${canvasTools ? ' has-canvas-tools' : ''}`}>
+      <div
+        className={`map-stage${canvasTools ? ' has-canvas-tools' : ''}`}
+        onClick={onCanvasBackgroundClick && ((event) => {
+          if (event.target === event.currentTarget) onCanvasBackgroundClick()
+        })}
+      >
         {canvasTools}
         {children}
         {busy ? (

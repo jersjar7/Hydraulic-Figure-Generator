@@ -34,6 +34,7 @@ export type PlanViewWorkspaceUiState = {
   batchPanel: 'scope' | 'review' | 'figure'
   activeSection: PlanViewResultSettingsSectionKey
   activeElement: FigureElementPanelKey
+  elementSelected: boolean
 }
 
 export type PlanViewWorkspaceUiValue<Value> =
@@ -66,6 +67,7 @@ export function createPlanViewWorkspaceUiState(): PlanViewWorkspaceUiState {
     batchPanel: 'scope',
     activeSection: 'frame',
     activeElement: 'title',
+    elementSelected: false,
   }
 }
 
@@ -83,6 +85,7 @@ export function planViewWorkspaceUiReducer(
       productionMode: 'figure',
       batchPanel: 'scope',
       activeSection: 'frame',
+      elementSelected: false,
     }
   }
 
@@ -112,8 +115,12 @@ export function planViewWorkspaceUiReducer(
     return {
       ...state,
       activeSection: next as PlanViewResultSettingsSectionKey,
+      elementSelected: next === 'elements',
       guideStep: next === 'export' ? 'export' : 'figure',
     }
+  }
+  if (action.field === 'activeElement') {
+    return { ...state, activeElement: next as FigureElementPanelKey, elementSelected: true }
   }
   return { ...state, [action.field]: next }
 }

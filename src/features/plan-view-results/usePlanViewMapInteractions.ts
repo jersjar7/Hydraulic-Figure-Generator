@@ -25,7 +25,6 @@ type Options = {
   enabled: boolean
   bounds: Bounds
   settings: PlanViewResultSettings
-  activeSection: string
   elementBoundsRef: RefObject<MapElementBounds[]>
   elements: ReturnType<typeof useMapElementController<PlanViewResultSettings>>
   annotations: ReturnType<typeof usePlanViewAnnotations>
@@ -34,6 +33,7 @@ type Options = {
   selectStationLabel(id: string | null): void
   updateStationOverride(id: string, override: StationLabelOverride | null): void
   selectElement(key: MapElementKey): void
+  clearElementSelection(): void
   openElements(): void
   openAnnotations(): void
   openStationing(): void
@@ -130,6 +130,12 @@ export function usePlanViewMapInteractions(options: Options) {
 
   return {
     ...runtime,
+    clearSelection: () => {
+      if (!options.enabled) return
+      options.annotations.setSelectedId(null)
+      options.selectStationLabel(null)
+      options.clearElementSelection()
+    },
     stationLabelDragging,
     elementDragging,
     hoveredElement,

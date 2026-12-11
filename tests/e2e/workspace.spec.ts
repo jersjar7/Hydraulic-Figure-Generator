@@ -99,6 +99,13 @@ async function clearMapSelection(canvas: Locator) {
   await canvas.click({ position: { x: bounds.width / 2, y: bounds.height * 0.92 } })
 }
 
+async function clickGridOutsideFigure(page: Page, canvas: Locator) {
+  const stage = await page.locator('.map-stage').boundingBox()
+  const figure = await canvas.boundingBox()
+  if (!stage || !figure || figure.x <= stage.x) throw new Error('The grid beside the map is unavailable.')
+  await page.mouse.click((stage.x + figure.x) / 2, figure.y + figure.height / 2)
+}
+
 async function saveTestProject(page: Page, name: string) {
   await page.getByRole('button', { name: 'Save project', exact: true }).click()
   await page.getByLabel('Project name').fill(name)
@@ -1866,6 +1873,7 @@ test('one SMS scenario renders a fitted plan-view scalar result map', async ({
 test('Plan-View loads a zipped centerline and renders station ticks', async ({
   page,
 }) => {
+  await page.route(/^https:/, (route) => route.abort())
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
   await continueWithoutProject(page)
@@ -1906,6 +1914,8 @@ test('Plan-View loads a zipped centerline and renders station ticks', async ({
 
   await page.getByRole('navigation', { name: 'Figure setup steps' }).getByRole('button', { name: 'Review', exact: true }).click()
   await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
+  await page.getByRole('slider', { name: 'Aerial opacity', exact: true }).fill('0')
   await page.getByRole('tab', { name: 'Stationing', exact: true }).click()
   const stationingSources = page.getByRole('group', {
     name: 'Centerlines on figure',
@@ -1952,18 +1962,29 @@ test('Plan-View loads a zipped centerline and renders station ticks', async ({
   ).toBeDisabled()
   await expect(offset).toHaveText(lockedOffset ?? '')
 
+  const selectedTitle = chartPngDigest(await chartImage(canvas))
+  await clickGridOutsideFigure(page, canvas)
+  await expect.poll(async () => chartPngDigest(await chartImage(canvas))).not.toBe(selectedTitle)
+  await expect(page.getByRole('tab', { name: 'Elements', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await canvas.focus()
+  await page.keyboard.press('Delete')
+  await expect(settingsPanel.getByRole('checkbox', { name: 'Show on figure', exact: true })).toBeChecked()
+
   await page.getByRole('tab', { name: 'Stationing', exact: true }).click()
   const stationLabel = settingsPanel.getByRole('combobox', {
     name: /^Station label/,
   })
   const firstStationId = await stationLabel.locator('option').nth(1).getAttribute('value')
   expect(firstStationId).toBeTruthy()
+  const unselectedMap = chartPngDigest(await chartImage(canvas))
   await stationLabel.selectOption(firstStationId!)
   await expect(settingsPanel.getByText('Show leader', { exact: true }))
     .toBeVisible()
-  await page.waitForTimeout(300)
-  await expect(settingsPanel.getByText('Show leader', { exact: true }))
-    .toBeVisible()
+  await expect.poll(async () => chartPngDigest(await chartImage(canvas))).not.toBe(unselectedMap)
+  await clickGridOutsideFigure(page, canvas)
+  await expect(stationLabel).toHaveValue('')
+  await expect.poll(async () => chartPngDigest(await chartImage(canvas))).toBe(unselectedMap)
+  await stationLabel.selectOption(firstStationId!)
   await settingsPanel.getByRole('button', { name: 'Move label right' }).click()
   await expect(settingsPanel.getByRole('button', { name: 'Reset position' }))
     .toBeVisible()
@@ -2064,6 +2085,11 @@ test('Plan-View builds, collects, and quickly exports batch figures', async ({ p
   if (!previewBounds) throw new Error('Batch preview canvas is unavailable')
   await liveCanvas.click({ position: { x: previewBounds.width * 0.3, y: previewBounds.height * 0.35 } })
   await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('1')
+  const selectedCallout = page.getByRole('button', { name: 'Canvas: delete annotation' })
+  await expect(selectedCallout).toBeVisible()
+  await clickGridOutsideFigure(page, liveCanvas)
+  await expect(selectedCallout).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Canvas: layers' })).toContainText('1')
   await previewPicker.selectOption({ index: 2 })
   await page.getByRole('tab', { name: 'Callouts', exact: true }).click()
   await expect(page.getByRole('tab', { name: /Placed/ })).toContainText('1')

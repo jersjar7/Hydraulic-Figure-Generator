@@ -22,7 +22,7 @@ import {
 type Options<Settings extends FigureSettings> = {
   settings: Settings
   setSettings: Dispatch<SetStateAction<Settings>>
-  selectedElement: MapElementKey
+  selectedElement: MapElementKey | null
   keyboardEnabled?: boolean
 }
 
@@ -140,10 +140,14 @@ export function useFigureElementController<Settings extends FigureSettings>({
 
   useFigureObjectKeyboard({
     enabled: keyboardEnabled,
-    hasSelection: isMapElementVisible(settings, selectedElement),
+    hasSelection: selectedElement !== null && isMapElementVisible(settings, selectedElement),
     onCancel: () => undefined,
-    onDelete: () => updateElementVisibility(selectedElement, false),
-    onNudge: (dx, dy) => nudgeElement(selectedElement, dx, dy),
+    onDelete: () => {
+      if (selectedElement) updateElementVisibility(selectedElement, false)
+    },
+    onNudge: (dx, dy) => {
+      if (selectedElement) nudgeElement(selectedElement, dx, dy)
+    },
     onUndo: history.undo,
     onRedo: history.redo,
   })

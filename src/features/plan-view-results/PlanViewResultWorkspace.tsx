@@ -111,7 +111,7 @@ export function PlanViewResultWorkspace() {
   const elements = useMapElementController(
     settings,
     setSettings,
-    activeElement,
+    ui.elementSelected ? activeElement : null,
     figureTools && productionMode !== 'document' && activeSection === 'elements',
   )
   const { clearHistory } = elements
@@ -142,7 +142,6 @@ export function PlanViewResultWorkspace() {
     enabled: figureTools && productionMode !== 'document',
     bounds: mapBounds,
     settings,
-    activeSection,
     elementBoundsRef,
     elements,
     annotations,
@@ -151,6 +150,7 @@ export function PlanViewResultWorkspace() {
     selectStationLabel: stationing.panelProps.onSelectLabel,
     updateStationOverride: stationing.controller.updateLabelOverride,
     selectElement: setActiveElement,
+    clearElementSelection: ui.clearElementSelection,
     openElements: () => openTool('elements'),
     openAnnotations: () => openTool('annotations'),
     openStationing: () => openTool('stationing'),
@@ -189,7 +189,7 @@ export function PlanViewResultWorkspace() {
     centerlineStationing: stationing.layers,
     annotations: annotations.annotations,
     selectedAnnotationId: annotations.selectedId,
-    selectedElementKey: activeSection === 'elements' ? activeElement : null,
+    selectedElementKey: activeSection === 'elements' && ui.elementSelected ? activeElement : null,
     enabled: productionMode !== 'document',
     setBusy,
     appendNotices,
@@ -319,6 +319,7 @@ export function PlanViewResultWorkspace() {
       canvasTools={figureTools && productionMode !== 'document' ?
         <AnnotationCanvasToolbar {...annotations.controller} onOpenProperties={() => openTool('annotations')} />
         : null}
+      onCanvasBackgroundClick={mapInteractions.clearSelection}
       workflowContent={workflow || (showInlineReconnect && reconnect) ? <div>{workflow}{showInlineReconnect && reconnect}</div> : null}
       settingsHeading={productionMode === 'figure'
         ? figureTools ? activeStep === 'export' ? 'Export current figure' : 'Figure settings' : 'Source review'

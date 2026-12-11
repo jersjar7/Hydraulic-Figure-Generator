@@ -38,6 +38,17 @@ describe('Plan-View workspace UI state', () => {
       type: 'field/set', field: 'activeSection', value: 'elements',
     })
     assert.equal(styling.guideStep, 'figure')
+    assert.equal(styling.elementSelected, true)
+    const deselected = planViewWorkspaceUiReducer(styling, {
+      type: 'field/set', field: 'elementSelected', value: false,
+    })
+    assert.equal(deselected.activeSection, 'elements')
+    assert.equal(deselected.activeElement, styling.activeElement)
+    assert.equal(deselected.elementSelected, false)
+    const selected = planViewWorkspaceUiReducer(deselected, {
+      type: 'field/set', field: 'activeElement', value: 'north',
+    })
+    assert.equal(selected.elementSelected, true)
   })
 
   it('updates one transient field without changing the others', () => {
