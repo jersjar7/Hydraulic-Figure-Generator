@@ -670,19 +670,36 @@ test('folder project saves and restores profiles and their saved figures', async
   await expect(page.getByLabel('Generated SMS hydraulic profile')).toHaveClass(/is-visible/)
   await expect.poll(async () => await chartImage(savedProfileCanvas) === savedProfileImage).toBe(true)
 
-  await savedFigures(page).locator('.saved-figure-thumbnail').click()
-  await page.getByLabel('Figure title').fill('Draft chart title')
-  await savedFigures(page).getByRole('button', { name: 'Return to working figure' }).click()
-  await expect(savedFigures(page).getByText('Figure 1 · Draft')).toBeVisible()
+  const rail = savedFigures(page)
+  const chartTitle = page.getByRole('textbox', { name: 'Figure title', exact: true })
+  const workingTitle = 'Working profile chart'
+  const savedTitle = await chartTitle.inputValue()
+  const openSavedProfile = async () => {
+    await rail.locator('.saved-figure-thumbnail').click()
+    await expect(rail.getByRole('button', { name: 'Update saved figure', exact: true })).toBeEnabled()
+  }
+  const returnToWorkingProfile = async () => {
+    await rail.getByRole('button', { name: 'Return to working figure', exact: true }).click()
+    await expect(chartTitle).toHaveValue(workingTitle)
+    await expect(savedProfileCanvas).toHaveClass(/is-visible/)
+    await expect(page.getByRole('button', { name: 'Canvas: layers' })).toContainText('2')
+  }
+
+  await chartTitle.fill(workingTitle)
+  await openSavedProfile()
+  await expect(chartTitle).toHaveValue(savedTitle)
+  await chartTitle.fill('Draft chart title')
+  await returnToWorkingProfile()
+  await expect(rail.getByText('Figure 1 · Draft')).toBeVisible()
   await page.getByRole('button', { name: 'Save project' }).click()
   await expect(page.getByLabel('Site 6 FRA: Saved')).toBeVisible()
   await page.getByRole('button', { name: 'Open project', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Project folder opened.' })).toBeAttached()
-  await expect(savedFigures(page).getByText('Figure 1 · Draft')).toBeVisible()
-  await savedFigures(page).locator('.saved-figure-thumbnail').click()
-  await expect(page.getByLabel('Figure title')).toHaveValue('Draft chart title')
-  await savedFigures(page).getByRole('button', { name: 'Return to working figure' }).click()
-  await expect.poll(async () => await chartImage(savedProfileCanvas) === savedProfileImage).toBe(true)
+  await expect(rail.getByText('Figure 1 · Draft')).toBeVisible()
+  await expect(chartTitle).toHaveValue(workingTitle)
+  await openSavedProfile()
+  await expect(chartTitle).toHaveValue('Draft chart title')
+  await returnToWorkingProfile()
 
   await page.getByRole('button', { name: 'New project', exact: true }).click()
   await page.getByRole('button', { name: 'Close project window', exact: true }).click()
