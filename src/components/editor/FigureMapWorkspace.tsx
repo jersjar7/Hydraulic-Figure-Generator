@@ -40,7 +40,11 @@ export function FigureMapWorkspace({
       <div
         className={`map-stage${canvasTools ? ' has-canvas-tools' : ''}`}
         onClick={onCanvasBackgroundClick && ((event) => {
-          if (event.target === event.currentTarget) onCanvasBackgroundClick()
+          const target = event.target
+          if (target === event.currentTarget ||
+            (target instanceof HTMLElement && target.classList.contains('map-canvas-frame'))) {
+            onCanvasBackgroundClick()
+          }
         })}
       >
         {canvasTools}

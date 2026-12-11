@@ -201,6 +201,7 @@ export function HydraulicProfilesWorkspace() {
       settingsSections={HYDRAULIC_PROFILE_WORKSPACE_SETTINGS}
       activeSettingsSection={activeSection}
       canvasTools={markup.toolbar}
+      onCanvasBackgroundClick={figureOpen ? markup.clearSelection : undefined}
       showSettingsPanel={figureOpen}
       onOpenLeftPanel={() => navigate('inputs')}
       onOpenRightPanel={() => setRightOpen(true)}

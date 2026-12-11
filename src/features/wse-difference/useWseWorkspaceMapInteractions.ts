@@ -33,7 +33,7 @@ export function useWseWorkspaceMapInteractions(options: Options) {
   } = options.editorUi
   const assessmentWorkflow = options.assessment.workflow
 
-  return useWseMapInteractions({
+  const interactions = useWseMapInteractions({
     scene: options.scene,
     engine: options.engine,
     settings: options.settings,
@@ -85,4 +85,12 @@ export function useWseWorkspaceMapInteractions(options: Options) {
       options.editorUi.setRightOpen(true)
     },
   })
+
+  return {
+    ...interactions,
+    clearSelection: () => {
+      options.editorUi.clearCanvasSelection()
+      if (options.assessment.state.selectedLineId) assessmentWorkflow.selectLine(null)
+    },
+  }
 }

@@ -52,6 +52,7 @@ export function useWseEditorUi() {
       setSelectedStationLabelId: setter('selectedStationLabelId'),
       setHoveredElement: setter('hoveredElement'),
       setElementDragging: setter('elementDragging'),
+      clearCanvasSelection: () => dispatch({ type: 'canvas/deselect' }),
     }
   }, [dispatch])
 

@@ -13,7 +13,7 @@ type FigureElementControllerOptions = {
   settings: FigureSettings
   stationingLayer: CenterlineStationLayer | null | undefined
   selectedStationLabelId: string | null
-  selectedElement: FigureElementPanelKey
+  selectedElement: FigureElementPanelKey | null
   keyboardEnabled: boolean
   setSettings: Dispatch<SetStateAction<FigureSettings>>
   setSelectedStationLabelId: Dispatch<SetStateAction<string | null>>

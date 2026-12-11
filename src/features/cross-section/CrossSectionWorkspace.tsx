@@ -128,12 +128,7 @@ export function CrossSectionWorkspace() {
     onSectionNameChange: (sectionName) =>
       setSettings((current) => ({ ...current, sectionName })),
   })
-  const {
-    selectedLine,
-    selectedAssessmentLineId,
-    drawingStart,
-    drawing,
-  } = selection
+  const { selectedLine, selectedAssessmentLineId, drawingStart, drawing } = selection
 
   const generation = useCrossSectionGeneration({
     engine,
@@ -254,6 +249,10 @@ export function CrossSectionWorkspace() {
       settingsSections={availableTools}
       activeSettingsSection={panel}
       canvasTools={markup.toolbar}
+      onCanvasBackgroundClick={mapOpen || plotOpen ? () => {
+        markup.clearSelection()
+        if (assessmentState.selectedLineId) assessmentWorkflow.selectLine(null)
+      } : undefined}
       showSettingsPanel={mapOpen || plotOpen}
       settingsHeading={mapOpen ? 'Line selection tools' : undefined}
       onOpenLeftPanel={() => openStep('inputs')}

@@ -37,6 +37,25 @@ describe('WSE editor UI state', () => {
     assert.equal(reset.rightOpen, false)
   })
 
+  it('clears canvas selections while keeping the current inspector open', () => {
+    const initial = {
+      ...createWseEditorUiState(),
+      activeSettingsSection: 'elements' as const,
+      activeElement: 'scale' as const,
+      elementSelected: true,
+      rightOpen: true,
+      selectedAnnotationId: 'callout-1',
+      selectedStationLabelId: 'station-100',
+    }
+    const cleared = wseEditorUiReducer(initial, { type: 'canvas/deselect' })
+    assert.equal(cleared.selectedAnnotationId, null)
+    assert.equal(cleared.selectedStationLabelId, null)
+    assert.equal(cleared.elementSelected, false)
+    assert.equal(cleared.activeElement, 'scale')
+    assert.equal(cleared.activeSettingsSection, 'elements')
+    assert.equal(cleared.rightOpen, true)
+  })
+
   it('appends diagnostics with a stable 40-message bound', () => {
     const notices = Array.from({ length: 39 }, (_, index) => ({
       level: 'warning' as const,

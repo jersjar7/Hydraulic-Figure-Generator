@@ -29,6 +29,7 @@ export type WseEditorUiState = {
   rightOpen: boolean
   activeSettingsSection: SettingsSectionKey
   activeElement: FigureElementPanelKey
+  elementSelected: boolean
   selectedStationLabelId: string | null
   hoveredElement: MapElementKey | null
   elementDragging: boolean
@@ -48,6 +49,7 @@ export type WseEditorUiAction =
   | EditorFieldAction
   | { type: 'notices/append'; notices: IngestNotice[] }
   | { type: 'editor/reset' }
+  | { type: 'canvas/deselect' }
 
 export function createWseEditorUiState(): WseEditorUiState {
   return {
@@ -67,6 +69,7 @@ export function createWseEditorUiState(): WseEditorUiState {
     rightOpen: false,
     activeSettingsSection: 'frame',
     activeElement: 'title',
+    elementSelected: false,
     selectedStationLabelId: null,
     hoveredElement: null,
     elementDragging: false,
@@ -78,6 +81,10 @@ export function wseEditorUiReducer(
   action: WseEditorUiAction,
 ): WseEditorUiState {
   if (action.type === 'editor/reset') return createWseEditorUiState()
+  if (action.type === 'canvas/deselect') {
+    if (!state.selectedAnnotationId && !state.selectedStationLabelId && !state.elementSelected) return state
+    return { ...state, selectedAnnotationId: null, selectedStationLabelId: null, elementSelected: false }
+  }
   if (action.type === 'notices/append') {
     if (action.notices.length === 0) return state
     return {
@@ -91,5 +98,11 @@ export function wseEditorUiReducer(
     typeof action.value === 'function'
       ? (action.value as (value: typeof current) => typeof current)(current)
       : action.value
+  if (action.field === 'activeSettingsSection') {
+    return { ...state, activeSettingsSection: next as SettingsSectionKey, elementSelected: next === 'elements' }
+  }
+  if (action.field === 'activeElement') {
+    return { ...state, activeElement: next as FigureElementPanelKey, elementSelected: true }
+  }
   return { ...state, [action.field]: next }
 }

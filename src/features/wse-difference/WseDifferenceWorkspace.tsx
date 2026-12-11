@@ -127,7 +127,7 @@ export function WseDifferenceWorkspace() {
     settings,
     stationingLayer: centerlineStationLayer,
     selectedStationLabelId,
-    selectedElement: activeElement,
+    selectedElement: editorUi.elementSelected ? activeElement : null,
     keyboardEnabled: activeSettingsSection === 'elements',
     setSettings,
     setSelectedStationLabelId,
@@ -186,7 +186,7 @@ export function WseDifferenceWorkspace() {
     annotations,
     selectedAnnotationId,
     selectedElementKey:
-      activeSettingsSection === 'elements' ? activeElement : null,
+      activeSettingsSection === 'elements' && editorUi.elementSelected ? activeElement : null,
     interacting:
       annotationDragging ||
       assessmentCalloutDragging ||
@@ -282,6 +282,7 @@ export function WseDifferenceWorkspace() {
       onCloseSettingsPanel={() => setRightOpen(false)}
       onSettingsSectionChange={(section) => { guide.open(section === 'export' ? 'export' : 'figure'); setActiveSettingsSection(section) }}
       canvasTools={figureOpen && scene ? <AnnotationCanvasToolbar {...annotationController} onOpenProperties={openAnnotations} /> : undefined}
+      onCanvasBackgroundClick={figureOpen && scene ? mapInteractions.clearSelection : undefined}
       projectPanel={null}
       workflowContent={<ComparisonGuideNavigation step={guide.step} steps={guide.steps} busy={busy} onStep={openStep}
         onDownload={exportReady ? output.downloadMap : undefined} />}
