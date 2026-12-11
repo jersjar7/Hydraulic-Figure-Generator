@@ -64,7 +64,7 @@ describe('application file workflows', () => {
     const snapshot = createWseProjectSnapshot({
       ...document,
       ...project,
-      settings: { ...document.settings, dryDepth: 0.1 },
+      settings: { ...document.settings, dryDepth: 0.1, showResultFill: false },
       scenarioSelection: {
         baselineId: 'EX',
         comparisonId: 'NA',
@@ -83,12 +83,14 @@ describe('application file workflows', () => {
       filePort,
     )
     assert.equal(loaded.settings?.dryDepth, 0.1)
+    assert.equal(loaded.settings?.showResultFill, false)
     assert.equal(loaded.scenarioSelection?.comparisonId, 'NA')
     assert.equal(loaded.assessment?.startStation, 1000)
   })
 
   it('hydrates legacy aliases without mutating the current document', () => {
     const current = createWseFigureDocument()
+    current.settings.showResultFill = false
     const currentProject = createHydraulicProjectDocument()
     const loaded = hydrateWseProject(
       {
@@ -108,6 +110,7 @@ describe('application file workflows', () => {
 
     assert.equal(loaded.document.settings.differenceOutlineColor, '#123456')
     assert.equal(loaded.document.settings.showDifferenceOutlines, false)
+    assert.equal(loaded.document.settings.showResultFill, true)
     assert.equal(loaded.document.settings.elementStyles.diffLegend.fontSize, 24)
     assert.equal(loaded.document.settings.elementStyles.wetDry.fontSize, 23)
     assert.deepEqual(loaded.scenarioSelection.runByScenario, {

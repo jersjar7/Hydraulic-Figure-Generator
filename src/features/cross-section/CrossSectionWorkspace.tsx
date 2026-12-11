@@ -7,7 +7,7 @@ import {
 import '../../App.css'
 import { LayersWorkspace } from '../../components/project-data/LayersWorkspace'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
-import { MapViewSettingsPanel } from '../../components/settings/MapViewSettingsPanel'
+import { CrossSectionMapViewPanel } from './CrossSectionMapViewPanel'
 import { formatStation } from '../../core/centerlineStationing'
 import type { ChartMarkup } from '../../core/chartMarkup'
 import type { WseAssessmentLine } from '../../core/types'
@@ -298,9 +298,7 @@ export function CrossSectionWorkspace() {
         />
       )}
       settingsContent={panel === 'annotations' ? markup.panel : panel === 'view' ? mapOpen ? (
-        <MapViewSettingsPanel settings={mapSettings}
-          onSettingsChange={(key, value) => setMapSettings((current) => ({ ...current, [key]: value }))}
-          onResetView={() => setMapSettings((current) => ({ ...current, zoom: 1, panX: 0, panY: 0, rotation: 0 }))} />
+        <CrossSectionMapViewPanel settings={mapSettings} setSettings={setMapSettings} />
       ) : (
         <ChartViewPanel orientation={settings.orientation} zoom={previewZoom}
           onOrientationChange={(orientation) => setSettings((current) => ({ ...current, orientation }))}

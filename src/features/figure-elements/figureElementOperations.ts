@@ -52,9 +52,13 @@ export function withFigureElementState<Settings extends FigureSettings>(
 }
 
 export function isMapElementVisible(
-  settings: FigureElementState,
+  settings: FigureSettings,
   key: MapElementKey,
 ) {
+  if (key === 'diffLegend' || key === 'wetDry') {
+    if (!settings.showResultFill) return false
+    if (key === 'wetDry' && !settings.showWetDry) return false
+  }
   return Boolean(settings[VISIBILITY_KEYS[key]])
 }
 

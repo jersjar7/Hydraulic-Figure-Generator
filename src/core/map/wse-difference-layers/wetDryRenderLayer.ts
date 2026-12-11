@@ -13,7 +13,7 @@ export const wetDryRenderLayer: FigureRenderLayer<WseDifferenceLayerContext> =
     id: 'wet-dry',
     render(renderContext) {
       const { context, scene, view, settings } = renderContext
-      if (!settings.showWetDry) return
+      if (!settings.showResultFill || !settings.showWetDry) return
       withMapTransform(renderContext, () => {
         const existing = localCoordinates(scene.projected, view)
         const proposed = localCoordinates(scene.proposedProjected, view)

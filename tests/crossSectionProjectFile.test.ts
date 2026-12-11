@@ -6,6 +6,7 @@ import {
   type CrossSectionProjectState,
 } from '../src/features/cross-section/crossSectionProjectFile'
 import { createDefaultCrossSectionSettings } from '../src/features/cross-section/crossSectionSettings'
+import { createDefaultCrossSectionMapSettings, crossSectionMapViewChanges } from '../src/features/cross-section/crossSectionWorkspaceDefaults'
 
 function projectState(): CrossSectionProjectState {
   return {
@@ -36,7 +37,13 @@ describe('cross-section project files', () => {
     state.settings.existingWseLabel = 'Baseline WSE'
     state.settings.legendPosition = 'bottom-left'
     state.settings.yMinimum = 12.5
-    state.mapView = { orientation: 'portrait', zoom: 1.5, basemapOpacity: 0, rotation: 23, panX: 30, panY: -60 }
+    state.mapView = crossSectionMapViewChanges({
+      ...createDefaultCrossSectionMapSettings(),
+      orientation: 'portrait', zoom: 1.5, basemapOpacity: 0, rotation: 23, panX: 30, panY: -60,
+      showResultFill: false, differenceRamp: 'depth',
+    })
+    assert.equal(state.mapView?.showResultFill, false)
+    assert.equal(state.mapView?.differenceRamp, 'depth')
     state.reviewedComparison = '[["EX",0],["PR",1]]'
     state.assessment = {
       centerlineId: 'centerline-1', direction: 'b-to-a', startStation: 2350, interval: 0.5, run: 0,

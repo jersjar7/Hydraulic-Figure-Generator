@@ -14,6 +14,7 @@ export const differenceBandsRenderLayer: FigureRenderLayer<WseDifferenceLayerCon
     render(renderContext) {
       const { context, scene, view, settings, legendBound } =
         renderContext
+      if (!settings.showResultFill) return
       withMapTransform(renderContext, () => {
         const coordinates = localCoordinates(scene.projected, view)
         fillDifferenceBands(

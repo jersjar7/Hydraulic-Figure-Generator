@@ -33,7 +33,7 @@ export const figureElementsRenderLayer: FigureRenderLayer<WseDifferenceLayerCont
           ),
         )
       }
-      if (settings.showLegend) {
+      if (settings.showResultFill && settings.showLegend) {
         elementBounds.push(
           drawDifferenceLegend(
             context,
@@ -68,7 +68,7 @@ export const figureElementsRenderLayer: FigureRenderLayer<WseDifferenceLayerCont
           ),
         )
       }
-      if (settings.showWetDry && settings.showWetDryKey) {
+      if (settings.showResultFill && settings.showWetDry && settings.showWetDryKey) {
         elementBounds.push(
           drawWetDryKey(
             context,

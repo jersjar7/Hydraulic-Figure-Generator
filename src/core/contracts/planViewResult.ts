@@ -78,7 +78,6 @@ export type PlanViewResultSettings = FigureSettings & {
   siteBounds?: { x0: number; x1: number; y0: number; y1: number }
   resultParameter: string
   ramp: ScalarRampKey
-  showResultFill: boolean
   legendMin: number | null
   legendMax: number | null
   scalarLegendInterval: number | null

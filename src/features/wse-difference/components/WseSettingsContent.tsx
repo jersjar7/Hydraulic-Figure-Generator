@@ -108,6 +108,9 @@ export function WseSettingsContent({
   layers,
   onDownload,
 }: Props) {
+  const availableElements: readonly FigureElementPanelKey[] = settings.showResultFill
+    ? ['title', 'diffLegend', 'wetDry', 'north', 'scale']
+    : ['title', 'north', 'scale']
   const context: WseSettingsSectionContext = {
     calculation: {
       settings,
@@ -150,8 +153,8 @@ export function WseSettingsContent({
     },
     elements: {
       settings,
-      availableElements: ['title', 'diffLegend', 'wetDry', 'north', 'scale'],
-      activeElement,
+      availableElements,
+      activeElement: availableElements.includes(activeElement) ? activeElement : 'title',
       onActiveElementChange,
       onVisibilityChange: figureElements.updateElementVisibility,
       onLockChange: figureElements.updateElementLock,

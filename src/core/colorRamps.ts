@@ -13,7 +13,8 @@ export const SCALAR_COLOR_RAMP_KEYS = [
 ] as const
 
 export type ScalarColorRampKey = (typeof SCALAR_COLOR_RAMP_KEYS)[number]
-export type ColorRampKey = ScalarColorRampKey | 'wseDifference'
+export const COLOR_RAMP_KEYS = ['wseDifference', ...SCALAR_COLOR_RAMP_KEYS] as const
+export type ColorRampKey = (typeof COLOR_RAMP_KEYS)[number]
 
 export type ColorRampDefinition = {
   key: ColorRampKey

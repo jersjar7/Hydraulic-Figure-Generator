@@ -1,9 +1,11 @@
 import { CROSS_SECTION_FIGURE_ID } from '../../core/figureIds'
 import { validTextOverrides } from '../../core/figureTextStyle'
-import type { CrossSectionLine, MapViewSettings } from '../../core/types'
+import type { CrossSectionLine } from '../../core/types'
+import { COLOR_RAMP_KEYS } from '../../core/colorRamps'
+import type { CrossSectionMapView } from './crossSectionWorkspaceDefaults'
 import type { ChartMarkup } from '../../core/chartMarkup'
 import { parseChartMarkup } from '../../core/projectFiles/chartMarkupValidation'
-import { finite, oneOf, ranged, shape } from '../../core/projectFiles/validationPrimitives'
+import { bool, finite, oneOf, ranged, shape } from '../../core/projectFiles/validationPrimitives'
 import type { HydraulicProjectDocument } from '../project-document/hydraulicProjectDocument'
 import type { ScenarioSelection } from '../project-session/useProjectSession'
 import {
@@ -32,7 +34,7 @@ export type CrossSectionProjectState = {
   reviewedComparison?: string
   assessment?: CrossSectionAssessmentDraft
   settings: CrossSectionFigureSettings
-  mapView?: Partial<MapViewSettings>
+  mapView?: Partial<CrossSectionMapView>
   chartMarkup?: ChartMarkup
   selectedLine: CrossSectionLine | null
   selectedAssessmentLineId: string
@@ -179,6 +181,8 @@ export function parseCrossSectionProject(
         basemapOpacity: ranged(0, 1),
         panX: finite,
         panY: finite,
+        differenceRamp: oneOf(COLOR_RAMP_KEYS),
+        showResultFill: bool,
       }),
     } : {}),
     selectedLine: parsed.selectedLine ?? null,

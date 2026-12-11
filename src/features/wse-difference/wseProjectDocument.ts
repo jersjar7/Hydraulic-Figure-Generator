@@ -123,7 +123,7 @@ export function hydrateWseProject(
   return {
     reviewedComparison: project.reviewedComparison,
     document: {
-      settings,
+      settings: { ...settings, showResultFill: projectSettings?.showResultFill ?? true },
       annotations: project.annotations ?? currentFigure.annotations,
       annotationDefaults: {
         ...createDefaultAnnotationSettings(),

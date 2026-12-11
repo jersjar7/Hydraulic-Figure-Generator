@@ -30,6 +30,7 @@ export type FigureSettings = MapViewSettings & {
   differenceOutlineWidth: number
   differenceOutlinePattern: StrokePattern
   showDifferenceOutlines: boolean
+  showResultFill: boolean
   showWetDry: boolean
   showOverlays: boolean
   showTitle: boolean

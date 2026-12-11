@@ -20,6 +20,7 @@ export function createDefaultFigureSettings(): FigureSettings {
     differenceOutlineWidth: 1.5,
     differenceOutlinePattern: 'solid',
     showDifferenceOutlines: true,
+    showResultFill: true,
     showWetDry: true,
     showOverlays: true,
     showTitle: true,

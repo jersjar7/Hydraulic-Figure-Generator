@@ -101,6 +101,24 @@ async function setFigureTextStyle(page: Page, prefix: string, size: string) {
   await page.getByLabel(`${prefix} text color`, { exact: true }).fill('#542a71')
 }
 
+async function stubAerialTiles(page: Page) {
+  const tile = createCanvas(4, 4)
+  const context = tile.getContext('2d')
+  context.fillStyle = '#235e34'
+  context.fillRect(0, 0, tile.width, tile.height)
+  const tileBytes = tile.toBuffer('image/png')
+  await page.route('**/World_Imagery/MapServer/tile/**', (route) => route.fulfill({
+    contentType: 'image/png', body: tileBytes, headers: { 'access-control-allow-origin': '*' },
+  }))
+}
+
+async function chooseNoMapFill(page: Page) {
+  const ramp = page.locator('.color-ramp-trigger')
+  await ramp.click()
+  await page.getByRole('option', { name: 'None', exact: true }).click()
+  await expect(ramp).toHaveText('None')
+}
+
 async function openMapElement(page: Page, element: string) {
   await page.getByRole('tab', { name: 'Elements', exact: true }).click()
   await page.getByRole('tablist', { name: 'Figure elements' }).getByRole('tab', { name: element, exact: true }).click()
@@ -313,14 +331,7 @@ test('shared chart styling and View controls work across chart workspaces', asyn
     if (message.type() === 'error') consoleErrors.push(message.text())
   })
   page.on('pageerror', (error) => consoleErrors.push(error.message))
-  const tile = createCanvas(4, 4)
-  const context = tile.getContext('2d')
-  context.fillStyle = '#235e34'
-  context.fillRect(0, 0, tile.width, tile.height)
-  const tileBytes = tile.toBuffer('image/png')
-  await page.route('**/World_Imagery/MapServer/tile/**', (route) => route.fulfill({
-    contentType: 'image/png', body: tileBytes, headers: { 'access-control-allow-origin': '*' },
-  }))
+  await stubAerialTiles(page)
   const openView = () => page.getByRole('tab', { name: 'View', exact: true }).click()
   const checkChartZoom = async (label: string) => {
     const canvas = page.getByLabel(label, { exact: true })
@@ -353,6 +364,10 @@ test('shared chart styling and View controls work across chart workspaces', asyn
   const map = page.getByLabel('Cross-section selection map')
   const image = () => map.evaluate((element: HTMLCanvasElement) => element.toDataURL())
   const withAerial = await image()
+  await chooseNoMapFill(page)
+  await expect.poll(image).not.toBe(withAerial)
+  await page.getByRole('button', { name: 'Reset color ramp to WSE Difference', exact: true }).click()
+  await expect.poll(image).toBe(withAerial)
   await page.getByRole('slider', { name: 'Aerial opacity', exact: true }).fill('0')
   await expect.poll(image).not.toBe(withAerial)
   const withoutAerial = await image()
@@ -1251,6 +1266,7 @@ test('synthetic SMS files upload and render a nonblank figure', async ({
 }) => {
   const projectName = 'Marked WSE source'
   await chooseTestProjectFolders(page, projectName)
+  await stubAerialTiles(page)
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
   await continueWithoutProject(page)
@@ -1311,7 +1327,7 @@ test('synthetic SMS files upload and render a nonblank figure', async ({
     .locator('label.range-field')
     .filter({ hasText: 'Aerial opacity' })
     .locator('input')
-    .fill('0')
+    .fill('0.35')
   await expect(canvas).toHaveClass(/is-visible/)
   await expect.poll(() => canvas.evaluate((element) =>
     (element as HTMLCanvasElement).toDataURL(),
@@ -1416,11 +1432,33 @@ test('synthetic SMS files upload and render a nonblank figure', async ({
   await page.getByRole('tab', { name: 'View', exact: true }).click()
   await expect.poll(() => chartImage(canvas)).not.toBe(unstyled)
   const styled = await chartImage(canvas)
+  const aerialPixel = () => canvas.evaluate((element: HTMLCanvasElement) =>
+    [...element.getContext('2d')!.getImageData(5, 5, 1, 1).data],
+  )
+  const background = await aerialPixel()
+  expect(background).not.toEqual([220, 228, 236, 255])
+  const openSymbology = () => page.getByRole('tab', { name: 'Symbology', exact: true }).click()
+  await openSymbology()
+  await chooseNoMapFill(page)
+  await expect(page.getByLabel('Class boundary outlines')).toBeChecked()
+  await expect.poll(async () => chartPngDigest(await chartImage(canvas))).not.toBe(chartPngDigest(styled))
+  const unfilled = await chartImage(canvas)
+  expect(await aerialPixel()).toEqual(background)
+  await page.getByRole('tab', { name: 'Elements', exact: true }).click()
+  await expect(page.getByRole('tab', { name: 'Difference legend', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Wet/dry key', exact: true })).toHaveCount(0)
   await saveTestProject(page, projectName)
   await reopenTestProject(page)
   await expect(canvas).toBeVisible()
   await expect(page.getByRole('button', { name: 'Canvas: layers' })).toContainText('1')
   await expect(page.getByLabel(`${projectName}: Saved`)).toBeVisible()
+  await expect.poll(async () => chartPngDigest(await chartImage(canvas))).toBe(chartPngDigest(unfilled))
+  await openSymbology()
+  await expect(page.locator('.color-ramp-trigger')).toHaveText('None')
+  await profileStep(page, 'Export').click()
+  await verifyDirectFigureDownloads(page, unfilled, 'Download map PNG')
+  await openSymbology()
+  await page.getByRole('button', { name: 'Reset color ramp to WSE Difference', exact: true }).click()
   await expect.poll(async () => chartPngDigest(await chartImage(canvas))).toBe(chartPngDigest(styled))
   await openMapElement(page, 'Difference legend')
   await expect(page.getByRole('combobox', { name: 'Legend font', exact: true })).toHaveValue('Georgia')

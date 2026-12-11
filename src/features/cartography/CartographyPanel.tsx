@@ -96,7 +96,7 @@ export function CartographyPanel({
               ...(fillVisible === undefined ? {} : { fillVisible: true }),
             })}
           />
-          {fillVisible === false && <p className="field-help">Result fill and legend are hidden. Contours and mesh use their own settings.</p>}
+          {fillVisible === false && <p className="field-help">Result fills and legends are hidden. Line settings still apply.</p>}
           {value.classification.bounds.mode === 'symmetric' ? (
             <CompactFieldGrid>
               <label className="field">

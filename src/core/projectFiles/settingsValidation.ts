@@ -4,6 +4,7 @@ import type {
 } from '../types'
 import type { ParsedProjectSettings } from './schema'
 import { CHART_TEXT_FAMILIES, CHART_TEXT_WEIGHTS } from '../figureTextStyle'
+import { COLOR_RAMP_KEYS } from '../colorRamps'
 import {
   bool,
   coordinate,
@@ -214,6 +215,7 @@ export function settings(
     differenceOutlineWidth: ranged(0.25, 8),
     differenceOutlinePattern: oneOf(['solid', 'dashed', 'dotted']),
     showDifferenceOutlines: bool,
+    showResultFill: bool,
     showWetDry: bool,
     showOverlays: bool,
     showTitle: bool,
@@ -224,17 +226,7 @@ export function settings(
     titleTemplate: text,
     legendBound: nullable(ranged(Number.EPSILON)),
     legendInterval: nullable(ranged(Number.EPSILON)),
-    differenceRamp: oneOf([
-      'wseDifference',
-      'topography',
-      'depth',
-      'velocity',
-      'shear',
-      'waterSurface',
-      'froude',
-      'dvProduct',
-      'surcharge',
-    ] as const),
+    differenceRamp: oneOf(COLOR_RAMP_KEYS),
     legendFontSize: ranged(1),
     newlyWetColor: text,
     newlyDryColor: text,

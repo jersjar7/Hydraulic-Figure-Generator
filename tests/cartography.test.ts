@@ -52,11 +52,15 @@ describe('shared cartography controls', () => {
       ...cartography,
       classification: {
         ...cartography.classification,
+        fillVisible: false,
         interval: 0.25,
       },
       contours: { ...cartography.contours!, pattern: 'dashed', width: 2.5 },
     })
     assert.equal(settings.legendInterval, null)
+    assert.equal(settings.showResultFill, true)
+    assert.equal(next.showResultFill, false)
+    assert.equal(next.showWetDry, true)
     assert.equal(next.legendInterval, 0.25)
     assert.equal(next.differenceOutlinePattern, 'dashed')
     assert.equal(next.differenceOutlineWidth, 2.5)
