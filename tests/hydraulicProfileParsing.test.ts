@@ -20,6 +20,23 @@ const profile = [
 ].join('\n')
 
 describe('SMS hydraulic profile parsing', () => {
+  it('keeps column pairs and SMS dry gaps when an indexed copy has trailing tabs', () => {
+    const parsed = parseSmsProfileValues([
+      '\tDistance\tValue\tDistance\tValue',
+      '5\t10\t60\t10\t61\t\t',
+      '6\t20\t65\t20\t-9999\t\t',
+    ].join('\n'))
+    assert.deepEqual(parsed.warnings, [])
+    assert.deepEqual(parsed.value.map(({ distances, elevations }) => [distances, elevations]), [
+      [[10, 20], [60, 65]], [[10, 20], [61, null]],
+    ])
+  })
+
+  it('recognizes when the two SMS exports are swapped', () => {
+    assert.match(parseSmsProfileValues(summary).warnings[0], /This is a Summary Table/)
+    assert.match(parseSmsSummaryTable(profile).warnings[0], /This is a Profile Values export/)
+  })
+
   it('preserves paired columns and drops the SMS row index', () => {
     const parsed = parseSmsProfileValues(profile)
     assert.equal(parsed.value.length, 8)

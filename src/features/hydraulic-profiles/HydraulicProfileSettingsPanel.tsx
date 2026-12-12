@@ -152,7 +152,12 @@ export function HydraulicProfileSettingsPanel({
           />
         </> : null}
         {section === 'axes' ? <>
-          <p className="field-help">{view === 'longitudinal' ? 'Enter X-axis bounds as station feet (for example, 1047 for 10+47).' : 'Enter X-axis bounds as distance in feet.'} Clear either bound to use Auto.</p>
+          <p className="field-help">{view === 'longitudinal' ? 'X-axis bounds use station feet (1047 for 10+47).' : 'X-axis bounds use distance in feet.'} Each figure type has its own axis limits. Leave a bound blank for Auto.</p>
+          {(hydraulicProfileChartAxes(settings, view).yMinimum != null || hydraulicProfileChartAxes(settings, view).yMaximum != null) &&
+            <button type="button" className="button secondary compact" onClick={() => onSettingsChange((current) =>
+              applyHydraulicProfileChartAxes(current, {
+                ...hydraulicProfileChartAxes(current, view), yMinimum: null, yMaximum: null,
+              }, view))}>Auto-fit elevation</button>}
           <ChartAxesControls
             axes={hydraulicProfileChartAxes(settings, view)}
             showTextControls={false}

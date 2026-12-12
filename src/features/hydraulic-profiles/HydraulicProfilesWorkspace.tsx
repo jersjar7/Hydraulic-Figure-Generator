@@ -220,8 +220,8 @@ export function HydraulicProfilesWorkspace() {
         : (
         <HydraulicProfileInputPanel
           key={`${view}-${step}`}
-          mobileOpen={false}
-          collapsed={false}
+          view={view}
+          step={step}
           conditionLabel={conditionLabel}
           summaryText={summaryText}
           profileText={profileText}
@@ -236,21 +236,15 @@ export function HydraulicProfilesWorkspace() {
           onLongitudinalProfileTextChange={setLongitudinalProfileText}
           onSelectedSectionChange={setSelectedSectionId}
           onDatasetConfigurationChange={changeConfiguration}
-          onCollapse={() => undefined}
-          onExpand={() => undefined}
-          onMobileClose={() => undefined}
           onReset={reset}
-          guided={{
-            view, step,
-            issue: step === 'inputs' ? source.inputIssue : source.reviewIssue,
-            inputIssues: source.inputIssues,
-            initialStation: settings.longitudinalStationing.initialStation,
-            onInitialStationChange: (initialStation) => setSettings((current) => ({
-              ...current, longitudinalStationing: { ...current.longitudinalStationing, initialStation },
-            })),
-            onNext: step === 'inputs' ? () => navigate('review') : confirmSource,
-            onInputs: () => navigate('inputs'),
-          }}
+          issue={step === 'inputs' ? source.inputIssue : source.reviewIssue}
+          inputIssues={source.inputIssues}
+          initialStation={settings.longitudinalStationing.initialStation}
+          onInitialStationChange={(initialStation) => setSettings((current) => ({
+            ...current, longitudinalStationing: { ...current.longitudinalStationing, initialStation },
+          }))}
+          onNext={step === 'inputs' ? () => navigate('review') : confirmSource}
+          onInputs={() => navigate('inputs')}
         />
       )}
       settingsContent={activeSection === 'annotations' ? markup.panel : activeSection === 'view' ? (

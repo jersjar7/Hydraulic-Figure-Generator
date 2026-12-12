@@ -237,16 +237,12 @@ async function openManualComparisonChart(page: Page) {
 }
 
 async function addCrossSectionSources(page: Page, summary = PROFILE_SUMMARY, values = PROFILE_VALUES) {
-  await page.getByRole('tab', { name: 'Summary Table', exact: true }).click()
   await page.getByLabel('SMS Summary Table').fill(summary)
-  await page.getByRole('tab', { name: 'Profile Values', exact: true }).click()
   await page.getByLabel('SMS Profile Values').fill(values)
 }
 
 async function applyProfilePreset(page: Page, preset: 'Proposed' | 'Existing') {
-  await page.getByRole('tab', { name: 'Scenario', exact: true }).click()
   await page.getByRole('button', { name: preset, exact: true }).click()
-  await page.getByRole('tab', { name: 'Review', exact: true }).click()
 }
 
 async function confirmCrossSectionSources(page: Page) {
@@ -477,7 +473,6 @@ test('figure workspace drafts survive navigation with the Saved figures rail', a
   )
   await addCrossSectionSources(page)
   await profileStep(page, 'Review').click()
-  await page.getByRole('tab', { name: 'Scenario', exact: true }).click()
   await page.getByLabel('Condition label').fill('Retained profile draft')
 
   await page.getByLabel('Workspace', { exact: true }).selectOption(
@@ -514,7 +509,6 @@ test('figure workspace drafts survive navigation with the Saved figures rail', a
     'hydraulic-profiles-sections',
   )
   await profileStep(page, 'Review').click()
-  await page.getByRole('tab', { name: 'Scenario', exact: true }).click()
   await expect(page.getByLabel('Condition label')).toHaveValue(
     'Retained profile draft',
   )
@@ -662,9 +656,7 @@ test('folder project saves and restores profiles and their saved figures', async
   await expect(page.getByLabel('Site 6 FRA: Saved')).toBeVisible()
 
   await profileStep(page, 'Inputs').click()
-  await page.getByRole('tab', { name: 'Summary Table', exact: true }).click()
   await expect(page.getByLabel('SMS Summary Table')).toHaveValue(PROFILE_SUMMARY)
-  await page.getByRole('tab', { name: 'Profile Values', exact: true }).click()
   await expect(page.getByLabel('SMS Profile Values')).toHaveValue(PROFILE_VALUES)
   await profileStep(page, 'Figure').click()
   await expect(page.getByLabel('Generated SMS hydraulic profile')).toHaveClass(/is-visible/)
@@ -801,7 +793,6 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   expect(pngDigest(await readFile((await download.path())!))).toBe(chartPngDigest(markedImage))
 
   await profileStep(page, 'Review').click()
-  await page.getByRole('tab', { name: 'Scenario', exact: true }).click()
   await page.getByLabel('Condition label').fill('Later workspace edit')
 
   await expect.poll(async () => (await savedFigures(page).locator('img').getAttribute('src')) === markedImage).toBe(true)
@@ -818,9 +809,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
     'hydraulic-profiles-sections',
   )
   await profileStep(page, 'Review').click()
-  await page.getByRole('tab', { name: 'Scenario', exact: true }).click()
   await expect(page.getByLabel('Condition label')).toHaveValue('')
-  await page.getByRole('tab', { name: 'Review', exact: true }).click()
   await expect(page.getByLabel('Profile station')).toHaveValue(
     'profile-section-1',
   )
@@ -864,7 +853,6 @@ test('SMS Summary and Profile Values text files feed the profile parser', async 
   await page.goto('.')
   await openHydraulicProfiles(page)
 
-  await page.getByRole('tab', { name: 'Profile Values', exact: true }).click()
   const profilePicker = page.waitForEvent('filechooser')
   await page.getByLabel(/Add Profile Values \.txt/).click()
   await (await profilePicker).setFiles({
@@ -875,7 +863,7 @@ test('SMS Summary and Profile Values text files feed the profile parser', async 
   await expect(page.getByLabel('SMS Profile Values')).toHaveValue(PROFILE_VALUES)
   await expect(profileStep(page, 'Review')).toBeDisabled()
   await expect(profileStep(page, 'Export')).toBeDisabled()
-  await page.getByRole('button', { name: 'Open Summary Table', exact: true }).click()
+  await expect(page.getByLabel('SMS Summary Table')).toBeVisible()
   const summaryPicker = page.waitForEvent('filechooser')
   await page.getByLabel(/Add Summary Table \.txt/).click()
   await (await summaryPicker).setFiles({
@@ -884,7 +872,6 @@ test('SMS Summary and Profile Values text files feed the profile parser', async 
     buffer: Buffer.from(PROFILE_SUMMARY),
   })
   await expect(page.getByLabel('SMS Summary Table')).toHaveValue(PROFILE_SUMMARY)
-  await page.getByRole('tab', { name: 'Profile Values', exact: true }).click()
   await expect(page.getByText('5 series parsed · 1 cross sections detected')).toBeVisible()
   await confirmCrossSectionSources(page)
   await expect(page.getByLabel('Generated SMS hydraulic profile')).toHaveClass(/is-visible/)
@@ -894,11 +881,15 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
   await openHydraulicProfiles(page)
+  await addCrossSectionSources(page)
+  await confirmCrossSectionSources(page)
+  await page.getByRole('tab', { name: 'Axes', exact: true }).click()
+  await page.getByLabel('Y minimum', { exact: true }).fill('71')
+  await page.getByLabel('Y maximum', { exact: true }).fill('74')
 
   await page.getByRole('tab', { name: 'Longitudinal profile', exact: true }).click()
-  await page.getByRole('tab', { name: 'Summary (optional)', exact: true }).click()
+  await page.getByText(/^Station markers from Summary Table/).click()
   await page.getByLabel('SMS Summary Table').fill(PROFILE_SUMMARY.replace('1047.09', '20'))
-  await page.getByRole('tab', { name: 'Profile Values', exact: true }).click()
   await page.getByLabel('Longitudinal SMS Profile Values').fill(PROFILE_VALUES)
   await profileStep(page, 'Review').click()
   await applyProfilePreset(page, 'Proposed')
@@ -923,6 +914,18 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   await expect(canvas).toBeVisible()
 
   await page.getByRole('tab', { name: 'Axes', exact: true }).click()
+  const yMinimum = page.getByLabel('Y minimum', { exact: true })
+  const yMaximum = page.getByLabel('Y maximum', { exact: true })
+  await expect(yMinimum).toHaveValue('')
+  await expect(yMaximum).toHaveValue('')
+  const fullReach = await chartImage(canvas)
+  await yMinimum.fill('71')
+  await yMaximum.fill('74')
+  await expect.poll(() => chartImage(canvas)).not.toBe(fullReach)
+  await page.getByRole('button', { name: 'Auto-fit elevation' }).click()
+  await expect(yMinimum).toHaveValue('')
+  await expect(yMaximum).toHaveValue('')
+  await expect.poll(() => chartImage(canvas)).toBe(fullReach)
   await page.getByLabel('Horizontal grid spacing').fill('20')
   await page.getByLabel('Vertical grid spacing').fill('1')
   await expect(page.getByLabel('Horizontal grid spacing')).toHaveValue('20')

@@ -48,6 +48,8 @@ export type HydraulicProfileFigureSettings = {
   xMaximum: number | null
   longitudinalXMinimum: number | null
   longitudinalXMaximum: number | null
+  longitudinalYMinimum: number | null
+  longitudinalYMaximum: number | null
   yMaximum: number | null
   fontSize: number
   textColor: string
@@ -141,6 +143,8 @@ export function createDefaultHydraulicProfileSettings(): HydraulicProfileFigureS
     xMaximum: null,
     longitudinalXMinimum: null,
     longitudinalXMaximum: null,
+    longitudinalYMinimum: null,
+    longitudinalYMaximum: null,
     yMaximum: null,
     fontSize: 18,
     textColor: '#263746',

@@ -10,21 +10,20 @@ export function checkHydraulicProfileSources(
   const values = longitudinal ? parsedLongitudinal : parsedProfile
   const configuration = longitudinal ? longitudinalConfiguration : dataset.configuration
   const numberOfStations = parsedSummary.value.length
-  const valuesIssue = !values.value.length
-    ? 'Add valid SMS Profile Values with Distance and Value columns.'
-    : values.warnings[0] ?? null
-  const summaryIssue = !longitudinal && !numberOfStations
-    ? 'Add a valid SMS Summary Table to identify the cross-section stations.'
+  const valuesIssue = values.warnings[0] ?? (!values.value.length
+    ? 'Add SMS Profile Values with Distance and Value columns.' : null)
+  const summaryIssue = !numberOfStations
+    ? parsedSummary.warnings[0] ?? 'Add a Summary Table with station numbers.'
     : null
-  const inputIssue = valuesIssue ?? summaryIssue
+  const inputIssue = valuesIssue ?? (longitudinal ? null : summaryIssue)
 
   let reviewIssue = inputIssue
   if (!reviewIssue && (!configuration || (longitudinal
     ? configuration.definitions.length !== values.value.length
     : configuration.definitions.length * numberOfStations !== values.value.length))) {
     reviewIssue = longitudinal
-      ? 'Match the number of dataset definitions to the number of imported series in Scenario.'
-      : 'Match the datasets per section in Scenario so each Summary Table station has one complete section.'
+      ? 'Match the dataset list to the number of imported SMS series.'
+      : 'Check the datasets per cross section so each Summary Table station has one complete section.'
   }
   if (!reviewIssue && !longitudinal && (configuration?.stationReferenceSlot == null || !dataset.mappingStatus.ready)) {
     reviewIssue = 'Choose the verified Station-order ground to pair sections with stations.'

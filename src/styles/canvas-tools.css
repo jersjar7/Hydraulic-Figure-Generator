@@ -57,8 +57,6 @@
 .topbar .button.secondary:hover { background: #edf3f8; border-color: #cbd6e2; }
 .brand-content .figure-picker select { height: 30px; font-family: inherit; font-size: 11px; background: #f4f7fa; border-color: #d6dfe8; }
 .project-sidebar-heading .eyebrow { display: none; }
-.profile-input-tabs { min-height: 44px; padding: 5px; }
-.profile-input-tabs button { height: 32px; }
 .field input:not([type="checkbox"]):not([type="color"]):not([type="range"]), .field select { min-height: 29px; font-size: 11px; }
 .toggle-row { min-height: 30px; }
 .generate-bar { padding: 9px 10px; }

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { FileDrop } from '../../components/FileDrop'
 import { SmsInputGuide, type SmsInputKind } from '../../components/SmsInputGuide'
 
@@ -6,10 +6,10 @@ type Props = {
   label: string
   inputKind: SmsInputKind
   value: string
-  large?: boolean
   dropTitle: string
   dropTestId: string
   status: ReactNode
+  issue: string | null
   onChange(value: string): void
 }
 
@@ -17,13 +17,14 @@ export function HydraulicProfileTextField({
   label,
   inputKind,
   value,
-  large = false,
   dropTitle,
   dropTestId,
   status,
+  issue,
   onChange,
 }: Props) {
   const [error, setError] = useState<string | null>(null)
+  const fieldId = useId()
 
   const importFile = async (files: File[]) => {
     const file = files[0]
@@ -38,7 +39,7 @@ export function HydraulicProfileTextField({
 
   return (
     <div className="profile-input-stack profile-text-input">
-      <SmsInputGuide kind={inputKind} />
+      <label className="profile-source-label" htmlFor={fieldId}>{label}</label>
       <div className="profile-text-file-drop">
         <FileDrop
           accept=".txt,text/plain"
@@ -50,18 +51,17 @@ export function HydraulicProfileTextField({
         />
       </div>
       {error ? <div className="profile-text-file-error" role="alert">{error}</div> : null}
-      <label className="field">
-        <span>{label}</span>
-        <textarea
-          className={`profile-paste${large ? ' large' : ''}`}
-          aria-label={label}
-          placeholder="Paste the copied SMS text here"
-          spellCheck={false}
-          value={value}
-          onChange={(event) => onChange(event.currentTarget.value)}
-        />
-      </label>
+      <textarea
+        id={fieldId}
+        className="profile-paste"
+        placeholder="Paste the copied SMS text here"
+        spellCheck={false}
+        value={value}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      />
+      {issue && value.trim() && <p className="field-help profile-source-issue" role="status">{issue}</p>}
       {status}
+      <SmsInputGuide kind={inputKind} detailsOnly />
     </div>
   )
 }

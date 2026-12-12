@@ -62,13 +62,13 @@ export function renderHydraulicLongitudinalDocument(
   const rawYMaximum = Math.max(...points.map(({ elevation }) => elevation))
   const xSpan = Math.max(1, rawXMaximum - rawXMinimum)
   const ySpan = Math.max(1, rawYMaximum - rawYMinimum)
+  const axes = hydraulicProfileChartAxes(settings, 'longitudinal')
   const [xMinimum, xMaximum] = chartRange(
     rawXMinimum - xSpan * 0.03, rawXMaximum + xSpan * 0.03,
-    settings.longitudinalXMinimum == null ? null : settings.longitudinalXMinimum - scene.stationStart,
-    settings.longitudinalXMaximum == null ? null : settings.longitudinalXMaximum - scene.stationStart,
+    axes.xMinimum == null ? null : axes.xMinimum - scene.stationStart,
+    axes.xMaximum == null ? null : axes.xMaximum - scene.stationStart,
   )
-  const [yMinimum, yMaximum] = chartRange(rawYMinimum - ySpan * 0.12, rawYMaximum + ySpan * 0.12, settings.yMinimum, settings.yMaximum)
-  const axes = hydraulicProfileChartAxes(settings, 'longitudinal')
+  const [yMinimum, yMaximum] = chartRange(rawYMinimum - ySpan * 0.12, rawYMaximum + ySpan * 0.12, axes.yMinimum, axes.yMaximum)
   const text = hydraulicProfileTextStyles(settings)
   const xDomain = { minimum: xMinimum, maximum: xMaximum }
   const yDomain = { minimum: yMinimum, maximum: yMaximum }

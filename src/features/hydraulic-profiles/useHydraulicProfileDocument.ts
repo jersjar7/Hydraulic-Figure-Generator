@@ -29,7 +29,7 @@ export function useHydraulicProfileDocument() {
         : value
       if (Object.is(current[key], next)) return current
       const edited = { ...current, [key]: next }
-      if (key === 'summaryText') edited.reviewedSources = {}
+      if (key === 'summaryText') edited.reviewedSources = { ...current.reviewedSources, 'cross-sections': false }
       else if (key === 'profileText' || key === 'datasetConfiguration') {
         // Older files shared one configuration. Detach it before changing the section mapping.
         edited.longitudinalDatasetConfiguration ??= current.longitudinalDatasetConfiguration === undefined

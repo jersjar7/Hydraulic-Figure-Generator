@@ -53,6 +53,10 @@ export function parseSmsProfileValues(
   }
 
   const rows = lines.map(splitCells)
+  if (rows.some((row) => row.some((cell) => /^reach$/i.test(cell)) &&
+    row.some((cell) => /^station$/i.test(cell)))) {
+    return { value: [], warnings: ['This is a Summary Table. Add the SMS plot export with Distance and Value columns here.'] }
+  }
   const firstNumericRow = rows.findIndex((row) =>
     row.some((cell, index) => numeric(cell) != null && numeric(row[index + 1]) != null),
   )
@@ -61,12 +65,14 @@ export function parseSmsProfileValues(
   }
 
   const dataRows = rows.slice(firstNumericRow)
-  const widestRow = Math.max(...dataRows.map((row) => row.length))
+  // SMS can leave empty tab-delimited cells to the right of the final pair.
+  const widestRow = dataRows.reduce((width, row) => Math.max(width, row.findLastIndex((cell) => cell !== '') + 1), 0)
   const indexSamples = dataRows.slice(0, 4).map((row) => numeric(row[0]))
+  const headings = rows.slice(0, firstNumericRow)
+  const indexedHeading = headings.some((row) => row[0] === '' && profileHeading(row, 1, 1))
   const hasLeadingIndex =
     (widestRow - 1) % 2 === 0 &&
-    indexSamples.length > 0 &&
-    indexSamples.every((value, index) => value === index + 1)
+    (indexedHeading || indexSamples.every((value, index) => value === index + 1))
   const firstDataColumn = hasLeadingIndex ? 1 : 0
   let dataColumnCount = widestRow - firstDataColumn
   const warnings: string[] = []
@@ -77,7 +83,7 @@ export function parseSmsProfileValues(
     dataColumnCount -= 1
   }
 
-  const sourceLabels = profileSourceLabels(rows.slice(0, firstNumericRow), dataColumnCount / 2)
+  const sourceLabels = profileSourceLabels(headings, dataColumnCount / 2)
   const series = Array.from(
     { length: dataColumnCount / 2 },
     (_, sourceIndex): SmsProfileSeries => ({
@@ -127,6 +133,9 @@ export function parseSmsSummaryTable(
   }
 
   const rows = lines.map(splitCells)
+  if (rows.some((row) => profileHeading(row, 0, 1) || profileHeading(row, 1, 1))) {
+    return { value: [], warnings: ['This is a Profile Values export. Add the SMS Summary Table with Station and Z-min columns here.'] }
+  }
   const header = rows.find((row) =>
     row.some((cell) => /station/i.test(cell)),
   )

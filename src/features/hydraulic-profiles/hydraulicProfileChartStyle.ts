@@ -49,8 +49,8 @@ export function hydraulicProfileChartAxes(
     yGridSpacing: settings.yGridSpacing,
     xMinimum: view === 'longitudinal' ? settings.longitudinalXMinimum : settings.xMinimum,
     xMaximum: view === 'longitudinal' ? settings.longitudinalXMaximum : settings.xMaximum,
-    yMinimum: settings.yMinimum,
-    yMaximum: settings.yMaximum,
+    yMinimum: view === 'longitudinal' ? settings.longitudinalYMinimum : settings.yMinimum,
+    yMaximum: view === 'longitudinal' ? settings.longitudinalYMaximum : settings.yMaximum,
     fontSize: settings.fontSize,
     textColor: settings.textColor,
     xLabel: settings.xAxisLabel,
@@ -108,13 +108,16 @@ export function applyHydraulicProfileChartAxes(
   return {
     ...settings,
     ...(view === 'longitudinal'
-      ? { longitudinalXMinimum: value.xMinimum ?? null, longitudinalXMaximum: value.xMaximum ?? null }
-      : { xMinimum: value.xMinimum ?? null, xMaximum: value.xMaximum ?? null }),
+      ? {
+          longitudinalXMinimum: value.xMinimum ?? null,
+          longitudinalXMaximum: value.xMaximum ?? null,
+          longitudinalYMinimum: value.yMinimum,
+          longitudinalYMaximum: value.yMaximum,
+        }
+      : { xMinimum: value.xMinimum ?? null, xMaximum: value.xMaximum ?? null, yMinimum: value.yMinimum, yMaximum: value.yMaximum }),
     showGrid: value.showGrid,
     xGridSpacing: value.xGridSpacing,
     yGridSpacing: value.yGridSpacing,
-    yMinimum: value.yMinimum,
-    yMaximum: value.yMaximum,
     fontSize: value.fontSize,
     textColor: value.textColor,
     xAxisLabel: value.xLabel,

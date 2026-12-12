@@ -38,8 +38,9 @@ export function buildHydraulicLongitudinalScene(
       warnings,
     }
   }
+  const definitions = configuration.definitions.toSorted((left, right) => left.slot - right.slot)
   const lines: HydraulicProfileLine[] = series.map((source, datasetSlot) => {
-    const definition = configuration.definitions[datasetSlot]
+    const definition = definitions[datasetSlot]
     return { ...source, datasetSlot, name: definition.name, kind: definition.kind }
   })
   const finiteDistances = lines.flatMap(({ distances }) => distances.filter(Number.isFinite))

@@ -221,6 +221,7 @@ function legacyConfiguration(parsed: Record<string, unknown>) {
 function hydrateSettings(
   value: unknown,
   legacyMapping: LegacyMapping | null = null,
+  view: HydraulicProfileView = 'cross-sections',
 ): HydraulicProfileFigureSettings {
   if (!value || typeof value !== 'object') throw new Error('Profile settings are missing.')
   const incoming = value as Partial<HydraulicProfileFigureSettings> & {
@@ -262,6 +263,15 @@ function hydrateSettings(
   const settings: HydraulicProfileFigureSettings = {
     ...defaults,
     ...incoming,
+    // Older projects stored one elevation range for both views. Keep it on the
+    // saved view and let the other view start with its own automatic range.
+    ...(!Object.hasOwn(incoming, 'longitudinalYMinimum') && !Object.hasOwn(incoming, 'longitudinalYMaximum') &&
+      view === 'longitudinal' ? {
+        longitudinalYMinimum: incoming.yMinimum ?? null,
+        longitudinalYMaximum: incoming.yMaximum ?? null,
+        yMinimum: null,
+        yMaximum: null,
+      } : {}),
     earthFillGroundSlot: Number.isInteger(incoming.earthFillGroundSlot)
       ? Number(incoming.earthFillGroundSlot)
       : null,
@@ -304,7 +314,8 @@ function hydrateSettings(
     !Number.isFinite(settings.fontSize)
     || [settings.groundFillOpacity, settings.waterFillOpacity]
       .some((value) => !Number.isFinite(value) || value < 0 || value > 100)
-    || [settings.xMinimum, settings.xMaximum, settings.longitudinalXMinimum, settings.longitudinalXMaximum]
+    || [settings.xMinimum, settings.xMaximum, settings.longitudinalXMinimum, settings.longitudinalXMaximum,
+      settings.longitudinalYMinimum, settings.longitudinalYMaximum]
       .some((value) => value !== null && !Number.isFinite(value))
     || settings.fontSize < 8
     || settings.lineStyles.length === 0
@@ -408,7 +419,7 @@ export function parseHydraulicProfileProject(text: string): HydraulicProfileProj
         }),
       },
     } : {}),
-    settings: hydrateSettings(parsed.settings),
+    settings: hydrateSettings(parsed.settings, null, parsed.view),
     ...(parsed.chartMarkup !== undefined ? { chartMarkup: parseChartMarkup(parsed.chartMarkup) } : {}),
   }
 }

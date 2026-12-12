@@ -77,6 +77,10 @@ describe('hydraulic profile project files', () => {
     project.settings.lineOrder = [1, 2, 0]
     project.settings.reverseCrossSectionAxis = true
     project.settings.reverseLongitudinalAxis = true
+    project.settings.yMinimum = 71
+    project.settings.yMaximum = 74
+    project.settings.longitudinalYMinimum = 50
+    project.settings.longitudinalYMaximum = 95
     project.settings.longitudinalStationing = {
       initialStation: 1000,
       labelPlacement: 'bottom',
@@ -90,6 +94,20 @@ describe('hydraulic profile project files', () => {
       parseHydraulicProfileProject(serializeHydraulicProfileProject(project)),
       project,
     )
+  })
+
+  it('keeps a legacy shared elevation range in the saved view', () => {
+    const older = JSON.parse(serializeHydraulicProfileProject(state()))
+    delete older.settings.longitudinalYMinimum
+    delete older.settings.longitudinalYMaximum
+    older.settings.yMinimum = 71
+    older.settings.yMaximum = 74
+    const bounds = (view: string) => {
+      const settings = parseHydraulicProfileProject(JSON.stringify({ ...older, view })).settings
+      return [settings.yMinimum, settings.yMaximum, settings.longitudinalYMinimum, settings.longitudinalYMaximum]
+    }
+    assert.deepEqual(bounds('cross-sections'), [71, 74, null, null])
+    assert.deepEqual(bounds('longitudinal'), [null, null, 71, 74])
   })
 
   it('opens version 8 projects with their original display direction', () => {

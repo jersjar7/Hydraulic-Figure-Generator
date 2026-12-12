@@ -13,6 +13,7 @@ import type {
 } from '../src/core/types'
 import { renderHydraulicLongitudinalDocument } from '../src/features/hydraulic-profiles/hydraulicLongitudinalRenderer'
 import { createDefaultHydraulicProfileSettings } from '../src/features/hydraulic-profiles/hydraulicProfileSettings'
+import { applyHydraulicProfileChartAxes, hydraulicProfileChartAxes } from '../src/features/hydraulic-profiles/hydraulicProfileChartStyle'
 
 const series: SmsProfileSeries[] = [
   {
@@ -30,6 +31,33 @@ const series: SmsProfileSeries[] = [
 ]
 
 describe('hydraulic longitudinal profiles', () => {
+  it('auto-fits the reach regardless of the cross-section elevation crop', () => {
+    const scene = buildHydraulicLongitudinalScene([
+      { ...series[0], distances: [0, 380, 760], elevations: [52, 93, 85] },
+      { ...series[1], distances: [0, 380, 760], elevations: [53, 69, 87] },
+    ], {
+      conditionLabel: 'Proposed',
+      configuration: { datasetsPerSection: 2, stationReferenceSlot: null, definitions: [
+        { slot: 0, name: 'Ground', kind: 'ground' }, { slot: 1, name: 'WSE', kind: 'wse' },
+      ] },
+      summaryRows: [], culverts: [],
+    })!
+    const canvas = createCanvas(1, 1)
+    const image = (settings: ReturnType<typeof createDefaultHydraulicProfileSettings>) => {
+      renderHydraulicLongitudinalDocument(canvas as unknown as HTMLCanvasElement, { scene, settings })
+      return canvas.toDataURL()
+    }
+    const auto = createDefaultHydraulicProfileSettings()
+    const croppedSection = { ...auto, yMinimum: 71, yMaximum: 74 }
+    const fullProfile = image(auto)
+    assert.equal(image(croppedSection), fullProfile)
+    const croppedProfile = applyHydraulicProfileChartAxes(croppedSection, {
+      ...hydraulicProfileChartAxes(croppedSection, 'longitudinal'), yMinimum: 71, yMaximum: 74,
+    }, 'longitudinal')
+    assert.notEqual(image(croppedProfile), fullProfile)
+    assert.equal(hydraulicProfileChartAxes(croppedProfile).yMinimum, 71)
+  })
+
   it('uses engineer-defined line roles and keeps dry SMS gaps', () => {
     const scene = buildHydraulicLongitudinalScene(series, {
       conditionLabel: 'Proposed Conditions',
@@ -37,8 +65,8 @@ describe('hydraulic longitudinal profiles', () => {
         datasetsPerSection: 2,
         stationReferenceSlot: 0,
         definitions: [
-          { slot: 0, name: 'Proposed Ground', kind: 'ground' },
           { slot: 1, name: '100-year WSE', kind: 'wse' },
+          { slot: 0, name: 'Proposed Ground', kind: 'ground' },
         ],
       },
       summaryRows: [
@@ -52,6 +80,7 @@ describe('hydraulic longitudinal profiles', () => {
     assert.ok(scene)
     assert.equal(scene.grounds[0].name, 'Proposed Ground')
     assert.equal(scene.surfaces[0].name, '100-year WSE')
+    assert.deepEqual(scene.lines.map(({ sourceIndex }) => sourceIndex), [0, 1])
     assert.equal(scene.surfaces[0].elevations[1], null)
     assert.deepEqual(scene.markers.map(({ label }) => label), ['10+00', '10+50', '11+00'])
     assert.equal(scene.stationStart, 1000)
