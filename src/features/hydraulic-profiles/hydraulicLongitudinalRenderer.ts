@@ -112,15 +112,16 @@ export function renderHydraulicLongitudinalDocument(
   context.textAlign = 'center'
   const labelHeight = Math.max(24, text.station.size + 9)
   const labelBounds: LongitudinalStationLabelBounds[] = []
+  const markers = settings.longitudinalStationing.showCrossSectionMarkers
+    ? scene.markers.filter((marker) => marker.station >= xMinimum && marker.station <= xMaximum)
+    : []
   const markerLabels = layoutLongitudinalStationLabels(
-    scene.markers
-      .filter((marker) => marker.station >= xMinimum && marker.station <= xMaximum)
-      .map((marker) => ({
-          id: marker.id,
-          anchorX: x(marker.station),
-          width: Math.min(plot.width - 2, context.measureText(marker.label).width + 14),
-          height: labelHeight,
-        })),
+    markers.map((marker) => ({
+      id: marker.id,
+      anchorX: x(marker.station),
+      width: Math.min(plot.width - 2, context.measureText(marker.label).width + 14),
+      height: labelHeight,
+    })),
     {
       minimumX: plot.left + 1,
       maximumX: plot.left + plot.width - 1,
@@ -129,8 +130,7 @@ export function renderHydraulicLongitudinalDocument(
       stagger: settings.longitudinalStationing.staggerLabels,
     },
   )
-  scene.markers.forEach((marker) => {
-    if (marker.station < xMinimum || marker.station > xMaximum) return
+  markers.forEach((marker) => {
     const location = x(marker.station)
     context.strokeStyle = '#7b8794'
     context.lineWidth = 1

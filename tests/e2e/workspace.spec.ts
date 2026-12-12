@@ -920,6 +920,8 @@ test('SMS Summary and Profile Values text files feed the profile parser', async 
 })
 
 test('longitudinal SMS values render with culvert and grid controls', async ({ page }) => {
+  const projectName = 'Longitudinal station markers'
+  await chooseTestProjectFolders(page, projectName)
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
   await openHydraulicProfiles(page)
@@ -1043,6 +1045,27 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   await legendPosition.selectOption('top-right')
   await expect(legendPosition).toHaveValue('top-right')
   await expect.poll(() => chartImage(canvas)).not.toBe(marked)
+
+  await page.getByRole('tab', { name: 'Axes', exact: true }).click()
+  const markerLabel = 'Cross-section lines and labels'
+  const markerToggle = page.getByLabel(markerLabel, { exact: true })
+  const clickMarkerToggle = () => page.getByText(markerLabel, { exact: true }).click()
+  const withMarkers = await chartImage(canvas)
+  await expect(markerToggle).toBeChecked()
+  await clickMarkerToggle()
+  await expect(page.getByLabel('Station-label placement')).toBeDisabled()
+  await expect.poll(() => chartImage(canvas)).not.toBe(withMarkers)
+  const withoutMarkers = await chartImage(canvas)
+  await clickMarkerToggle()
+  await expect.poll(() => chartImage(canvas)).toBe(withMarkers)
+  await clickMarkerToggle()
+  await saveTestProject(page, projectName)
+  await reopenTestProject(page)
+  await page.getByRole('tab', { name: 'Axes', exact: true }).click()
+  await expect(markerToggle).not.toBeChecked()
+  await expect.poll(() => chartImage(canvas)).toBe(withoutMarkers)
+  await profileStep(page, 'Export').click()
+  await verifyDirectFigureDownloads(page, withoutMarkers, 'Download PNG')
 })
 
 test('one profile generation exposes every detected station and batch export', async ({ page }) => {

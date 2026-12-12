@@ -9,6 +9,7 @@ export type LongitudinalStationLabelPlacement =
 
 export type LongitudinalStationingSettings = {
   initialStation: number | null
+  showCrossSectionMarkers: boolean
   labelPlacement: LongitudinalStationLabelPlacement
   avoidLabelOverlap: boolean
   staggerLabels: boolean
@@ -23,6 +24,7 @@ export type LongitudinalStationLabelPosition = {
 export function createDefaultLongitudinalStationingSettings(): LongitudinalStationingSettings {
   return {
     initialStation: null,
+    showCrossSectionMarkers: true,
     labelPlacement: 'auto',
     avoidLabelOverlap: true,
     staggerLabels: true,

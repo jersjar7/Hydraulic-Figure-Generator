@@ -87,6 +87,7 @@ describe('hydraulic profile project files', () => {
     project.settings.longitudinalYMaximum = 95
     project.settings.longitudinalStationing = {
       initialStation: 1000,
+      showCrossSectionMarkers: false,
       labelPlacement: 'bottom',
       avoidLabelOverlap: false,
       staggerLabels: true,
@@ -141,11 +142,21 @@ describe('hydraulic profile project files', () => {
 
     assert.deepEqual(parsed.settings.longitudinalStationing, {
       initialStation: null,
+      showCrossSectionMarkers: true,
       labelPlacement: 'auto',
       avoidLabelOverlap: true,
       staggerLabels: true,
       labelPositions: {},
     })
+  })
+
+  it('shows cross-section markers when a saved stationing setup predates the visibility setting', () => {
+    const older = JSON.parse(serializeHydraulicProfileProject(state()))
+    older.settings.longitudinalStationing.labelPlacement = 'bottom'
+    delete older.settings.longitudinalStationing.showCrossSectionMarkers
+    const { longitudinalStationing } = parseHydraulicProfileProject(JSON.stringify(older)).settings
+    assert.equal(longitudinalStationing.showCrossSectionMarkers, true)
+    assert.equal(longitudinalStationing.labelPlacement, 'bottom')
   })
 
   it('migrates version 4 files to shared chart-style defaults', () => {

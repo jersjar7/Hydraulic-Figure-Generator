@@ -311,6 +311,9 @@ function hydrateSettings(
     typeof settings.reverseCrossSectionAxis !== 'boolean'
     || typeof settings.reverseLongitudinalAxis !== 'boolean'
   ) throw new Error('Profile direction settings must be boolean values.')
+  if (typeof settings.longitudinalStationing.showCrossSectionMarkers !== 'boolean') {
+    throw new Error('Profile cross-section marker visibility must be a boolean value.')
+  }
   if (
     !Number.isFinite(settings.fontSize)
     || [settings.groundFillOpacity, settings.waterFillOpacity]

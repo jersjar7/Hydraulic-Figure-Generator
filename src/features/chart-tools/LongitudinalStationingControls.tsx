@@ -24,9 +24,15 @@ export function LongitudinalStationingControls({ settings, onChange }: Props) {
           onValueChange={(value) => update('initialStation', value)}
         />
       </label>
+      <Toggle
+        label="Cross-section lines and labels"
+        checked={settings.showCrossSectionMarkers}
+        onChange={(value) => update('showCrossSectionMarkers', value)}
+      />
       <label className="field">
         <span>Station-label placement</span>
         <select
+          disabled={!settings.showCrossSectionMarkers}
           value={settings.labelPlacement}
           onChange={(event) => update(
             'labelPlacement',
@@ -41,17 +47,20 @@ export function LongitudinalStationingControls({ settings, onChange }: Props) {
       <Toggle
         label="Prevent station-label overlap"
         checked={settings.avoidLabelOverlap}
+        disabled={!settings.showCrossSectionMarkers}
         onChange={(value) => update('avoidLabelOverlap', value)}
       />
       <Toggle
         label="Stagger labels left/right"
         checked={settings.staggerLabels}
+        disabled={!settings.showCrossSectionMarkers}
         onChange={(value) => update('staggerLabels', value)}
       />
       {Object.keys(settings.labelPositions).length > 0 ? (
         <button
           className="button secondary full"
           type="button"
+          disabled={!settings.showCrossSectionMarkers}
           onClick={() => update('labelPositions', {})}
         >
           Reset moved labels

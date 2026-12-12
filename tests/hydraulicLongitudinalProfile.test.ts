@@ -123,13 +123,10 @@ describe('hydraulic longitudinal profiles', () => {
       settings.longitudinalStationing.labelPositions = {
         'summary-station-0': { offsetX: 100, offsetY: 80 },
       }
-      const labels = renderHydraulicLongitudinalDocument(
-        canvas as unknown as HTMLCanvasElement,
-        {
-          scene,
-          settings,
-        },
+      const render = (documentScene = scene) => renderHydraulicLongitudinalDocument(
+        canvas as unknown as HTMLCanvasElement, { scene: documentScene, settings },
       )
+      const labels = render()
       assert.equal(labels.length, 1)
       assert.ok(labels[0].x > labels[0].anchorX)
       const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
@@ -138,6 +135,15 @@ describe('hydraulic longitudinal profiles', () => {
         if (pixels[index] < 245 || pixels[index + 1] < 245 || pixels[index + 2] < 245) nonWhite += 1
       }
       assert.ok(nonWhite > 500)
+      const visible = canvas.toBuffer('image/png')
+      settings.longitudinalStationing.showCrossSectionMarkers = false
+      assert.deepEqual(render(), [])
+      const hidden = canvas.toBuffer('image/png')
+      assert.ok(!hidden.equals(visible))
+      settings.longitudinalStationing.showCrossSectionMarkers = true
+      render({ ...scene, markers: [] })
+      assert.ok(hidden.equals(canvas.toBuffer('image/png')), 'hiding markers removes their lines and labels only')
+      assert.deepEqual(render(), labels)
     }
   })
 
