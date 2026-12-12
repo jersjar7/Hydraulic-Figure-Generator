@@ -6,6 +6,7 @@ import type {
   ChartSeriesControl,
 } from '../../core/contracts/chartStyle'
 import type { HydraulicProfileLine, HydraulicProfileView } from '../../core/types'
+import { isLongitudinalComparisonSlot, type LongitudinalComparisonSlot } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
 import { chartLegendPlacement, withChartLegendPlacement } from '../../core/chartStyle'
 import {
   defaultHydraulicProfileLineStyle,
@@ -18,7 +19,10 @@ function orderedSlots(
   lines: readonly HydraulicProfileLine[],
 ) {
   const slots = lines.map((line) => line.datasetSlot)
-  const known = settings.lineOrder.filter((slot) => slots.includes(slot))
+  const order = slots.some(isLongitudinalComparisonSlot)
+    ? settings.comparisonLineOrder ?? settings.lineOrder
+    : settings.lineOrder
+  const known = order.filter((slot) => slots.includes(slot))
   return [...known, ...slots.filter((slot) => !known.includes(slot))]
 }
 
@@ -76,7 +80,8 @@ export function hydraulicProfileChartSeries(
     return {
       id: slot,
       label: settings.lineLabels?.[view]?.[slot] ?? line.name,
-      visible: settings.lineVisibility[slot] ?? true,
+      visible: (isLongitudinalComparisonSlot(slot)
+        ? settings.comparisonLineOverrides?.[slot]?.visible : settings.lineVisibility[slot]) ?? true,
       style: hydraulicProfileLineStyle(settings, slot),
     }
   })
@@ -134,11 +139,26 @@ export function applyHydraulicProfileChartAxes(
   }
 }
 
+function updateComparisonLine(
+  settings: HydraulicProfileFigureSettings,
+  slot: LongitudinalComparisonSlot,
+  change: { style?: ChartLineStyle; visible?: boolean },
+) {
+  return {
+    ...settings,
+    comparisonLineOverrides: {
+      ...settings.comparisonLineOverrides,
+      [slot]: { ...settings.comparisonLineOverrides?.[slot], ...change },
+    },
+  }
+}
+
 export function updateHydraulicProfileLineStyle(
   settings: HydraulicProfileFigureSettings,
   slot: number,
   style: ChartLineStyle,
 ) {
+  if (isLongitudinalComparisonSlot(slot)) return updateComparisonLine(settings, slot, { style })
   const lineStyles = [...settings.lineStyles]
   while (lineStyles.length <= slot) {
     lineStyles.push(defaultHydraulicProfileLineStyle(lineStyles.length))
@@ -152,6 +172,7 @@ export function updateHydraulicProfileLineVisibility(
   slot: number,
   visible: boolean,
 ) {
+  if (isLongitudinalComparisonSlot(slot)) return updateComparisonLine(settings, slot, { visible })
   const lineVisibility = [...settings.lineVisibility]
   while (lineVisibility.length <= slot) lineVisibility.push(true)
   lineVisibility[slot] = visible
@@ -169,5 +190,7 @@ export function moveHydraulicProfileSeries(
   const target = index + direction
   if (index < 0 || target < 0 || target >= lineOrder.length) return settings
   ;[lineOrder[index], lineOrder[target]] = [lineOrder[target], lineOrder[index]]
-  return { ...settings, lineOrder }
+  return lineOrder.some(isLongitudinalComparisonSlot)
+    ? { ...settings, comparisonLineOrder: lineOrder }
+    : { ...settings, lineOrder }
 }

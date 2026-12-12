@@ -39,6 +39,13 @@ describe('hydraulic profile project files', () => {
     const project = state()
     project.longitudinalProfileText = 'Distance\tValue\n0\t25'
     project.view = 'longitudinal'
+    project.longitudinalComparison = {
+      profileText: 'Distance\tValue\tDistance\tValue\n0\t25\t0\t28',
+      primaryCondition: 'proposed',
+      primarySelection: { ground: 2, wse: 0 },
+      comparisonSelection: { ground: 0, wse: 1 },
+    }
+    project.reviewedSources = { longitudinal: true }
     project.crossSectionCulverts = [{
       sectionId: 'profile-section-1',
       name: 'Box Culvert',
@@ -79,6 +86,9 @@ describe('hydraulic profile project files', () => {
     }
     project.settings.lineVisibility[2] = false
     project.settings.lineOrder = [1, 2, 0]
+    project.settings.comparisonLineOrder = [1, -1, 2, -2, 0]
+    project.settings.lineLabels = { longitudinal: { [-1]: 'EX Ground' } }
+    project.settings.comparisonLineOverrides = { [-1]: { visible: false, style: { color: '#375123', width: 3, dash: [6, 4] } } }
     project.settings.reverseCrossSectionAxis = true
     project.settings.reverseLongitudinalAxis = true
     project.settings.yMinimum = 71

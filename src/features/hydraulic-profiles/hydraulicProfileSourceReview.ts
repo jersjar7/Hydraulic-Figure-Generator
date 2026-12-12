@@ -5,7 +5,7 @@ export function checkHydraulicProfileSources(
   view: HydraulicProfileView,
   analysis: ReturnType<typeof useHydraulicProfileAnalysis>,
 ) {
-  const { parsedSummary, parsedProfile, parsedLongitudinal, dataset, longitudinalConfiguration } = analysis
+  const { parsedSummary, parsedProfile, parsedLongitudinal, parsedComparison, comparisonReview, dataset, longitudinalConfiguration } = analysis
   const longitudinal = view === 'longitudinal'
   const values = longitudinal ? parsedLongitudinal : parsedProfile
   const configuration = longitudinal ? longitudinalConfiguration : dataset.configuration
@@ -15,6 +15,18 @@ export function checkHydraulicProfileSources(
   const summaryIssue = !numberOfStations
     ? parsedSummary.warnings[0] ?? 'Add a Summary Table with station numbers.'
     : null
+  if (longitudinal && comparisonReview) {
+    const comparisonIssue = parsedComparison.value.length === 0
+      ? 'Add the second SMS Profile Values export with Distance and Value columns.'
+      : parsedComparison.warnings[0] ?? null
+    const inputIssue = valuesIssue ?? comparisonIssue
+    return {
+      inputIssues: { summary: summaryIssue, values: valuesIssue, comparison: parsedComparison.warnings[0] ?? null },
+      inputIssue,
+      reviewIssue: inputIssue ?? comparisonReview.issue,
+      configuration,
+    }
+  }
   const inputIssue = valuesIssue ?? (longitudinal ? null : summaryIssue)
 
   let reviewIssue = inputIssue
@@ -39,5 +51,5 @@ export function checkHydraulicProfileSources(
   if (!reviewIssue && !longitudinal && !dataset.sections.every((section) => section.station != null)) {
     reviewIssue = 'Check the Summary Table so every cross section has a station.'
   }
-  return { inputIssues: { summary: summaryIssue, values: valuesIssue }, inputIssue, reviewIssue, configuration }
+  return { inputIssues: { summary: summaryIssue, values: valuesIssue, comparison: null }, inputIssue, reviewIssue, configuration }
 }

@@ -21,12 +21,8 @@ export function buildHydraulicLongitudinalScene(
   options: Options,
 ): HydraulicLongitudinalScene | null {
   if (series.length === 0) return null
-  const warnings: string[] = []
   const configuration = options.configuration
   if (!configuration || configuration.definitions.length !== series.length) {
-    warnings.push(
-      `Longitudinal Profile Values contain ${series.length} series, but ${configuration?.definitions.length ?? 0} datasets are defined.`,
-    )
     return {
       conditionLabel: options.conditionLabel,
       stationStart: options.initialStation ?? 0,
@@ -35,7 +31,7 @@ export function buildHydraulicLongitudinalScene(
       surfaces: [],
       markers: [],
       culverts: options.culverts,
-      warnings,
+      warnings: [`Longitudinal Profile Values contain ${series.length} series, but ${configuration?.definitions.length ?? 0} datasets are defined.`],
     }
   }
   const definitions = configuration.definitions.toSorted((left, right) => left.slot - right.slot)
@@ -43,6 +39,13 @@ export function buildHydraulicLongitudinalScene(
     const definition = definitions[datasetSlot]
     return { ...source, datasetSlot, name: definition.name, kind: definition.kind }
   })
+  return buildHydraulicLongitudinalSceneFromLines(lines, options)
+}
+
+export function buildHydraulicLongitudinalSceneFromLines(
+  lines: HydraulicProfileLine[],
+  options: Omit<Options, 'configuration'>,
+): HydraulicLongitudinalScene {
   const finiteDistances = lines.flatMap(({ distances }) => distances.filter(Number.isFinite))
   const minimumDistance = finiteDistances.length > 0 ? Math.min(...finiteDistances) : 0
   const maximumDistance = finiteDistances.length > 0 ? Math.max(...finiteDistances) : 0
@@ -59,6 +62,6 @@ export function buildHydraulicLongitudinalScene(
     surfaces: lines.filter(({ kind }) => kind === 'wse'),
     markers: stationing.markers,
     culverts: options.culverts,
-    warnings,
+    warnings: [],
   }
 }

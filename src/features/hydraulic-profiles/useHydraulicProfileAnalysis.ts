@@ -1,12 +1,14 @@
 import { useMemo } from 'react'
 import { buildHydraulicProfileDataset, createHydraulicProfileDatasetConfiguration } from '../../core/hydraulic-profiles/buildHydraulicProfileDataset'
-import { buildHydraulicLongitudinalScene } from '../../core/hydraulic-profiles/buildHydraulicLongitudinalScene'
+import { buildHydraulicLongitudinalScene, buildHydraulicLongitudinalSceneFromLines } from '../../core/hydraulic-profiles/buildHydraulicLongitudinalScene'
+import { reviewLongitudinalComparison } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
 import {
   parseSmsProfileValues,
   parseSmsSummaryTable,
 } from '../../core/hydraulic-profiles/smsClipboard'
 import type {
   HydraulicLongitudinalCulvert,
+  HydraulicLongitudinalComparison,
   HydraulicProfileDatasetConfiguration,
   IngestNotice,
 } from '../../core/types'
@@ -16,6 +18,7 @@ type Options = {
   summaryText: string
   profileText: string
   longitudinalProfileText: string
+  longitudinalComparison?: HydraulicLongitudinalComparison
   datasetConfiguration: HydraulicProfileDatasetConfiguration | null
   longitudinalDatasetConfiguration?: HydraulicProfileDatasetConfiguration | null
   selectedSectionId: string
@@ -28,6 +31,7 @@ export function useHydraulicProfileAnalysis({
   summaryText,
   profileText,
   longitudinalProfileText,
+  longitudinalComparison,
   datasetConfiguration,
   longitudinalDatasetConfiguration,
   selectedSectionId,
@@ -46,6 +50,11 @@ export function useHydraulicProfileAnalysis({
     () => parseSmsProfileValues(longitudinalProfileText),
     [longitudinalProfileText],
   )
+  const comparisonText = longitudinalComparison?.profileText
+  const parsedComparison = useMemo(() => parseSmsProfileValues(comparisonText ?? ''), [comparisonText])
+  const comparisonReview = useMemo(() => longitudinalComparison
+    ? reviewLongitudinalComparison(parsedLongitudinal.value, parsedComparison.value, longitudinalComparison)
+    : null, [longitudinalComparison, parsedLongitudinal.value, parsedComparison.value])
   const dataset = useMemo(
     () => buildHydraulicProfileDataset(
       parsedProfile.value,
@@ -64,15 +73,24 @@ export function useHydraulicProfileAnalysis({
       ? createHydraulicProfileDatasetConfiguration(parsedLongitudinal.value.length)
       : null)
   }, [datasetConfiguration, longitudinalDatasetConfiguration, parsedLongitudinal.value.length])
-  const longitudinalCandidate = useMemo(
-    () => buildHydraulicLongitudinalScene(parsedLongitudinal.value, {
+  const longitudinalCandidate = useMemo(() => {
+    const options = {
       conditionLabel,
-      configuration: longitudinalConfiguration,
       summaryRows: parsedSummary.value,
       culverts: longitudinalCulverts,
       initialStation: longitudinalInitialStation,
-    }),
+    }
+    if (comparisonReview) {
+      return comparisonReview.issue ? null : buildHydraulicLongitudinalSceneFromLines(comparisonReview.lines, {
+        ...options, conditionLabel: 'Existing vs Proposed',
+      })
+    }
+    return buildHydraulicLongitudinalScene(parsedLongitudinal.value, {
+      ...options, configuration: longitudinalConfiguration,
+    })
+  },
     [
+      comparisonReview,
       conditionLabel,
       longitudinalConfiguration,
       longitudinalCulverts,
@@ -96,11 +114,16 @@ export function useHydraulicProfileAnalysis({
       current.push(...warnings(parsedLongitudinal.warnings))
       current.push(...warnings(longitudinalCandidate?.warnings ?? []))
     }
+    if (comparisonText?.trim()) current.push(...warnings(parsedComparison.warnings))
+    if (comparisonReview?.warning) current.push(...warnings([comparisonReview.warning]))
     return current
   }, [
+    comparisonText,
+    comparisonReview?.warning,
     dataset.warnings,
     longitudinalCandidate?.warnings,
     longitudinalProfileText,
+    parsedComparison.warnings,
     parsedLongitudinal.warnings,
     parsedProfile.warnings,
     parsedSummary.warnings,
@@ -112,6 +135,8 @@ export function useHydraulicProfileAnalysis({
     parsedSummary,
     parsedProfile,
     parsedLongitudinal,
+    parsedComparison,
+    comparisonReview,
     dataset,
     selectedSection,
     longitudinalCandidate,

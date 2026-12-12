@@ -1,8 +1,11 @@
 import { ListPlus, Plus, RotateCcw, Table2, TrendingUp, Trash2 } from 'lucide-react'
+import type { Dispatch, SetStateAction } from 'react'
 import type {
+  HydraulicLongitudinalComparison,
   HydraulicProfileDataset, HydraulicProfileDatasetConfiguration, HydraulicProfileLineKind,
   HydraulicProfileView, SmsProfileSeries, SmsSummaryRow,
 } from '../../core/types'
+import { LONGITUDINAL_CONDITIONS, type reviewLongitudinalComparison } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
 import { analyzeHydraulicProfileStationReferences } from '../../core/hydraulic-profiles/analyzeStationReferences'
 import { applyHydraulicProfileStationGround } from '../../core/hydraulic-profiles/applyHydraulicProfileMapping'
 import { resizeHydraulicProfileDatasetConfiguration } from '../../core/hydraulic-profiles/buildHydraulicProfileDataset'
@@ -10,6 +13,7 @@ import {
   createHydraulicProfilePresetConfiguration, HYDRAULIC_PROFILE_PRESETS, matchesHydraulicProfilePreset,
 } from './hydraulicProfilePresets'
 import { HydraulicProfileTextField } from './HydraulicProfileTextField'
+import { LongitudinalComparisonCondition, LongitudinalComparisonInput, LongitudinalComparisonReview } from './LongitudinalComparisonControls'
 
 type Props = {
   view: HydraulicProfileView
@@ -18,17 +22,20 @@ type Props = {
   summaryText: string
   profileText: string
   longitudinalProfileText: string
+  longitudinalComparison?: HydraulicLongitudinalComparison
+  comparisonReview: ReturnType<typeof reviewLongitudinalComparison> | null
   longitudinalSeries: SmsProfileSeries[]
   dataset: HydraulicProfileDataset
   summaryRows: SmsSummaryRow[]
   selectedSectionId: string
   issue: string | null
-  inputIssues: { summary: string | null; values: string | null }
+  inputIssues: { summary: string | null; values: string | null; comparison: string | null }
   initialStation: number | null
   onConditionLabelChange(value: string): void
   onSummaryTextChange(value: string): void
   onProfileTextChange(value: string): void
   onLongitudinalProfileTextChange(value: string): void
+  onLongitudinalComparisonChange: Dispatch<SetStateAction<HydraulicLongitudinalComparison | undefined>>
   onSelectedSectionChange(id: string): void
   onDatasetConfigurationChange(configuration: HydraulicProfileDatasetConfiguration): void
   onInitialStationChange(station: number | null): void
@@ -46,6 +53,18 @@ export function HydraulicProfileInputPanel(props: Props) {
   const { view, step, issue, summaryRows, summaryText, profileText, longitudinalProfileText, inputIssues, dataset } = props
   const longitudinal = view === 'longitudinal'
   const reviewing = step === 'review'
+  const { longitudinalComparison, comparisonReview, onLongitudinalComparisonChange } = props
+  const primaryExportLabel = longitudinalComparison?.primaryCondition
+    ? `${LONGITUDINAL_CONDITIONS[longitudinalComparison.primaryCondition]} SMS Profile Values`
+    : longitudinalComparison ? 'First SMS Profile Values' : 'Longitudinal SMS Profile Values'
+  const longitudinalField = <HydraulicProfileTextField
+    label={primaryExportLabel} inputKind="longitudinal-profile" value={longitudinalProfileText}
+    dropTitle="Add Longitudinal Profile Values .txt" dropTestId="longitudinal-profile-text-file-drop"
+    status={!inputIssues.values && <div className="profile-parse-status">
+      <TrendingUp size={16} />{props.longitudinalSeries.length} longitudinal series parsed
+    </div>}
+    issue={inputIssues.values} onChange={props.onLongitudinalProfileTextChange}
+  />
   const summaryField = <HydraulicProfileTextField
     label="SMS Summary Table" inputKind="summary" value={summaryText}
     dropTitle="Add Summary Table .txt" dropTestId="summary-text-file-drop"
@@ -58,25 +77,41 @@ export function HydraulicProfileInputPanel(props: Props) {
   return (
     <section className="profile-guide-card" aria-labelledby="profile-guide-title">
       <h2 id="profile-guide-title">{reviewing
-        ? longitudinal ? 'Review longitudinal datasets' : 'Review cross-section datasets'
+        ? longitudinal ? longitudinalComparison ? 'Review comparison profiles' : 'Review longitudinal datasets' : 'Review cross-section datasets'
         : longitudinal ? 'Build a longitudinal profile' : 'Build station cross sections'}</h2>
       <p>{reviewing ? 'Check names and roles against the SMS plot legend. Use feet for distances and elevations.'
-        : longitudinal ? 'Add the SMS plot export from one observation arc along the channel.'
+        : longitudinal ? longitudinalComparison
+          ? 'Export both conditions in feet from the same SMS observation arc and direction. Include ground and 100-year WSE in each export.'
+          : 'Add the SMS plot export from one observation arc along the channel.'
           : 'Add the Summary Table and the plot export from observation arcs across the channel.'}</p>
-      {reviewing ? <DatasetReview {...props} /> : longitudinal ? <>
-        <HydraulicProfileTextField
-          label="Longitudinal SMS Profile Values" inputKind="longitudinal-profile" value={longitudinalProfileText}
-          dropTitle="Add Longitudinal Profile Values .txt" dropTestId="longitudinal-profile-text-file-drop"
-          status={!inputIssues.values && <div className="profile-parse-status">
-            <TrendingUp size={16} />{props.longitudinalSeries.length} longitudinal series parsed
-          </div>}
-          issue={inputIssues.values} onChange={props.onLongitudinalProfileTextChange}
-        />
+      {reviewing ? longitudinal && longitudinalComparison && comparisonReview
+        ? <LongitudinalComparisonReview setup={longitudinalComparison} review={comparisonReview}
+          initialStation={props.initialStation} onInitialStationChange={props.onInitialStationChange}
+          onChange={onLongitudinalComparisonChange} />
+        : <DatasetReview {...props} /> : longitudinal ? <div className="profile-input-stack">
+        {longitudinalComparison ? <>
+          <LongitudinalComparisonCondition setup={longitudinalComparison} onChange={onLongitudinalComparisonChange} />
+          <div className="profile-required-inputs">
+            {longitudinalField}
+            <LongitudinalComparisonInput setup={longitudinalComparison} review={comparisonReview}
+              issue={inputIssues.comparison} onChange={onLongitudinalComparisonChange} />
+          </div>
+          <div><button type="button" className="button secondary compact" onClick={() => onLongitudinalComparisonChange(undefined)}>
+            Remove comparison source
+          </button></div>
+        </> : <>
+          {longitudinalField}
+          <div><button type="button" className="button secondary compact" onClick={() => onLongitudinalComparisonChange({
+            profileText: '',
+            primaryCondition: /^\s*proposed\b/i.test(props.conditionLabel) ? 'proposed'
+              : /^\s*existing\b/i.test(props.conditionLabel) ? 'existing' : null,
+          })}><Plus size={14} /> Add comparison source</button></div>
+        </>}
         <details className="profile-optional-input">
           <summary>Station markers from Summary Table (optional){summaryRows.length > 0 ? ` · ${summaryRows.length} stations` : ''}</summary>
           {summaryField}
         </details>
-      </> : (
+      </div> : (
         <div className="profile-required-inputs">
           {summaryField}
           <HydraulicProfileTextField
@@ -91,13 +126,13 @@ export function HydraulicProfileInputPanel(props: Props) {
         </div>
       )}
       <footer className="profile-guide-footer">
-        {reviewing && issue && <p role="status">{issue}</p>}
+        {(reviewing || longitudinalComparison && longitudinal) && issue && <p role="status">{issue}</p>}
         <div className="profile-guide-actions">
           {reviewing && <button type="button" className="button secondary" onClick={props.onInputs}>Back to inputs</button>}
           <button type="button" className="button primary" disabled={Boolean(issue)} onClick={props.onNext}>
             {reviewing ? 'Confirm source & open figure' : 'Review datasets'}
           </button>
-          {(summaryText || profileText || longitudinalProfileText) && <button className="button ghost compact"
+          {(summaryText || profileText || longitudinalProfileText || longitudinalComparison?.profileText) && <button className="button ghost compact"
             type="button" onClick={props.onReset}><RotateCcw size={14} /> Reset profile</button>}
         </div>
       </footer>

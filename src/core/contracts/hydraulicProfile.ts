@@ -75,6 +75,20 @@ export type HydraulicProfileScene = {
 
 export type HydraulicProfileView = 'cross-sections' | 'longitudinal'
 
+export type LongitudinalProfileCondition = 'existing' | 'proposed'
+
+export type LongitudinalProfileSelection = {
+  ground?: number
+  wse?: number
+}
+
+export type HydraulicLongitudinalComparison = {
+  profileText: string
+  primaryCondition: LongitudinalProfileCondition | null
+  primarySelection?: LongitudinalProfileSelection
+  comparisonSelection?: LongitudinalProfileSelection
+}
+
 export type HydraulicCulvertKind = 'box' | 'arch' | 'circle' | 'ellipse'
 
 export type HydraulicCrossSectionCulvert = {

@@ -96,7 +96,8 @@ export function HydraulicProfileSettingsPanel({
   const surfaces = view === 'longitudinal'
     ? longitudinalScene?.surfaces ?? []
     : profileSection?.surfaces ?? []
-  const primaryGroundSlot = profileSection?.primaryGround?.datasetSlot ?? grounds[0]?.datasetSlot ?? null
+  const primaryGroundSlot = view === 'longitudinal' ? grounds[0]?.datasetSlot ?? null
+    : profileSection?.primaryGround?.datasetSlot ?? grounds[0]?.datasetSlot ?? null
   const thalwegSlot = grounds.find(({ datasetSlot }) => datasetSlot === settings.earthFillGroundSlot)?.datasetSlot ?? primaryGroundSlot
   const text = hydraulicProfileTextStyles(settings, thalwegSlot == null ? undefined : hydraulicProfileLineStyle(settings, thalwegSlot).color)
   const changeTextStyle = (target: HydraulicProfileTextTarget, style: Partial<ChartTextStyle> | null) =>

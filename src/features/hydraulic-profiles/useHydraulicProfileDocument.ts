@@ -6,6 +6,7 @@ import {
 } from 'react'
 import type {
   HydraulicCrossSectionCulvert,
+  HydraulicLongitudinalComparison,
   HydraulicLongitudinalCulvert,
   HydraulicProfileDatasetConfiguration,
   HydraulicProfileView,
@@ -36,7 +37,10 @@ export function useHydraulicProfileDocument() {
           ? current.datasetConfiguration
           : null
         edited.reviewedSources = { ...current.reviewedSources, 'cross-sections': false }
-      } else if (key === 'longitudinalProfileText' || key === 'longitudinalDatasetConfiguration') {
+      } else if (key === 'longitudinalProfileText' || key === 'longitudinalDatasetConfiguration' || key === 'longitudinalComparison') {
+        if (key === 'longitudinalProfileText' && current.longitudinalComparison?.primarySelection) {
+          edited.longitudinalComparison = { ...current.longitudinalComparison, primarySelection: undefined }
+        }
         edited.reviewedSources = { ...current.reviewedSources, longitudinal: false }
       }
       return edited
@@ -62,6 +66,8 @@ export function useHydraulicProfileDocument() {
     setSummaryText: ((value) => setField('summaryText', value)) as Dispatch<SetStateAction<string>>,
     setProfileText: ((value) => setField('profileText', value)) as Dispatch<SetStateAction<string>>,
     setLongitudinalProfileText: ((value) => setField('longitudinalProfileText', value)) as Dispatch<SetStateAction<string>>,
+    setLongitudinalComparison: (value: SetStateAction<HydraulicLongitudinalComparison | undefined>) =>
+      setField('longitudinalComparison', value),
     setView: ((value) => setField('view', value)) as Dispatch<SetStateAction<HydraulicProfileView>>,
     setDatasetConfiguration: ((value) => setField('datasetConfiguration', value)) as Dispatch<SetStateAction<HydraulicProfileDatasetConfiguration | null>>,
     setLongitudinalDatasetConfiguration: (value: HydraulicProfileDatasetConfiguration | null) =>

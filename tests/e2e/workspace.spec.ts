@@ -1094,6 +1094,95 @@ test('one profile generation exposes every detected station and batch export', a
   await expect(savedFigures(page).getByRole('button', { name: 'Add current figure', exact: true })).toBeEnabled()
 })
 
+test('longitudinal comparison combines separate SMS files and keeps the edited figure after reopen', async ({ page }) => {
+  const projectName = 'Existing and Proposed longitudinal profiles'
+  await chooseTestProjectFolders(page, projectName)
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('.')
+  await openHydraulicProfiles(page)
+  await page.getByRole('tab', { name: 'Longitudinal profile', exact: true }).click()
+  const proposed = PROFILE_VALUES.replace(/^.+/, [
+    'Value: Proposed Ground', 'Value: 2-year', 'Value: PR 100YR', 'Value: 500-year', 'Value: 2080 100-year',
+  ].map((heading) => `Distance\t${heading}`).join('\t'))
+  await page.getByTestId('longitudinal-profile-text-file-drop').locator('input').setInputFiles({
+    name: 'Proposed Profile.txt', mimeType: 'text/plain', buffer: Buffer.from(proposed),
+  })
+  await profileStep(page, 'Review').click()
+  await applyProfilePreset(page, 'Proposed')
+  await page.getByLabel('Initial station (ft)').fill('1000')
+  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+
+  const canvas = page.getByLabel('Generated SMS hydraulic profile')
+  await page.getByRole('tab', { name: 'Axes', exact: true }).click()
+  await page.getByLabel('X minimum', { exact: true }).fill('1000')
+  await page.getByLabel('X maximum', { exact: true }).fill('1040')
+  await page.getByRole('tab', { name: 'Layout', exact: true }).click()
+  const title = page.getByRole('textbox', { name: 'Figure title', exact: true })
+  await title.fill('SR3 Fish Passage')
+  await dragChartLegend(page, canvas)
+  const single = await placeChartLabelAndArrow(page, canvas, 'SR3 crossing')
+
+  await profileStep(page, 'Inputs').click()
+  await page.getByRole('button', { name: 'Add comparison source' }).click()
+  await expect(page.getByLabel('Proposed SMS Profile Values', { exact: true })).toHaveValue(proposed)
+  await expect(page.getByRole('button', { name: 'Review datasets' })).toBeDisabled()
+  const existing = [
+    'Distance\tValue\tDistance\tValue',
+    '0\t56.125\t0\t53',
+    '17.5\t58\t22\t55',
+    '40\t62\t40\t58',
+  ].join('\n')
+  const transfer = await page.evaluateHandle((content) => {
+    const dataTransfer = new DataTransfer()
+    dataTransfer.items.add(new File([content], 'Existing Profile.txt', { type: 'text/plain' }))
+    return dataTransfer
+  }, existing)
+  await page.getByTestId('comparison-profile-text-file-drop').dispatchEvent('drop', { dataTransfer: transfer })
+  await expect(page.getByLabel('Existing SMS Profile Values', { exact: true })).toHaveValue(existing)
+  await page.getByRole('button', { name: 'Review datasets' }).click()
+  const ground = page.getByRole('combobox', { name: 'Existing ground', exact: true })
+  const water = page.getByRole('combobox', { name: 'Existing 100-year WSE', exact: true })
+  const confirm = page.getByRole('button', { name: 'Confirm source & open figure' })
+  await expect(page.getByRole('combobox', { name: 'Proposed ground', exact: true })).toHaveValue('0')
+  await expect(page.getByRole('combobox', { name: 'Proposed 100-year WSE', exact: true })).toHaveValue('2')
+  await expect(confirm).toBeDisabled()
+  await ground.selectOption('1')
+  await water.selectOption('1')
+  await expect(confirm).toBeDisabled()
+  await water.selectOption('0')
+  await confirm.click()
+
+  await expect.poll(async () => await chartImage(canvas) === single).toBe(false)
+  await page.getByRole('tab', { name: 'Lines', exact: true }).click()
+  for (const seriesLabel of ['Existing Ground', 'Existing 100-year WSE', 'Proposed Ground', 'Proposed 100-year WSE']) {
+    await expect(page.getByRole('button', { name: `Hide ${seriesLabel}`, exact: true })).toBeVisible()
+  }
+  await expect(page.getByRole('textbox', { name: /Series \d+ legend name/ })).toHaveCount(4)
+  await page.getByLabel('Existing 100-year WSE color', { exact: true }).fill('#4f397b')
+  await page.getByRole('button', { name: 'Move Existing 100-year WSE up', exact: true }).click()
+  await page.getByRole('tab', { name: 'Layout', exact: true }).click()
+  await expect(title).toHaveValue('SR3 Fish Passage')
+  await expect(page.getByRole('combobox', { name: 'Legend position', exact: true })).toHaveValue('custom')
+  await page.getByRole('tab', { name: 'Axes', exact: true }).click()
+  await expect(page.getByLabel('X minimum', { exact: true })).toHaveValue('1000')
+  await expect(page.getByLabel('X maximum', { exact: true })).toHaveValue('1040')
+  await expect(page.getByRole('button', { name: 'Canvas: layers', exact: true })).toHaveText(/Layers\s*2/)
+  const combined = await chartImage(canvas)
+  await saveTestProject(page, projectName)
+  await reopenTestProject(page)
+  await expect.poll(async () => await chartImage(canvas) === combined).toBe(true)
+  await page.getByRole('tab', { name: 'Lines', exact: true }).click()
+  await expect(page.getByLabel('Existing 100-year WSE color', { exact: true })).toHaveValue('#4f397b')
+  await expect(page.getByRole('textbox', { name: 'Series 3 legend name' })).toHaveValue('Existing 100-year WSE')
+  await profileStep(page, 'Export').click()
+  await verifyDirectFigureDownloads(page, combined, 'Download PNG')
+  await profileStep(page, 'Inputs').click()
+  await page.getByRole('button', { name: 'Remove comparison source' }).click()
+  await profileStep(page, 'Review').click()
+  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await expect.poll(async () => await chartImage(canvas) === single).toBe(true)
+})
+
 test('station thumbnails retain distinct structures and cropped chart exports after reopen', async ({ page }) => {
   const projectName = 'Station chart crop'
   await chooseTestProjectFolders(page, projectName)

@@ -8,6 +8,7 @@ import type {
   ChartLineStyle,
 } from '../../core/contracts/chartStyle'
 import { defaultChartTextStyles, resolveTextOverrides, type ChartTextStyle } from '../../core/figureTextStyle'
+import { isLongitudinalComparisonSlot, type LongitudinalComparisonSlot } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
 import {
   createDefaultLongitudinalStationingSettings,
   type HydraulicProfileView,
@@ -63,7 +64,9 @@ export type HydraulicProfileFigureSettings = {
   lineStyles: HydraulicProfileLineStyle[]
   lineVisibility: boolean[]
   lineOrder: number[]
+  comparisonLineOrder?: number[]
   lineLabels?: Partial<Record<HydraulicProfileView, Record<number, string>>>
+  comparisonLineOverrides?: Partial<Record<LongitudinalComparisonSlot, { style?: HydraulicProfileLineStyle; visible?: boolean }>>
   legendPosition: ChartLegendPosition
   legendPlacements?: ChartLegendPlacements
   legendBackgroundColor: string
@@ -108,6 +111,9 @@ export function hydraulicProfileTextStyles(settings: HydraulicProfileFigureSetti
 }
 
 export function defaultHydraulicProfileLineStyle(slot: number): HydraulicProfileLineStyle {
+  if (isLongitudinalComparisonSlot(slot)) {
+    return { color: slot === -1 ? '#5f7d3d' : '#168c9b', width: 2.5, dash: [10, 6] }
+  }
   return {
     color: LINE_COLORS[slot % LINE_COLORS.length],
     width: slot === 0 ? 3 : 2.25,
@@ -119,6 +125,9 @@ export function hydraulicProfileLineStyle(
   settings: HydraulicProfileFigureSettings,
   slot: number,
 ) {
+  if (isLongitudinalComparisonSlot(slot)) {
+    return settings.comparisonLineOverrides?.[slot]?.style ?? defaultHydraulicProfileLineStyle(slot)
+  }
   return settings.lineStyles[slot] ?? defaultHydraulicProfileLineStyle(slot)
 }
 

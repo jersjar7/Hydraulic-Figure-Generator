@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
 import { describe, it } from 'node:test'
-import { buildHydraulicLongitudinalScene } from '../src/core/hydraulic-profiles/buildHydraulicLongitudinalScene'
+import { buildHydraulicLongitudinalScene, buildHydraulicLongitudinalSceneFromLines } from '../src/core/hydraulic-profiles/buildHydraulicLongitudinalScene'
+import { reviewLongitudinalComparison } from '../src/core/hydraulic-profiles/longitudinalProfileComparison'
+import { parseSmsProfileValues } from '../src/core/hydraulic-profiles/smsClipboard'
 import {
   hydraulicCrossSectionCulvertPoints,
   hydraulicLongitudinalCulvertPoints,
@@ -31,6 +33,55 @@ const series: SmsProfileSeries[] = [
 ]
 
 describe('hydraulic longitudinal profiles', () => {
+  it('selects named 100-year curves from independent sources without resampling or changing station origin', () => {
+    const existing = parseSmsProfileValues([
+      'Distance\tValue: Ground\tDistance\tValue: EX 100YR\tDistance\tValue: EX 2080 100-year',
+      '0\t60\t0\t63.05\t0\t62',
+      '25\t61\t32\t-9999\t25\t63',
+      '\t\t48\t\t\t',
+      '80\t62\t80\t66\t80\t64',
+    ].join('\n')).value
+    const proposed = parseSmsProfileValues([
+      'Distance\tValue: PR 100-year WSE\tDistance\tValue: Ground',
+      '0\t62\t0\t59',
+      '34.125\t63.735\t31\t60',
+      '85\t65\t85\t62',
+    ].join('\n')).value
+    const review = reviewLongitudinalComparison(proposed, existing, {
+      profileText: '',
+      primaryCondition: 'proposed',
+    })
+    assert.equal(review.issue, null)
+    assert.equal(review.warning, null)
+    const scene = buildHydraulicLongitudinalSceneFromLines(review.lines, {
+      conditionLabel: 'Existing vs Proposed',
+      initialStation: 1000.25,
+      summaryRows: [],
+      culverts: [],
+    })
+    assert.equal(scene.stationStart, 1000.25)
+    assert.deepEqual(scene.lines.map(({ name, datasetSlot, distances, elevations }) => ({
+      name, datasetSlot, distances, elevations,
+    })), [
+      { name: 'Proposed Ground', datasetSlot: 1, distances: [0, 31, 85], elevations: [59, 60, 62] },
+      { name: 'Proposed 100-year WSE', datasetSlot: 0, distances: [0, 34.125, 85], elevations: [62, 63.735, 65] },
+      { name: 'Existing Ground', datasetSlot: -1, distances: [0, 25, 80], elevations: [60, 61, 62] },
+      { name: 'Existing 100-year WSE', datasetSlot: -2, distances: [0, 32, 48, 80], elevations: [63.05, null, null, 66] },
+    ])
+  })
+
+  it('requires verified roles for unnamed curves and flags disjoint ground ranges', () => {
+    const opposite = series.map((item) => ({ ...item, distances: [200, 250, 300] }))
+    const setup = { profileText: '', primaryCondition: 'existing' as const }
+    assert.match(reviewLongitudinalComparison(series, opposite, setup).issue ?? '', /Choose separate/)
+    const selection = { ground: 0, wse: 1 }
+    const reviewed = reviewLongitudinalComparison(series, opposite, {
+      ...setup, primarySelection: selection, comparisonSelection: selection,
+    })
+    assert.equal(reviewed.issue, null)
+    assert.match(reviewed.warning ?? '', /no overlapping distances/)
+  })
+
   it('auto-fits the reach regardless of the cross-section elevation crop', () => {
     const scene = buildHydraulicLongitudinalScene([
       { ...series[0], distances: [0, 380, 760], elevations: [52, 93, 85] },

@@ -100,11 +100,11 @@ export function parseSmsProfileValues(
       const distance = numeric(
         row[firstDataColumn + item.sourceIndex * 2],
       )
-      const elevation = numeric(
-        row[firstDataColumn + item.sourceIndex * 2 + 1],
-      )
+      const valueCell = row[firstDataColumn + item.sourceIndex * 2 + 1]
+      const elevation = numeric(valueCell)
       if (distance == null || distance === SMS_NO_DATA) continue
-      if (elevation == null) continue
+      // A measured distance with an empty Value cell represents a gap in this curve.
+      if (elevation == null && valueCell !== '') continue
       item.distances.push(distance)
       item.elevations.push(
         elevation === SMS_NO_DATA ? null : elevation,

@@ -4,11 +4,14 @@ import { parseChartMarkup } from '../../core/projectFiles/chartMarkupValidation'
 import { validTextOverrides } from '../../core/figureTextStyle'
 import type {
   HydraulicCrossSectionCulvert,
+  HydraulicLongitudinalComparison,
   HydraulicLongitudinalCulvert,
   HydraulicProfileDatasetConfiguration,
   HydraulicProfileDatasetDefinition,
   HydraulicProfileView,
+  LongitudinalProfileSelection,
 } from '../../core/types'
+import { isLongitudinalComparisonSlot } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
 import {
   createDefaultHydraulicProfileSettings,
   defaultHydraulicProfileLineStyle,
@@ -35,6 +38,7 @@ export type HydraulicProfileProjectState = {
   summaryText: string
   profileText: string
   longitudinalProfileText: string
+  longitudinalComparison?: HydraulicLongitudinalComparison
   view: HydraulicProfileView
   selectedSectionId: string
   crossSectionCulverts: HydraulicCrossSectionCulvert[]
@@ -64,6 +68,37 @@ function isLineStyle(value: unknown): value is HydraulicProfileLineStyle {
     && Number(style.width) > 0
     && Array.isArray(style.dash)
     && style.dash.every(Number.isFinite)
+}
+
+function isLongitudinalSelection(value: unknown): value is LongitudinalProfileSelection | undefined {
+  if (value === undefined) return true
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  return Object.entries(value).every(([role, index]) =>
+    (role === 'ground' || role === 'wse') && Number.isSafeInteger(index) && index >= 0)
+}
+
+function isLongitudinalComparison(value: unknown): value is HydraulicLongitudinalComparison {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const setup = value as Partial<HydraulicLongitudinalComparison>
+  return typeof setup.profileText === 'string'
+    && (setup.primaryCondition === null || setup.primaryCondition === 'existing' || setup.primaryCondition === 'proposed')
+    && isLongitudinalSelection(setup.primarySelection)
+    && isLongitudinalSelection(setup.comparisonSelection)
+}
+
+function isProfileLineSlot(slot: number) {
+  return Number.isSafeInteger(slot) && (slot >= 0 || isLongitudinalComparisonSlot(slot))
+}
+
+function isComparisonLineOverrides(value: unknown) {
+  if (value === undefined) return true
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  return Object.entries(value).every(([slot, entry]) =>
+    isLongitudinalComparisonSlot(Number(slot))
+    && String(Number(slot)) === slot
+    && entry && typeof entry === 'object' && !Array.isArray(entry)
+    && (entry.style === undefined || isLineStyle(entry.style))
+    && (entry.visible === undefined || typeof entry.visible === 'boolean'))
 }
 
 function isConfiguration(value: unknown): value is HydraulicProfileDatasetConfiguration {
@@ -110,9 +145,11 @@ function isDash(value: unknown): value is number[] {
   return Array.isArray(value) && value.every((item) => isFiniteNumber(item) && item >= 0)
 }
 
-function isLineLabelGroup(value: unknown): value is Record<number, string> {
+function isLineLabelGroup(value: unknown, longitudinal: boolean): value is Record<number, string> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
-    && Object.entries(value).every(([slot, label]) => /^(0|[1-9]\d*)$/.test(slot) && typeof label === 'string')
+    && Object.entries(value).every(([slot, label]) => typeof label === 'string'
+      && String(Number(slot)) === slot && isProfileLineSlot(Number(slot))
+      && (longitudinal || Number(slot) >= 0))
 }
 
 function isCrossSectionCulvert(value: unknown): value is HydraulicCrossSectionCulvert {
@@ -231,12 +268,18 @@ function hydrateSettings(
   const defaults = createDefaultHydraulicProfileSettings()
   const incomingStationing = incoming.longitudinalStationing
   const lineLabels = incoming.lineLabels
+  if (!isComparisonLineOverrides(incoming.comparisonLineOverrides)) throw new Error('Comparison line styles are malformed.')
+  if (incoming.comparisonLineOrder !== undefined && (
+    !Array.isArray(incoming.comparisonLineOrder)
+    || !incoming.comparisonLineOrder.every(isProfileLineSlot)
+    || new Set(incoming.comparisonLineOrder).size !== incoming.comparisonLineOrder.length
+  )) throw new Error('Comparison line order is malformed.')
   if (!validChartLegendPlacements(incoming.legendPlacements)) throw new Error('Profile legend placements are malformed.')
   if (!validTextOverrides(incoming.textStyles, PROFILE_TEXT_LABELS)) throw new Error('Profile text styles are malformed.')
   if (lineLabels !== undefined && (
     !lineLabels || typeof lineLabels !== 'object' || Array.isArray(lineLabels)
     || Object.entries(lineLabels).some(([view, labels]) =>
-      (view !== 'cross-sections' && view !== 'longitudinal') || !isLineLabelGroup(labels),
+      (view !== 'cross-sections' && view !== 'longitudinal') || !isLineLabelGroup(labels, view === 'longitudinal'),
     )
   )) throw new Error('Profile legend labels are malformed.')
   let lineStyles = Array.isArray(incoming.lineStyles)
@@ -362,6 +405,9 @@ export function parseHydraulicProfileProject(text: string): HydraulicProfileProj
     || typeof parsed.summaryText !== 'string'
     || typeof parsed.profileText !== 'string'
   ) throw new Error('The saved SMS profile inputs are malformed.')
+  if (parsed.longitudinalComparison !== undefined && !isLongitudinalComparison(parsed.longitudinalComparison)) {
+    throw new Error('The saved longitudinal comparison source is malformed.')
+  }
   if (parsed.version === 1 || parsed.version === 2) {
     const legacy = legacyConfiguration(parsed)
     return {
@@ -401,6 +447,7 @@ export function parseHydraulicProfileProject(text: string): HydraulicProfileProj
     summaryText: parsed.summaryText,
     profileText: parsed.profileText,
     longitudinalProfileText: typeof parsed.longitudinalProfileText === 'string' ? parsed.longitudinalProfileText : '',
+    ...(parsed.longitudinalComparison !== undefined ? { longitudinalComparison: parsed.longitudinalComparison } : {}),
     view: parsed.view === 'longitudinal' ? 'longitudinal' : 'cross-sections',
     selectedSectionId: typeof parsed.selectedSectionId === 'string' ? parsed.selectedSectionId : '',
     crossSectionCulverts,

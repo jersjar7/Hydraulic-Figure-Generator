@@ -32,6 +32,7 @@ export function HydraulicProfilesWorkspace() {
       summaryText,
       profileText,
       longitudinalProfileText,
+      longitudinalComparison,
       view,
       datasetConfiguration,
       longitudinalDatasetConfiguration,
@@ -45,6 +46,7 @@ export function HydraulicProfilesWorkspace() {
     setSummaryText,
     setProfileText,
     setLongitudinalProfileText,
+    setLongitudinalComparison,
     setView,
     setDatasetConfiguration,
     setLongitudinalDatasetConfiguration,
@@ -78,6 +80,7 @@ export function HydraulicProfilesWorkspace() {
     summaryText,
     profileText,
     longitudinalProfileText,
+    longitudinalComparison,
     datasetConfiguration,
     longitudinalDatasetConfiguration,
     selectedSectionId,
@@ -189,7 +192,7 @@ export function HydraulicProfilesWorkspace() {
       savedFigures={{ actions: reportActions, onPasteMarkup: figureOpen ? markup.addAnnotations : undefined }}
       figureLabel={hydraulicProfileFigure.label}
       comparisonDescription={[
-        conditionLabel.trim(),
+        view === 'longitudinal' && longitudinalComparison ? 'Existing vs Proposed' : conditionLabel.trim(),
         view === 'longitudinal' ? 'Longitudinal profile' : selectedSection ? `Station ${selectedSection.stationLabel}` : 'SMS Summary Table + Profile Values',
       ].filter(Boolean).join(' | ')}
       inputsCollapsed={false}
@@ -226,6 +229,8 @@ export function HydraulicProfilesWorkspace() {
           summaryText={summaryText}
           profileText={profileText}
           longitudinalProfileText={longitudinalProfileText}
+          longitudinalComparison={longitudinalComparison}
+          comparisonReview={analysis.comparisonReview}
           longitudinalSeries={analysis.parsedLongitudinal.value}
           dataset={view === 'longitudinal' ? { ...dataset, configuration: source.configuration } : dataset}
           summaryRows={parsedSummary.value}
@@ -234,6 +239,7 @@ export function HydraulicProfilesWorkspace() {
           onSummaryTextChange={setSummaryText}
           onProfileTextChange={setProfileText}
           onLongitudinalProfileTextChange={setLongitudinalProfileText}
+          onLongitudinalComparisonChange={setLongitudinalComparison}
           onSelectedSectionChange={setSelectedSectionId}
           onDatasetConfigurationChange={changeConfiguration}
           onReset={reset}
