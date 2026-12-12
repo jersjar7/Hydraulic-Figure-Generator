@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useState, type Dispatch, type PointerEventHandler, type SetStateAction } from 'react'
 import { chartAnnotations, chartPagePoint, chartPageView, type ChartMarkup } from '../../core/chartMarkup'
+import type { ChartLegendPlacement } from '../../core/contracts/chartStyle'
 import { createDefaultAnnotationSettings } from '../../core/defaults'
 import { hitTestAnnotationInView } from '../../core/map/annotationLayer'
 import type { MapFrame } from '../../core/map/view'
@@ -11,6 +12,7 @@ import { AnnotationSettingsPanel } from '../annotations/components/AnnotationSet
 import { createManualAnnotationMapTool } from '../annotations/manualAnnotationMapTool'
 import { useManualAnnotationController } from '../annotations/useManualAnnotationController'
 import { useCanvasInteractionRuntime } from '../map-interactions/useCanvasInteractionRuntime'
+import { createChartLegendDragTool, hitChartLegend, type ChartLegendDragTarget } from './chartLegendDrag'
 
 type CanvasHandler = PointerEventHandler<HTMLCanvasElement>
 type PointerHandlers = Partial<Record<'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onPointerLeave', CanvasHandler>>
@@ -24,10 +26,16 @@ type Options = {
   setMarkup: Dispatch<SetStateAction<ChartMarkup | undefined>>
   onOpenProperties(): void
   fallback?: PointerHandlers
+  legend?: ChartLegendDragTarget
+}
+
+function chartCanvasPoint(canvas: HTMLCanvasElement, clientX: number, clientY: number, frame: MapFrame) {
+  const rect = canvas.getBoundingClientRect()
+  return { x: (clientX - rect.left) * frame.width / rect.width, y: (clientY - rect.top) * frame.height / rect.height }
 }
 
 export function useChartMarkup({
-  enabled, keyboardEnabled, frame, figureKey, markup, setMarkup, onOpenProperties, fallback,
+  enabled, keyboardEnabled, frame, figureKey, markup, setMarkup, onOpenProperties, fallback, legend,
 }: Options) {
   const annotations = chartAnnotations(markup, figureKey)
   const setAnnotations = useCallback((update: SetStateAction<MapAnnotation[]>) => {
@@ -64,6 +72,7 @@ export function useChartMarkup({
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [preview, setPreview] = useState<MapAnnotation[] | null>(null)
   const [isDragging, setDragging] = useState(false)
+  const [legendPreview, setLegendPreview] = useState<ChartLegendPlacement>()
   const controller = useManualAnnotationController({
     annotationPositioning, annotations, sceneReady: enabled, annotationDefaults, panelView, placedView,
     editorView, tool, drawing: Boolean(annotationStart), selectedId, setAnnotations, setAnnotationDefaults,
@@ -74,11 +83,10 @@ export function useChartMarkup({
   const runtime = useCanvasInteractionRuntime({
     enabled,
     pointerInput: (event) => {
-      const { currentTarget: canvas } = event
-      const rect = canvas.getBoundingClientRect()
+      const point = chartCanvasPoint(event.currentTarget, event.clientX, event.clientY, frame)
       const screenPoint = {
-        x: Math.max(0, Math.min(frame.width, (event.clientX - rect.left) * frame.width / rect.width)),
-        y: Math.max(0, Math.min(frame.height, (event.clientY - rect.top) * frame.height / rect.height)),
+        x: Math.max(0, Math.min(frame.width, point.x)),
+        y: Math.max(0, Math.min(frame.height, point.y)),
       }
       return { screenPoint, mapPoint: chartPagePoint(screenPoint, frame) }
     },
@@ -93,7 +101,7 @@ export function useChartMarkup({
       },
       createAnnotation: controller.createAnnotation,
       commitAnnotationChange: controller.commitAnnotationChange,
-    })],
+    }), ...(legend && tool === 'select' ? [createChartLegendDragTool(frame, legend, setLegendPreview)] : [])],
   })
   const { clearHistory } = controller
   const { resetInteractions } = runtime
@@ -110,6 +118,7 @@ export function useChartMarkup({
 
   return {
     annotations,
+    legendPreview,
     addAnnotations: controller.addAnnotations,
     clearSelection: () => setSelectedId(null),
     renderDocument: { annotations: preview ?? annotations, selectedAnnotationId: selectedId },
@@ -117,16 +126,29 @@ export function useChartMarkup({
     panel: <AnnotationSettingsPanel {...controller} />,
     canvas: {
       'data-annotation-tool': enabled ? tool : undefined,
-      'data-annotation-dragging': isDragging ? true : undefined,
+      'data-annotation-dragging': isDragging || legendPreview ? true : undefined,
       onPointerDown: ((event) => {
-        if (!runtime.handlePointerDown(event)) fallback?.onPointerDown?.(event)
+        event.currentTarget.style.cursor = ''
+        if (event.button === 0 && !runtime.handlePointerDown(event)) fallback?.onPointerDown?.(event)
       }) as CanvasHandler,
       onPointerMove: ((event) => {
         runtime.handlePointerMove(event)
-        if (tool === 'select' && !isDragging) fallback?.onPointerMove?.(event)
+        if (tool !== 'select' || isDragging) {
+          event.currentTarget.style.cursor = ''
+          return
+        }
+        if (!legendPreview) {
+          if (event.currentTarget.style.cursor !== 'grabbing') event.currentTarget.style.cursor = ''
+          fallback?.onPointerMove?.(event)
+        }
+        if (legendPreview || hitChartLegend(legend?.bounds(), chartCanvasPoint(event.currentTarget, event.clientX, event.clientY, frame))) {
+          if (legendPreview || event.currentTarget.style.cursor !== 'grabbing') {
+            event.currentTarget.style.cursor = legendPreview ? 'grabbing' : 'grab'
+          }
+        }
       }) as CanvasHandler,
-      onPointerUp: ((event) => { runtime.handlePointerUp(event); fallback?.onPointerUp?.(event) }) as CanvasHandler,
-      onPointerCancel: ((event) => { runtime.handlePointerCancel(event); fallback?.onPointerCancel?.(event) }) as CanvasHandler,
+      onPointerUp: ((event) => { runtime.handlePointerUp(event); event.currentTarget.style.cursor = ''; fallback?.onPointerUp?.(event) }) as CanvasHandler,
+      onPointerCancel: ((event) => { runtime.handlePointerCancel(event); event.currentTarget.style.cursor = ''; fallback?.onPointerCancel?.(event) }) as CanvasHandler,
       onPointerLeave: fallback?.onPointerLeave,
     },
   }

@@ -10,6 +10,8 @@ import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspace
 import { CrossSectionMapViewPanel } from './CrossSectionMapViewPanel'
 import { formatStation } from '../../core/centerlineStationing'
 import type { ChartMarkup } from '../../core/chartMarkup'
+import { withChartLegendPlacement } from '../../core/chartStyle'
+import type { ChartPlotFrame } from '../chart-tools/chartCanvas'
 import type { WseAssessmentLine } from '../../core/types'
 import { useAssessmentWorkflow } from '../assessment-lines/useAssessmentWorkflow'
 import { ChartViewPanel } from '../chart-tools/ChartViewPanel'
@@ -78,7 +80,7 @@ export function CrossSectionWorkspace() {
     appendNotices,
   } = ui
   const canvasRef = useRef<HTMLCanvasElement>(null)
-
+  const legendBounds = useRef<ChartPlotFrame>(undefined)
   const baselineRun = runByScenario[baselineId] ?? 0
   const comparisonRun = runByScenario[comparisonId] ?? 0
   const assessmentRun = assessmentRunOverride !== null && engine.runOptions(assessmentId)[assessmentRunOverride]
@@ -94,7 +96,6 @@ export function CrossSectionWorkspace() {
     selectedStationLabelId: null,
     setCenterline: assessmentWorkflow.setCenterline,
   })
-
   const assessmentOptions = useMemo(() => {
     if (!assessmentLayers.stationedAssessmentLines) {
       return assessmentState.collection.lines
@@ -105,7 +106,6 @@ export function CrossSectionWorkspace() {
     assessmentLayers.stationedAssessmentLines,
     assessmentState.collection.lines,
   ])
-
   const labelForAssessmentLine = useCallback(
     (line: WseAssessmentLine) => {
       const stationed = assessmentLayers.stationedAssessmentLines?.items.find(
@@ -128,7 +128,6 @@ export function CrossSectionWorkspace() {
       setSettings((current) => ({ ...current, sectionName })),
   })
   const { selectedLine, selectedAssessmentLineId, drawingStart, drawing } = selection
-
   const generation = useCrossSectionGeneration({
     engine,
     baselineId,
@@ -163,10 +162,15 @@ export function CrossSectionWorkspace() {
     frame: CROSS_SECTION_FRAMES[settings.orientation], figureKey: selectedLine?.id,
     markup: chartMarkup, setMarkup: setChartMarkup,
     onOpenProperties: () => { setActiveSection('annotations'); setRightOpen(true) },
+    legend: {
+      bounds: () => legendBounds.current, onSelect: () => { setActiveSection('display'); setRightOpen(true) },
+      onChange: (placement) => setSettings((current) => ({
+        ...current, legendPlacements: withChartLegendPlacement(current.legendPlacements, selectedLine?.id, placement),
+      })),
+    },
   })
-
   const { mapVisible, mapPainted, mapRenderError } = useCrossSectionRendering({
-    canvasRef,
+    canvasRef, legendBounds, legendPreview: markup.legendPreview,
     view,
     chartScene: plotOpen ? chartScene : null,
     mapScene: mapOpen ? mapScene : null,
@@ -178,7 +182,6 @@ export function CrossSectionWorkspace() {
     selectedLine,
     ...markup.renderDocument,
   })
-
   const lifecycle = useCrossSectionWorkspaceLifecycle({
     reviewedComparison: ready ? reviewedComparison : undefined,
     restoreReview: (key) => { setReviewedComparison(key); setRequestedStep(null) },

@@ -5,6 +5,7 @@ import type {
   ChartLineStyle,
 } from '../../core/contracts/chartStyle'
 import { chartTextFont, type ChartTextStyle } from '../../core/figureTextStyle'
+import { chartLegendOrigin } from './chartLegendDrag'
 
 export type ChartPlotFrame = {
   left: number
@@ -208,12 +209,12 @@ export function drawChartLegend(
   const swatchWidth = Math.min(36, columnWidth * 0.45)
   const width = columnWidth * columns
   const height = rows * rowHeight + 18
-  const left = legend.position.endsWith('right')
-    ? plot.left + plot.width - width - 15
-    : plot.left + 15
-  const top = legend.position.startsWith('bottom')
-    ? plot.top + plot.height - height - 15
-    : plot.top + 15
+  const { left, top } = legend.placement
+    ? chartLegendOrigin(context.canvas, { width, height }, legend.placement)
+    : {
+        left: legend.position.endsWith('right') ? plot.left + plot.width - width - 15 : plot.left + 15,
+        top: legend.position.startsWith('bottom') ? plot.top + plot.height - height - 15 : plot.top + 15,
+      }
   roundedChartBox(
     context,
     left,

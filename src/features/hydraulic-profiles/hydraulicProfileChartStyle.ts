@@ -6,6 +6,7 @@ import type {
   ChartSeriesControl,
 } from '../../core/contracts/chartStyle'
 import type { HydraulicProfileLine, HydraulicProfileView } from '../../core/types'
+import { chartLegendPlacement, withChartLegendPlacement } from '../../core/chartStyle'
 import {
   defaultHydraulicProfileLineStyle,
   hydraulicProfileLineStyle,
@@ -29,10 +30,12 @@ export function hydraulicProfileChartLayout(
 
 export function hydraulicProfileChartLegend(
   settings: HydraulicProfileFigureSettings,
+  figureKey?: string,
 ): ChartLegendSettings {
   return {
     visible: settings.showLegend,
     position: settings.legendPosition,
+    placement: chartLegendPlacement(settings.legendPlacements, figureKey),
     backgroundColor: settings.legendBackgroundColor,
     backgroundOpacity: settings.legendBackgroundOpacity,
     borderColor: settings.legendBorderColor,
@@ -89,11 +92,13 @@ export function applyHydraulicProfileChartLayout(
 export function applyHydraulicProfileChartLegend(
   settings: HydraulicProfileFigureSettings,
   value: ChartLegendSettings,
+  figureKey?: string,
 ) {
   return {
     ...settings,
     showLegend: value.visible,
     legendPosition: value.position,
+    legendPlacements: withChartLegendPlacement(settings.legendPlacements, figureKey, value.placement),
     legendBackgroundColor: value.backgroundColor,
     legendBackgroundOpacity: value.backgroundOpacity,
     legendBorderColor: value.borderColor,

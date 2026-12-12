@@ -3,6 +3,8 @@ import {
   CHART_LINE_PATTERNS,
   type ChartAxesSettings,
   type ChartLayoutSettings,
+  type ChartLegendPlacement,
+  type ChartLegendPlacements,
   type ChartLegendSettings,
   type ChartLinePattern,
   type ChartLineStyle,
@@ -43,6 +45,31 @@ export function createDefaultChartLegendSettings(): ChartLegendSettings {
     backgroundOpacity: 0.94,
     borderColor: '#a9b4c2',
   }
+}
+
+export function chartLegendPlacement(placements: ChartLegendPlacements | undefined, figureKey?: string) {
+  return placements && figureKey && Object.hasOwn(placements, figureKey) ? placements[figureKey] : undefined
+}
+
+export function withChartLegendPlacement(
+  placements: ChartLegendPlacements | undefined,
+  figureKey: string | undefined,
+  placement: ChartLegendPlacement | undefined,
+): ChartLegendPlacements | undefined {
+  if (!figureKey) return placements
+  if (placement) return { ...placements, [figureKey]: placement }
+  if (!placements || !Object.hasOwn(placements, figureKey)) return placements
+  const next = { ...placements }
+  delete next[figureKey]
+  return Object.keys(next).length ? next : undefined
+}
+
+export function validChartLegendPlacements(placements: unknown) {
+  if (placements === undefined) return true
+  if (!placements || typeof placements !== 'object' || Array.isArray(placements)) return false
+  const fraction = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
+  return Object.entries(placements).every(([key, point]) =>
+    key.trim() && point && typeof point === 'object' && fraction(point.x) && fraction(point.y))
 }
 
 export function createDefaultChartAxesSettings(

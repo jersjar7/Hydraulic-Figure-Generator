@@ -79,6 +79,46 @@ async function openSavedFiguresWord(page: Page) {
 }
 
 const chartImage = (canvas: Locator) => canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL('image/png'))
+async function dragChartLegend(page: Page, canvas: Locator) {
+  await page.getByLabel('Legend fill', { exact: true }).fill('#ffe28b')
+  await page.getByLabel('Fill opacity', { exact: true }).fill('1')
+  const legendCenter = () => canvas.evaluate((element: HTMLCanvasElement) => {
+    const { width, height } = element
+    const copy = document.createElement('canvas')
+    copy.width = width
+    copy.height = height
+    const context = copy.getContext('2d', { willReadFrequently: true })!
+    context.drawImage(element, 0, 0)
+    const pixels = context.getImageData(0, 0, width, height).data
+    let left = width
+    let right = -1
+    let top = height
+    let bottom = -1
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (pixels[index] !== 255 || pixels[index + 1] !== 226 || pixels[index + 2] !== 139) continue
+      const pixel = index / 4
+      const x = pixel % width
+      const y = Math.floor(pixel / width)
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+    return right >= left ? { x: (left + right) / (2 * width), y: (top + bottom) / (2 * height) } : null
+  })
+  await expect.poll(legendCenter).not.toBeNull()
+  const start = (await legendCenter())!
+  const frame = (await canvas.boundingBox())!
+  const x = frame.x + start.x * frame.width
+  const y = frame.y + start.y * frame.height
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - frame.width * 0.24, y + frame.height * 0.15, { steps: 5 })
+  await expect.poll(async () => (await legendCenter())?.x).toBeLessThan(start.x - 0.20)
+  await page.mouse.up()
+  await expect(page.getByRole('combobox', { name: 'Legend position', exact: true })).toHaveValue('custom')
+}
+
 const pngDigest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 const chartPngDigest = (dataUrl: string) => pngDigest(Buffer.from(dataUrl.split(',')[1], 'base64'))
 
@@ -422,6 +462,7 @@ test('Cross-Section Comparison keeps chart markup through project reopen and PNG
   await page.getByRole('combobox', { name: 'Text to style', exact: true }).selectOption('axisTitles')
   await page.getByRole('spinbutton', { name: 'Text size (px)', exact: true }).fill('36')
   await expect.poll(() => chartImage(chart)).not.toBe(originalChart)
+  await dragChartLegend(page, chart)
   const marked = await placeChartLabelAndArrow(page, chart, 'Compare water levels here')
   await verifyMarkupKeyboardFocus(page, chart, 0.30, 0.20, 2)
 
@@ -435,6 +476,7 @@ test('Cross-Section Comparison keeps chart markup through project reopen and PNG
   await expect.poll(async () => await chartImage(chart) === marked).toBe(true)
   await page.getByRole('tab', { name: 'Display', exact: true }).click()
   await expect(page.getByRole('spinbutton', { name: 'Legend text size (px)', exact: true })).toHaveValue('34.5')
+  await expect(page.getByRole('combobox', { name: 'Legend position', exact: true })).toHaveValue('custom')
 
   await profileStep(page, 'Export').click()
   const png = page.waitForEvent('download')
@@ -985,6 +1027,7 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   await page.getByRole('button', { name: 'Reset legend text', exact: true }).click()
   await expect(legendSize).toHaveValue('16')
   await expect(page.getByLabel('Text size (px)', { exact: true })).toHaveValue('30')
+  await dragChartLegend(page, canvas)
   await page.getByRole('tab', { name: 'Structures', exact: true }).click()
   await expect(lowerStation).toHaveValue('920')
   await expect(upperStation).toHaveValue('940')
@@ -995,6 +1038,11 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   const download = await png
   expect(download.suggestedFilename()).toBe('Hydraulic_Longitudinal_Profile.png')
   expect(pngDigest(await readFile((await download.path())!))).toBe(chartPngDigest(marked))
+  await page.getByRole('tab', { name: 'Layout', exact: true }).click()
+  const legendPosition = page.getByRole('combobox', { name: 'Legend position', exact: true })
+  await legendPosition.selectOption('top-right')
+  await expect(legendPosition).toHaveValue('top-right')
+  await expect.poll(() => chartImage(canvas)).not.toBe(marked)
 })
 
 test('one profile generation exposes every detected station and batch export', async ({ page }) => {
@@ -1072,10 +1120,14 @@ test('station thumbnails retain distinct structures and cropped chart exports af
     }
     return { hasCulvert: inside > 30, outside }
   })).toEqual({ hasCulvert: true, outside: 0 })
+  await page.getByRole('tab', { name: 'Layout', exact: true }).click()
+  await dragChartLegend(page, canvas)
   const preview = await placeChartLabelAndArrow(page, canvas, 'Second station only')
   await verifyMarkupKeyboardFocus(page, canvas, 0.30, 0.20, 2)
   await page.getByRole('tab', { name: '1+00', exact: true }).click()
   await expect(page.getByRole('tab', { name: /^Placed/ })).toHaveText(/0/)
+  await page.getByRole('tab', { name: 'Layout', exact: true }).click()
+  await expect(page.getByRole('combobox', { name: 'Legend position', exact: true })).toHaveValue('top-right')
   await page.getByRole('tab', { name: 'Structures', exact: true }).click()
   await expect(page.getByLabel('Culvert at selected station')).toHaveValue('')
   await page.getByRole('tab', { name: '2+00', exact: true }).click()
@@ -1089,6 +1141,7 @@ test('station thumbnails retain distinct structures and cropped chart exports af
   await expect(page.getByLabel('Water fill opacity (%)', { exact: true })).toHaveValue('100')
   await expect(legendSize).toHaveValue('36.5')
   await expect(legendWeight).toHaveValue('700')
+  await expect(page.getByRole('combobox', { name: 'Legend position', exact: true })).toHaveValue('custom')
   await profileStep(page, 'Export').click()
   await verifyDirectFigureDownloads(page, preview, 'Download PNG')
   await page.getByText('Choose stations for Word (2 of 2)', { exact: true }).click()

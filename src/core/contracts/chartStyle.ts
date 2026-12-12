@@ -14,6 +14,8 @@ export const CHART_LEGEND_POSITIONS = [
 
 export type ChartLinePattern = (typeof CHART_LINE_PATTERNS)[number]
 export type ChartLegendPosition = (typeof CHART_LEGEND_POSITIONS)[number]
+export type ChartLegendPlacement = Readonly<{ x: number; y: number }>
+export type ChartLegendPlacements = Readonly<Record<string, ChartLegendPlacement>>
 export type ChartOrientation = 'landscape' | 'portrait'
 
 export type ChartLineStyle = {
@@ -30,6 +32,7 @@ export type ChartLayoutSettings = {
 export type ChartLegendSettings = {
   visible: boolean
   position: ChartLegendPosition
+  placement?: ChartLegendPlacement
   backgroundColor: string
   backgroundOpacity: number
   borderColor: string

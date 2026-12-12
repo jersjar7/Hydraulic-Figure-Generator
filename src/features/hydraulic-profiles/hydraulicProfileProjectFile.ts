@@ -17,7 +17,7 @@ import {
   type HydraulicProfileLineStyle,
 } from './hydraulicProfileSettings'
 import { HYDRAULIC_PROFILE_PRESETS } from './hydraulicProfilePresets'
-import { assertValidChartStyle } from '../../core/chartStyle'
+import { assertValidChartStyle, validChartLegendPlacements } from '../../core/chartStyle'
 import {
   hydraulicProfileChartAxes,
   hydraulicProfileChartLayout,
@@ -231,6 +231,7 @@ function hydrateSettings(
   const defaults = createDefaultHydraulicProfileSettings()
   const incomingStationing = incoming.longitudinalStationing
   const lineLabels = incoming.lineLabels
+  if (!validChartLegendPlacements(incoming.legendPlacements)) throw new Error('Profile legend placements are malformed.')
   if (!validTextOverrides(incoming.textStyles, PROFILE_TEXT_LABELS)) throw new Error('Profile text styles are malformed.')
   if (lineLabels !== undefined && (
     !lineLabels || typeof lineLabels !== 'object' || Array.isArray(lineLabels)

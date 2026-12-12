@@ -199,7 +199,7 @@ export function renderHydraulicLongitudinalDocument(
       })),
     ],
     plot,
-    hydraulicProfileChartLegend(settings),
+    hydraulicProfileChartLegend(settings, 'longitudinal'),
     axes.textColor,
     axes.fontSize,
     text.legend,

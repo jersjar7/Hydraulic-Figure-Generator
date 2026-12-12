@@ -26,6 +26,7 @@ import {
   type HydraulicProfileTextTarget,
 } from './hydraulicProfileSettings'
 import { HydraulicProfileStructuresPanel } from './HydraulicProfileStructuresPanel'
+import { hydraulicProfileSectionAnnotationKey } from './hydraulicProfileAnnotationKey'
 import {
   applyHydraulicProfileChartAxes,
   applyHydraulicProfileChartLayout,
@@ -88,6 +89,7 @@ export function HydraulicProfileSettingsPanel({
   const profileLines = view === 'longitudinal'
     ? longitudinalScene?.lines ?? []
     : profileSection?.lines ?? []
+  const figureKey = view === 'longitudinal' ? view : profileSection ? hydraulicProfileSectionAnnotationKey(profileSection) : undefined
   const grounds = view === 'longitudinal'
     ? longitudinalScene?.grounds ?? []
     : profileSection?.grounds ?? []
@@ -106,12 +108,12 @@ export function HydraulicProfileSettingsPanel({
         {section === 'layout' ? <>
           <ChartLayoutControls
             layout={hydraulicProfileChartLayout(settings)}
-            legend={hydraulicProfileChartLegend(settings)}
+            legend={hydraulicProfileChartLegend(settings, figureKey)}
             legendTextControls={<FigureTextFields prefix="Legend" style={text.legend}
               onChange={(style) => changeTextStyle('legend', style)}
               onReset={settings.textStyles?.legend ? () => changeTextStyle('legend', null) : undefined} />}
             onLayoutChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartLayout(current, value))}
-            onLegendChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartLegend(current, value))}
+            onLegendChange={(value) => onSettingsChange((current) => applyHydraulicProfileChartLegend(current, value, figureKey))}
           />
           <ChartTextControls labels={PROFILE_TEXT_LABELS} styles={text} overrides={settings.textStyles} onChange={changeTextStyle}
             targets={['title', 'subtitle', 'axisTitles', 'axisTicks', ...(view === 'longitudinal' ? ['station'] as const : ['thalweg', 'direction'] as const)]} />

@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import type { HydraulicLongitudinalScene, HydraulicProfileScene } from '../../core/types'
+import { withChartLegendPlacement } from '../../core/chartStyle'
 import type { LongitudinalStationLabelBounds } from '../chart-tools/longitudinalStationLabels'
 import type { ChartElementBounds } from '../chart-tools/chartCanvas'
 import { useChartMarkup } from '../chart-tools/useChartMarkup'
@@ -42,6 +43,13 @@ export function useHydraulicProfileCanvasEditor({ document, scene, longitudinalS
     markup: chartMarkup,
     setMarkup: document.setChartMarkup,
     onOpenProperties: onShowCallouts,
+    legend: {
+      bounds: () => elementBoundsRef.current?.legend,
+      onSelect: onShowLayout,
+      onChange: (placement) => document.setSettings((current) => ({
+        ...current, legendPlacements: withChartLegendPlacement(current.legendPlacements, figureKey, placement),
+      })),
+    },
     fallback: {
       ...stationLabelInteractions,
       onPointerDown: (event) => {
@@ -50,15 +58,20 @@ export function useHydraulicProfileCanvasEditor({ document, scene, longitudinalS
         const x = (event.clientX - frame.left) * canvas.width / frame.width
         const y = (event.clientY - frame.top) * canvas.height / frame.height
         const bounds = elementBoundsRef.current
-        if (bounds && [bounds.title, bounds.legend].some((box) => box && box.width > 0 &&
-          x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height)) {
+        const title = bounds?.title
+        if (title && title.width > 0 && x >= title.left && x <= title.left + title.width
+          && y >= title.top && y <= title.top + title.height) {
           onShowLayout()
         } else stationLabelInteractions.onPointerDown(event)
       },
     },
   })
   useHydraulicProfileRendering({
-    canvasRef, elementBoundsRef, longitudinalLabelBoundsRef, view, scene, longitudinalScene, settings, ...markup.renderDocument,
+    canvasRef, elementBoundsRef, longitudinalLabelBoundsRef, view, scene, longitudinalScene,
+    settings: markup.legendPreview
+      ? { ...settings, legendPlacements: withChartLegendPlacement(settings.legendPlacements, figureKey, markup.legendPreview) }
+      : settings,
+    ...markup.renderDocument,
   })
   return { canvasRef, markup }
 }

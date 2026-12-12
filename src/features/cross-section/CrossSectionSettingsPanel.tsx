@@ -260,14 +260,14 @@ export function CrossSectionSettingsPanel({
         <div className="cross-settings-stack">
           <ChartLayoutControls
             layout={crossSectionChartLayout(settings)}
-            legend={crossSectionChartLegend(settings)}
+            legend={crossSectionChartLegend(settings, selectedLine?.id)}
             legendTextControls={<FigureTextFields prefix="Legend" style={text.legend}
               onChange={(style) => changeTextStyle('legend', style)}
               onReset={settings.textStyles?.legend ? () => changeTextStyle('legend', null) : undefined} />}
             onLayoutChange={(value) => onSettingsChange((current) =>
               applyCrossSectionChartLayout(current, value))}
             onLegendChange={(value) => onSettingsChange((current) =>
-              applyCrossSectionChartLegend(current, value))}
+              applyCrossSectionChartLegend(current, value, selectedLine?.id))}
           />
           <ChartTextControls labels={CROSS_SECTION_TEXT_LABELS} styles={text} overrides={settings.textStyles} onChange={changeTextStyle}
             targets={['title', 'axisTitles', 'axisTicks', 'section', 'direction', 'averages', 'difference']} />

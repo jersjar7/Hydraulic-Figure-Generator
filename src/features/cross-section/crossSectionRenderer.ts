@@ -14,6 +14,7 @@ import {
   drawChartLabels,
   drawChartLegend,
   layoutChartPlot,
+  type ChartPlotFrame,
 } from '../chart-tools/chartCanvas'
 import {
   crossSectionChartAxes,
@@ -184,6 +185,7 @@ function drawDifferenceArrow(
 export function renderCrossSectionDocument(
   canvas: HTMLCanvasElement,
   document: CrossSectionRenderDocument,
+  onLegendBounds?: (bounds: ChartPlotFrame | undefined) => void,
 ): MapElementBounds[] {
   const { scene, settings } = document
   const frameSize = CROSS_SECTION_FRAMES[settings.orientation]
@@ -293,15 +295,16 @@ export function renderCrossSectionDocument(
       text.difference,
     )
   }
-  drawChartLegend(
+  const legend = drawChartLegend(
     context,
     series.filter((item) => item.visible).map((item) => ({ label: item.label, style: item.style })),
     plot,
-    crossSectionChartLegend(settings),
+    crossSectionChartLegend(settings, scene.line.id),
     axes.textColor,
     axes.fontSize,
     text.legend,
   )
+  onLegendBounds?.(legend)
   drawChartLabels(
     context,
     canvas,

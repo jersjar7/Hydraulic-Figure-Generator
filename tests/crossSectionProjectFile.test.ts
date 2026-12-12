@@ -36,6 +36,7 @@ describe('cross-section project files', () => {
     const state = projectState()
     state.settings.existingWseLabel = 'Baseline WSE'
     state.settings.legendPosition = 'bottom-left'
+    state.settings.legendPlacements = { 'manual-1': { x: 0.35, y: 0.2 } }
     state.settings.yMinimum = 12.5
     state.mapView = crossSectionMapViewChanges({
       ...createDefaultCrossSectionMapSettings(),

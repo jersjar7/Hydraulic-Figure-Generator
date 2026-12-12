@@ -1,6 +1,9 @@
 import { useEffect, useState, type RefObject } from 'react'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import type { ChartMarkupLayer } from '../../core/chartMarkup'
+import type { ChartLegendPlacement } from '../../core/contracts/chartStyle'
+import { withChartLegendPlacement } from '../../core/chartStyle'
+import type { ChartPlotFrame } from '../chart-tools/chartCanvas'
 import { createWseDifferenceRenderDocument } from '../../core/mapRenderer'
 import type {
   AssessmentMapLayer,
@@ -19,6 +22,8 @@ import { drawCrossSectionSelectionOverlay } from './crossSectionSelectionOverlay
 
 type Options = ChartMarkupLayer & {
   canvasRef: RefObject<HTMLCanvasElement | null>
+  legendBounds: RefObject<ChartPlotFrame | undefined>
+  legendPreview?: ChartLegendPlacement
   view: 'map' | 'chart'
   chartScene: HydraulicCrossSectionScene | null
   mapScene: WseDifferenceScene | null
@@ -32,6 +37,8 @@ type Options = ChartMarkupLayer & {
 
 export function useCrossSectionRendering({
   canvasRef,
+  legendBounds,
+  legendPreview,
   view,
   chartScene,
   mapScene,
@@ -48,11 +55,16 @@ export function useCrossSectionRendering({
   const [mapRenderError, setMapRenderError] = useState('')
   useEffect(() => {
     const canvas = canvasRef.current
+    legendBounds.current = undefined
     setMapRenderError('')
     if (view !== 'map' || !mapScene) setPainted(null)
     if (!canvas) return
     if (view === 'chart' && chartScene) {
-      renderCrossSectionDocument(canvas, { scene: chartScene, settings, annotations, selectedAnnotationId })
+      const previewSettings = legendPreview ? {
+        ...settings, legendPlacements: withChartLegendPlacement(settings.legendPlacements, chartScene.line.id, legendPreview),
+      } : settings
+      renderCrossSectionDocument(canvas, { scene: chartScene, settings: previewSettings, annotations, selectedAnnotationId },
+        (bounds) => { legendBounds.current = bounds })
       return
     }
     if (view !== 'map' || !mapScene) return
@@ -104,6 +116,8 @@ export function useCrossSectionRendering({
     canvasRef,
     chartScene,
     engine,
+    legendBounds,
+    legendPreview,
     mapScene,
     mapSettings,
     overlays,

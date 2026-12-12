@@ -4,6 +4,7 @@ import {
 } from '../../core/chartStyle'
 import type {
   ChartLegendPosition,
+  ChartLegendPlacements,
   ChartLineStyle,
 } from '../../core/contracts/chartStyle'
 import { defaultChartTextStyles, resolveTextOverrides, type ChartTextStyle } from '../../core/figureTextStyle'
@@ -63,6 +64,7 @@ export type CrossSectionFigureSettings = {
   frameColor: string
   frameWidth: number
   legendPosition: ChartLegendPosition
+  legendPlacements?: ChartLegendPlacements
   legendBackgroundColor: string
   legendBackgroundOpacity: number
   legendBorderColor: string

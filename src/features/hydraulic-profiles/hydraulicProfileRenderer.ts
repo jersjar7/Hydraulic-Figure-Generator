@@ -35,6 +35,7 @@ import {
   hydraulicProfileChartLegend,
   hydraulicProfileChartSeries,
 } from './hydraulicProfileChartStyle'
+import { hydraulicProfileSectionAnnotationKey } from './hydraulicProfileAnnotationKey'
 
 export const HYDRAULIC_PROFILE_FRAMES = {
   landscape: { width: 1500, height: 900 },
@@ -301,7 +302,7 @@ export function renderHydraulicProfileDocument(
       }] : []),
     ],
     plot,
-    hydraulicProfileChartLegend(settings),
+    hydraulicProfileChartLegend(settings, hydraulicProfileSectionAnnotationKey(scene.section)),
     axes.textColor,
     axes.fontSize,
     text.legend,

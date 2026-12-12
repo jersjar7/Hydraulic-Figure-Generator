@@ -45,18 +45,21 @@ export function ChartLayoutControls({
           {legendTextControls}
           <Field label="Legend position">
             <select
-              value={legend.position}
+              value={legend.placement ? 'custom' : legend.position}
               onChange={(event) => onLegendChange({
                 ...legend,
                 position: event.currentTarget.value as ChartLegendSettings['position'],
+                placement: undefined,
               })}
             >
               <option value="top-left">Top left</option>
               <option value="top-right">Top right</option>
               <option value="bottom-left">Bottom left</option>
               <option value="bottom-right">Bottom right</option>
+              {legend.placement && <option value="custom" disabled>Custom</option>}
             </select>
           </Field>
+          <p className="field-help">With Select active, drag the legend on the figure or choose a corner here.</p>
           <CompactFieldGrid>
             <Field label="Legend fill">
               <input

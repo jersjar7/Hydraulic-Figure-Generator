@@ -5,6 +5,7 @@ import type {
   ChartLineStyle,
   ChartSeriesControl,
 } from '../../core/contracts/chartStyle'
+import { chartLegendPlacement, withChartLegendPlacement } from '../../core/chartStyle'
 import { runDisplayName } from '../../core/hydraulics/runDisplayName'
 import type { RunSelection } from '../../core/types'
 import {
@@ -63,10 +64,12 @@ export function crossSectionChartLayout(
 
 export function crossSectionChartLegend(
   settings: CrossSectionFigureSettings,
+  figureKey?: string,
 ): ChartLegendSettings {
   return {
     visible: settings.showLegend,
     position: settings.legendPosition,
+    placement: chartLegendPlacement(settings.legendPlacements, figureKey),
     backgroundColor: settings.legendBackgroundColor,
     backgroundOpacity: settings.legendBackgroundOpacity,
     borderColor: settings.legendBorderColor,
@@ -119,11 +122,13 @@ export function applyCrossSectionChartLayout(
 export function applyCrossSectionChartLegend(
   settings: CrossSectionFigureSettings,
   value: ChartLegendSettings,
+  figureKey?: string,
 ): CrossSectionFigureSettings {
   return {
     ...settings,
     showLegend: value.visible,
     legendPosition: value.position,
+    legendPlacements: withChartLegendPlacement(settings.legendPlacements, figureKey, value.placement),
     legendBackgroundColor: value.backgroundColor,
     legendBackgroundOpacity: value.backgroundOpacity,
     legendBorderColor: value.borderColor,

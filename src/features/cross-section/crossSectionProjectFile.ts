@@ -13,7 +13,7 @@ import {
   CROSS_SECTION_TEXT_LABELS,
   type CrossSectionFigureSettings,
 } from './crossSectionSettings'
-import { assertValidChartStyle } from '../../core/chartStyle'
+import { assertValidChartStyle, validChartLegendPlacements } from '../../core/chartStyle'
 import { assessmentWorkflow } from '../../core/projectFiles/documentValidation'
 import type { PersistedAssessmentWorkflow } from '../assessment-lines/useAssessmentWorkflow'
 import {
@@ -72,6 +72,7 @@ function hydrateSettings(value: unknown): CrossSectionFigureSettings {
     throw new Error('Cross-section settings are missing.')
   }
   const incoming = value as Partial<CrossSectionFigureSettings>
+  if (!validChartLegendPlacements(incoming.legendPlacements)) throw new Error('Cross-section legend placements are malformed.')
   if (!validTextOverrides(incoming.textStyles, CROSS_SECTION_TEXT_LABELS)) {
     throw new Error('Cross-section text styles are malformed.')
   }

@@ -69,6 +69,10 @@ describe('hydraulic profile project files', () => {
       dash: [10, 6],
     }]
     project.settings.legendPosition = 'bottom-right'
+    project.settings.legendPlacements = {
+      longitudinal: { x: 0.62, y: 0.18 },
+      'station:profile-section-1:1047': { x: 0.15, y: 0.54 },
+    }
     project.settings.textStyles = {
       legend: { size: 36.5, family: 'Georgia', weight: 700, color: '#19324d' },
       station: { size: 26 },
