@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { buildHydraulicProfileDataset, createHydraulicProfileDatasetConfiguration } from '../../core/hydraulic-profiles/buildHydraulicProfileDataset'
 import { buildHydraulicLongitudinalScene, buildHydraulicLongitudinalSceneFromLines } from '../../core/hydraulic-profiles/buildHydraulicLongitudinalScene'
-import { reviewLongitudinalComparison } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
+import { applySmsProfileHeaderNames, prepareLongitudinalComparison } from './hydraulicProfileSetupAnalysis'
 import {
   parseSmsProfileValues,
   parseSmsSummaryTable,
@@ -14,7 +14,7 @@ import type {
 } from '../../core/types'
 
 type Options = {
-  conditionLabel: string
+  longitudinalConditionLabel: string
   summaryText: string
   profileText: string
   longitudinalProfileText: string
@@ -27,7 +27,7 @@ type Options = {
 }
 
 export function useHydraulicProfileAnalysis({
-  conditionLabel,
+  longitudinalConditionLabel,
   summaryText,
   profileText,
   longitudinalProfileText,
@@ -52,30 +52,36 @@ export function useHydraulicProfileAnalysis({
   )
   const comparisonText = longitudinalComparison?.profileText
   const parsedComparison = useMemo(() => parseSmsProfileValues(comparisonText ?? ''), [comparisonText])
-  const comparisonReview = useMemo(() => longitudinalComparison
-    ? reviewLongitudinalComparison(parsedLongitudinal.value, parsedComparison.value, longitudinalComparison)
-    : null, [longitudinalComparison, parsedLongitudinal.value, parsedComparison.value])
-  const dataset = useMemo(
-    () => buildHydraulicProfileDataset(
-      parsedProfile.value,
-      parsedSummary.value,
-      { datasetConfiguration },
-    ),
-    [datasetConfiguration, parsedProfile.value, parsedSummary.value],
-  )
+  const dataset = useMemo(() => {
+    const configuration = applySmsProfileHeaderNames(datasetConfiguration, parsedProfile.value)
+    const build = (configuration: HydraulicProfileDatasetConfiguration | null) =>
+      buildHydraulicProfileDataset(parsedProfile.value, parsedSummary.value, { datasetConfiguration: configuration })
+    const initial = build(configuration)
+    const grounds = configuration?.definitions.filter(({ kind }) => kind === 'ground')
+    if (configuration && initial.mappingStatus.referenceSlot == null && grounds?.length === 1) {
+      return build({ ...configuration, stationReferenceSlot: grounds[0].slot })
+    }
+    return initial
+  }, [datasetConfiguration, parsedProfile.value, parsedSummary.value])
   const selectedSection = useMemo(
     () => dataset.sections.find(({ id }) => id === selectedSectionId) ?? null,
     [dataset.sections, selectedSectionId],
   )
-  const longitudinalConfiguration = useMemo(() => {
+  const rawLongitudinalConfiguration = useMemo(() => {
     const saved = longitudinalDatasetConfiguration === undefined ? datasetConfiguration : longitudinalDatasetConfiguration
     return saved ?? (parsedLongitudinal.value.length
       ? createHydraulicProfileDatasetConfiguration(parsedLongitudinal.value.length)
       : null)
   }, [datasetConfiguration, longitudinalDatasetConfiguration, parsedLongitudinal.value.length])
+  const longitudinalConfiguration = useMemo(() =>
+    applySmsProfileHeaderNames(rawLongitudinalConfiguration, parsedLongitudinal.value),
+  [rawLongitudinalConfiguration, parsedLongitudinal.value])
+  const comparisonReview = useMemo(() => longitudinalComparison
+    ? prepareLongitudinalComparison(parsedLongitudinal.value, parsedComparison.value, longitudinalComparison, rawLongitudinalConfiguration)
+    : null, [longitudinalComparison, parsedLongitudinal.value, parsedComparison.value, rawLongitudinalConfiguration])
   const longitudinalCandidate = useMemo(() => {
     const options = {
-      conditionLabel,
+      conditionLabel: longitudinalConditionLabel,
       summaryRows: parsedSummary.value,
       culverts: longitudinalCulverts,
       initialStation: longitudinalInitialStation,
@@ -91,7 +97,7 @@ export function useHydraulicProfileAnalysis({
   },
     [
       comparisonReview,
-      conditionLabel,
+      longitudinalConditionLabel,
       longitudinalConfiguration,
       longitudinalCulverts,
       longitudinalInitialStation,

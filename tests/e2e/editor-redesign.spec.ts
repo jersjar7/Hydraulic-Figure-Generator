@@ -36,7 +36,7 @@ test('project setup floats over a persistent canvas and the dropdown replaces th
   await expect(canvas).toHaveClass(/is-visible/)
   await expect(page.locator('.project-editor-surface')).not.toHaveAttribute('inert')
   await page.getByLabel('Workspace', { exact: true }).selectOption('hydraulic-profiles-sections')
-  await expect(page.getByRole('heading', { name: 'Build station cross sections' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Set up cross sections' })).toBeVisible()
 })
 
 test('laptop editor keeps tools discoverable and supports precise undoable markup', async ({ page }, testInfo) => {

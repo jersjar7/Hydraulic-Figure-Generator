@@ -21,14 +21,17 @@ import { useHydraulicProfileGeneration } from './useHydraulicProfileGeneration'
 import { useHydraulicProfileCanvasEditor } from './useHydraulicProfileCanvasEditor'
 import { useHydraulicProfilesWorkspaceUi } from './useHydraulicProfilesWorkspaceUi'
 import { HydraulicProfileGuideNavigation, type ProfileGuideStep } from './HydraulicProfileGuideNavigation'
-import { checkHydraulicProfileSources } from './hydraulicProfileSourceReview'
+import { checkHydraulicProfileInputs } from './hydraulicProfileInputStatus'
 import { parseHydraulicProfileProject } from './hydraulicProfileProjectFile'
+import { hydraulicProfileCondition } from './hydraulicProfilePresets'
 
 export function HydraulicProfilesWorkspace() {
   const { reportAssembly, hydraulicProfiles, projectCommands } = useHydraulicProjectWorkspace()
   const {
     snapshot: {
       conditionLabel,
+      longitudinalConditionLabel,
+      profileConditions,
       summaryText,
       profileText,
       longitudinalProfileText,
@@ -43,6 +46,7 @@ export function HydraulicProfilesWorkspace() {
       settings,
     },
     setConditionLabel,
+    selectPreset,
     setSummaryText,
     setProfileText,
     setLongitudinalProfileText,
@@ -50,7 +54,7 @@ export function HydraulicProfilesWorkspace() {
     setView,
     setDatasetConfiguration,
     setLongitudinalDatasetConfiguration,
-    confirmSourceReview,
+    markFigureReady,
     setSelectedSectionId,
     setCrossSectionCulverts,
     setLongitudinalCulverts,
@@ -72,15 +76,25 @@ export function HydraulicProfilesWorkspace() {
     appendNotices,
     resetForProject,
   } = ui
-  const [requestedStep, setRequestedStep] = useState<ProfileGuideStep | null>(null)
+  const revision = hydraulicProfiles.hydrationRevision
+  const [navigation, setNavigation] = useState<{ revision: number; step: ProfileGuideStep | null }>({ revision, step: null })
+  const requestedStep = navigation.revision === revision ? navigation.step : null
+  const setRequestedStep = (step: ProfileGuideStep | null) => setNavigation({ revision, step })
   const [previewZoom, setPreviewZoom] = useState(1)
-
+  const longitudinal = view === 'longitudinal'
+  const activeLabel = longitudinal ? longitudinalConditionLabel ?? (longitudinalProfileText ? conditionLabel : '') : conditionLabel
+  const configuration = longitudinal ? (longitudinalDatasetConfiguration === undefined
+    ? datasetConfiguration : longitudinalDatasetConfiguration) : datasetConfiguration
+  const condition = profileConditions?.[view] ?? ((longitudinal && longitudinalComparison?.primaryCondition)
+    || hydraulicProfileCondition(activeLabel, configuration))
+  const comparison = longitudinalComparison?.enabled === false ? undefined : longitudinalComparison
+  const activeComparison = comparison?.primaryCondition === null ? { ...comparison, primaryCondition: condition } : comparison
   const analysis = useHydraulicProfileAnalysis({
-    conditionLabel,
+    longitudinalConditionLabel: longitudinalConditionLabel ?? conditionLabel,
     summaryText,
     profileText,
     longitudinalProfileText,
-    longitudinalComparison,
+    longitudinalComparison: activeComparison,
     datasetConfiguration,
     longitudinalDatasetConfiguration,
     selectedSectionId,
@@ -93,11 +107,10 @@ export function HydraulicProfilesWorkspace() {
     selectedSection,
     longitudinalCandidate,
   } = analysis
-  const source = checkHydraulicProfileSources(view, analysis)
-  const reviewed = Boolean(reviewedSources?.[view] && !source.reviewIssue)
-  const step = source.inputIssue ? 'inputs'
-    : requestedStep === null ? reviewed ? 'figure' : 'inputs'
-    : (requestedStep === 'figure' || requestedStep === 'export') && !reviewed ? 'review' : requestedStep
+  const source = checkHydraulicProfileInputs(view, analysis)
+  const figureReady = Boolean(reviewedSources?.[view] && !source.figureIssue)
+  const desiredStep = requestedStep ?? (figureReady ? 'figure' : 'setup')
+  const step = (desiredStep === 'figure' || desiredStep === 'export') && !figureReady ? 'inputs' : desiredStep
   const figureOpen = step === 'figure' || step === 'export'
   const changeConfiguration = view === 'longitudinal' ? setLongitudinalDatasetConfiguration : setDatasetConfiguration
   const generation = useHydraulicProfileGeneration({
@@ -173,16 +186,16 @@ export function HydraulicProfilesWorkspace() {
       : current.filter(({ sectionId }) => sectionId !== selectedSection.id))
   }
   const navigate = (next: ProfileGuideStep) => {
-    if (next === 'review' && source.inputIssue) return
-    if ((next === 'figure' || next === 'export') && !reviewed) return
+    if ((next === 'figure' || next === 'export') && !figureReady) return
+    if (next === 'inputs' && !configuration) selectPreset(view, condition)
     setRequestedStep(next)
     if (next === 'export') setActiveSection('export')
     if (next === 'figure') setActiveSection('layout')
     setRightOpen(next === 'export')
   }
-  const confirmSource = () => {
-    if (source.reviewIssue) return
-    confirmSourceReview(view)
+  const openFigure = () => {
+    if (source.figureIssue) return
+    markFigureReady(view)
     setRequestedStep('figure')
     setActiveSection('layout')
   }
@@ -192,7 +205,7 @@ export function HydraulicProfilesWorkspace() {
       savedFigures={{ actions: reportActions, onPasteMarkup: figureOpen ? markup.addAnnotations : undefined }}
       figureLabel={hydraulicProfileFigure.label}
       comparisonDescription={[
-        view === 'longitudinal' && longitudinalComparison ? 'Existing vs Proposed' : conditionLabel.trim(),
+        longitudinal && activeComparison ? 'Existing vs Proposed' : activeLabel.trim(),
         view === 'longitudinal' ? 'Longitudinal profile' : selectedSection ? `Station ${selectedSection.stationLabel}` : 'SMS Summary Table + Profile Values',
       ].filter(Boolean).join(' | ')}
       inputsCollapsed={false}
@@ -215,7 +228,7 @@ export function HydraulicProfilesWorkspace() {
       }}
       projectPanel={null}
       workflowContent={<HydraulicProfileGuideNavigation
-        view={view} step={step} canReview={!source.inputIssue} reviewed={reviewed}
+        view={view} step={step} figureReady={figureReady}
         onStep={navigate} onView={changeView} onDownload={step === 'figure' ? output.download : undefined}
       />}
       mapContent={figureOpen
@@ -225,17 +238,18 @@ export function HydraulicProfilesWorkspace() {
           key={`${view}-${step}`}
           view={view}
           step={step}
-          conditionLabel={conditionLabel}
+          condition={condition} conditionLabel={activeLabel} configuration={configuration}
           summaryText={summaryText}
           profileText={profileText}
           longitudinalProfileText={longitudinalProfileText}
-          longitudinalComparison={longitudinalComparison}
+          longitudinalComparison={activeComparison ?? longitudinalComparison}
           comparisonReview={analysis.comparisonReview}
           longitudinalSeries={analysis.parsedLongitudinal.value}
-          dataset={view === 'longitudinal' ? { ...dataset, configuration: source.configuration } : dataset}
+          dataset={dataset}
           summaryRows={parsedSummary.value}
           selectedSectionId={selectedSectionId}
-          onConditionLabelChange={setConditionLabel}
+          onPresetChange={(id) => selectPreset(view, id)}
+          onConditionLabelChange={(label) => setConditionLabel(view, label)}
           onSummaryTextChange={setSummaryText}
           onProfileTextChange={setProfileText}
           onLongitudinalProfileTextChange={setLongitudinalProfileText}
@@ -243,14 +257,14 @@ export function HydraulicProfilesWorkspace() {
           onSelectedSectionChange={setSelectedSectionId}
           onDatasetConfigurationChange={changeConfiguration}
           onReset={reset}
-          issue={step === 'inputs' ? source.inputIssue : source.reviewIssue}
+          issue={source.figureIssue}
           inputIssues={source.inputIssues}
           initialStation={settings.longitudinalStationing.initialStation}
           onInitialStationChange={(initialStation) => setSettings((current) => ({
             ...current, longitudinalStationing: { ...current.longitudinalStationing, initialStation },
           }))}
-          onNext={step === 'inputs' ? () => navigate('review') : confirmSource}
-          onInputs={() => navigate('inputs')}
+          onNext={step === 'setup' ? () => navigate('inputs') : openFigure}
+          onBack={() => navigate('setup')}
         />
       )}
       settingsContent={activeSection === 'annotations' ? markup.panel : activeSection === 'view' ? (

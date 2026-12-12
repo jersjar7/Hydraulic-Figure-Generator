@@ -84,6 +84,7 @@ export type LongitudinalProfileSelection = {
 
 export type HydraulicLongitudinalComparison = {
   profileText: string
+  enabled?: boolean
   primaryCondition: LongitudinalProfileCondition | null
   primarySelection?: LongitudinalProfileSelection
   comparisonSelection?: LongitudinalProfileSelection

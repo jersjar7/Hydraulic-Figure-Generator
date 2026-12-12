@@ -39,6 +39,8 @@ describe('hydraulic profile project files', () => {
     const project = state()
     project.longitudinalProfileText = 'Distance\tValue\n0\t25'
     project.view = 'longitudinal'
+    project.longitudinalConditionLabel = 'Proposed profile'
+    project.profileConditions = { 'cross-sections': 'existing', longitudinal: 'proposed' }
     project.longitudinalComparison = {
       profileText: 'Distance\tValue\tDistance\tValue\n0\t25\t0\t28',
       primaryCondition: 'proposed',

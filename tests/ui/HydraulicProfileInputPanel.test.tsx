@@ -18,7 +18,9 @@ function panelProps(overrides: Partial<ComponentProps<typeof HydraulicProfileInp
   return {
     step: 'inputs' as const,
     view: 'cross-sections' as const,
+    condition: 'proposed' as const,
     conditionLabel: '',
+    configuration: null,
     summaryText: '',
     profileText: '',
     longitudinalProfileText: '',
@@ -30,6 +32,7 @@ function panelProps(overrides: Partial<ComponentProps<typeof HydraulicProfileInp
     issue: null,
     inputIssues: { summary: null, values: null, comparison: null },
     initialStation: null,
+    onPresetChange: vi.fn(),
     onConditionLabelChange: vi.fn(),
     onSummaryTextChange: vi.fn(),
     onProfileTextChange: vi.fn(),
@@ -39,16 +42,18 @@ function panelProps(overrides: Partial<ComponentProps<typeof HydraulicProfileInp
     onDatasetConfigurationChange: vi.fn(),
     onInitialStationChange: vi.fn(),
     onNext: vi.fn(),
-    onInputs: vi.fn(),
+    onBack: vi.fn(),
     onReset: vi.fn(),
     ...overrides,
   }
 }
 
-function reviewProps() {
+function setupProps() {
   const configuration = createHydraulicProfilePresetConfiguration('existing')
   return panelProps({
-    step: 'review',
+    step: 'setup',
+    condition: 'existing',
+    configuration,
     dataset: buildHydraulicProfileDataset(series, summaryRows, { datasetConfiguration: configuration }),
     summaryRows,
     selectedSectionId: 'profile-section-1',
@@ -62,7 +67,7 @@ describe('HydraulicProfileInputPanel', () => {
     render(<HydraulicProfileInputPanel {...props} />)
     expect(screen.getByLabelText('SMS Summary Table')).toBeVisible()
     expect(screen.getByLabelText('SMS Profile Values')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Review datasets' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Next · Open figure' })).toBeDisabled()
 
     const profileFile = new File(['Distance\tValue\n0\t25'], 'ProfileValues.txt', { type: 'text/plain' })
     fireEvent.drop(screen.getByTestId('profile-text-file-drop'), { dataTransfer: { files: [profileFile] } })
@@ -78,25 +83,31 @@ describe('HydraulicProfileInputPanel', () => {
     const props = panelProps({ view: 'longitudinal' })
     render(<HydraulicProfileInputPanel {...props} />)
     expect(screen.queryByTestId('profile-text-file-drop')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Review datasets' })).toBeEnabled()
-    expect(screen.getByLabelText('SMS Summary Table').closest('details')).not.toHaveAttribute('open')
+    expect(screen.getByRole('button', { name: 'Next · Open figure' })).toBeEnabled()
+    expect(screen.getByLabelText('SMS Summary Table')).toBeVisible()
+    expect(screen.getByText('Optional for longitudinal profiles')).toBeVisible()
+    expect(screen.queryByTestId('comparison-profile-text-file-drop')).not.toBeInTheDocument()
     const file = new File(['Distance\tValue\n0\t25'], 'Centerline.txt', { type: 'text/plain' })
     await user.upload(screen.getByTestId('longitudinal-profile-text-file-drop').querySelector('input')!, file)
     await waitFor(() => expect(props.onLongitudinalProfileTextChange).toHaveBeenCalledWith('Distance\tValue\n0\t25'))
   })
 
-  it('keeps presets, role changes, and dataset count controls in the same review step', async () => {
+  it('filters presets by condition and keeps custom controls inside Dataset options', async () => {
     const user = userEvent.setup()
-    const props = reviewProps()
+    const props = setupProps()
     render(<HydraulicProfileInputPanel {...props} />)
     expect(screen.queryByLabelText('Initial station (ft)')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Existing' }))
-    expect(props.onConditionLabelChange).toHaveBeenLastCalledWith('Existing Conditions')
+    const preset = screen.getByRole('combobox', { name: 'Dataset preset' })
+    expect(preset).toHaveValue('existing')
+    expect(screen.queryByRole('option', { name: /2080/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Proposed Conditions' }))
+    expect(props.onPresetChange).toHaveBeenLastCalledWith('proposed')
+    expect(screen.getByLabelText('Dataset 2 type')).not.toBeVisible()
+    await user.click(screen.getByText('Dataset options', { exact: true }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Dataset 2 type' }), 'ground')
     expect(props.onDatasetConfigurationChange).toHaveBeenLastCalledWith(expect.objectContaining({
       definitions: expect.arrayContaining([expect.objectContaining({ slot: 1, kind: 'ground' })]),
     }))
-    await user.click(screen.getByText('Adjust datasets per section'))
     await user.click(screen.getByRole('button', { name: 'Add dataset' }))
     expect(props.onDatasetConfigurationChange).toHaveBeenLastCalledWith(expect.objectContaining({
       datasetsPerSection: 5,
@@ -105,8 +116,9 @@ describe('HydraulicProfileInputPanel', () => {
 
   it('offers the lowest profile as an explicit station-ground correction', async () => {
     const user = userEvent.setup()
-    const props = reviewProps()
+    const props = setupProps()
     render(<HydraulicProfileInputPanel {...props} />)
+    await user.click(screen.getByText('Dataset options', { exact: true }))
     expect(screen.getByLabelText('Station-order ground')).toHaveValue('')
     await user.click(screen.getByRole('button', { name: 'Use Dataset 2 as station ground' }))
     expect(props.onDatasetConfigurationChange).toHaveBeenCalledWith(expect.objectContaining({

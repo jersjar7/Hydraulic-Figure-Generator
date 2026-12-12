@@ -1,24 +1,23 @@
 import { Download } from 'lucide-react'
 import type { HydraulicProfileView } from '../../core/types'
 
-export type ProfileGuideStep = 'inputs' | 'review' | 'figure' | 'export'
+export type ProfileGuideStep = 'setup' | 'inputs' | 'figure' | 'export'
 
 const steps = [
-  ['inputs', 'Inputs'], ['review', 'Review'], ['figure', 'Figure'], ['export', 'Export'],
+  ['setup', 'Setup'], ['inputs', 'Inputs'], ['figure', 'Figure'], ['export', 'Export'],
 ] as const
 
 type Props = {
   view: HydraulicProfileView
   step: ProfileGuideStep
-  canReview: boolean
-  reviewed: boolean
+  figureReady: boolean
   onStep(step: ProfileGuideStep): void
   onView(view: HydraulicProfileView): void
   onDownload?: () => void
 }
 
 export function HydraulicProfileGuideNavigation({
-  view, step, canReview, reviewed, onStep, onView, onDownload,
+  view, step, figureReady, onStep, onView, onDownload,
 }: Props) {
   return (
     <div className="plan-view-workflow profile-guide-navigation">
@@ -29,7 +28,7 @@ export function HydraulicProfileGuideNavigation({
       <nav className="plan-view-guide-nav" aria-label="Figure setup steps">
         {steps.map(([key, label], index) => (
           <button type="button" key={key} aria-current={key === step ? 'step' : undefined}
-            disabled={key === 'review' ? !canReview : key !== 'inputs' && !reviewed}
+            disabled={(key === 'figure' || key === 'export') && !figureReady}
             onClick={() => onStep(key)}>
             <span aria-hidden="true">{index + 1}</span> {label}
           </button>

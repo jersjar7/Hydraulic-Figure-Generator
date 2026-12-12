@@ -277,19 +277,19 @@ async function openManualComparisonChart(page: Page) {
 }
 
 async function addCrossSectionSources(page: Page, summary = PROFILE_SUMMARY, values = PROFILE_VALUES) {
+  await profileStep(page, 'Inputs').click()
   await page.getByLabel('SMS Summary Table').fill(summary)
   await page.getByLabel('SMS Profile Values').fill(values)
 }
 
-async function applyProfilePreset(page: Page, preset: 'Proposed' | 'Existing') {
-  await page.getByRole('button', { name: preset, exact: true }).click()
+async function openProfileDatasetOptions(page: Page) {
+  await profileStep(page, 'Setup').click()
+  const options = page.getByText('Dataset options', { exact: true })
+  if (!(await page.getByLabel('Condition label').isVisible())) await options.click()
 }
 
 async function confirmCrossSectionSources(page: Page) {
-  await profileStep(page, 'Review').click()
-  await applyProfilePreset(page, 'Proposed')
-  await page.getByLabel('Station-order ground').selectOption('0')
-  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await page.getByRole('button', { name: 'Next · Open figure', exact: true }).click()
 }
 
 test('shared figure workspace exposes scalable project and settings navigation', async ({
@@ -514,7 +514,7 @@ test('figure workspace drafts survive navigation with the Saved figures rail', a
     'hydraulic-profiles-sections',
   )
   await addCrossSectionSources(page)
-  await profileStep(page, 'Review').click()
+  await openProfileDatasetOptions(page)
   await page.getByLabel('Condition label').fill('Retained profile draft')
 
   await page.getByLabel('Workspace', { exact: true }).selectOption(
@@ -550,7 +550,7 @@ test('figure workspace drafts survive navigation with the Saved figures rail', a
   await page.getByLabel('Workspace', { exact: true }).selectOption(
     'hydraulic-profiles-sections',
   )
-  await profileStep(page, 'Review').click()
+  await openProfileDatasetOptions(page)
   await expect(page.getByLabel('Condition label')).toHaveValue(
     'Retained profile draft',
   )
@@ -764,7 +764,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await expect(profileStep(page, 'Figure')).toBeDisabled()
   await addCrossSectionSources(page)
   await expect(page.getByText('5 series parsed · 1 cross sections detected')).toBeVisible()
-  await profileStep(page, 'Review').click()
+  await openProfileDatasetOptions(page)
   await expect(page.getByLabel('Profile station')).toHaveValue(
     'profile-section-1',
   )
@@ -777,7 +777,9 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   }
   await page.getByLabel('Station-order ground').selectOption('0')
   await expect(page.getByLabel('Profile station')).toContainText('10+47')
-  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await page.getByLabel('Condition label').fill('')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await confirmCrossSectionSources(page)
   await expect(page.getByLabel('WSE extent')).toHaveValue('clip')
 
   const canvas = page.getByLabel('Generated SMS hydraulic profile')
@@ -834,7 +836,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   expect(download.suggestedFilename()).toMatch(/Hydraulic_Profile_10_47\.png/)
   expect(pngDigest(await readFile((await download.path())!))).toBe(chartPngDigest(markedImage))
 
-  await profileStep(page, 'Review').click()
+  await openProfileDatasetOptions(page)
   await page.getByLabel('Condition label').fill('Later workspace edit')
 
   await expect.poll(async () => (await savedFigures(page).locator('img').getAttribute('src')) === markedImage).toBe(true)
@@ -850,7 +852,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await expect(page.getByLabel('Workspace', { exact: true })).toHaveValue(
     'hydraulic-profiles-sections',
   )
-  await profileStep(page, 'Review').click()
+  await openProfileDatasetOptions(page)
   await expect(page.getByLabel('Condition label')).toHaveValue('')
   await expect(page.getByLabel('Profile station')).toHaveValue(
     'profile-section-1',
@@ -895,6 +897,15 @@ test('SMS Summary and Profile Values text files feed the profile parser', async 
   await page.goto('.')
   await openHydraulicProfiles(page)
 
+  await expect(page.getByRole('heading', { name: 'Set up cross sections' })).toBeVisible()
+  await expect(page.getByLabel('SMS Summary Table')).toHaveCount(0)
+  const preset = page.getByRole('combobox', { name: 'Dataset preset', exact: true })
+  await page.getByRole('button', { name: 'Existing Conditions', exact: true }).click()
+  await expect(preset).toHaveValue('existing')
+  await expect(preset.getByRole('option', { name: /2080/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Proposed Conditions', exact: true }).click()
+  await expect(preset).toHaveValue('proposed')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
   const profilePicker = page.waitForEvent('filechooser')
   await page.getByLabel(/Add Profile Values \.txt/).click()
   await (await profilePicker).setFiles({
@@ -903,7 +914,8 @@ test('SMS Summary and Profile Values text files feed the profile parser', async 
     buffer: Buffer.from(PROFILE_VALUES),
   })
   await expect(page.getByLabel('SMS Profile Values')).toHaveValue(PROFILE_VALUES)
-  await expect(profileStep(page, 'Review')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Next · Open figure', exact: true })).toBeDisabled()
+  await expect(profileStep(page, 'Review')).toHaveCount(0)
   await expect(profileStep(page, 'Export')).toBeDisabled()
   await expect(page.getByLabel('SMS Summary Table')).toBeVisible()
   const summaryPicker = page.waitForEvent('filechooser')
@@ -932,12 +944,10 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   await page.getByLabel('Y maximum', { exact: true }).fill('74')
 
   await page.getByRole('tab', { name: 'Longitudinal profile', exact: true }).click()
-  await page.getByText(/^Station markers from Summary Table/).click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByLabel('SMS Summary Table').fill(PROFILE_SUMMARY.replace('1047.09', '20'))
   await page.getByLabel('Longitudinal SMS Profile Values').fill(PROFILE_VALUES)
-  await profileStep(page, 'Review').click()
-  await applyProfilePreset(page, 'Proposed')
-  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await confirmCrossSectionSources(page)
 
   const canvas = page.getByLabel('Generated SMS hydraulic profile')
   await expect(canvas).toHaveClass(/is-visible/)
@@ -1101,19 +1111,19 @@ test('longitudinal comparison combines separate SMS files and keeps the edited f
   await page.goto('.')
   await openHydraulicProfiles(page)
   await page.getByRole('tab', { name: 'Longitudinal profile', exact: true }).click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByTestId('comparison-profile-text-file-drop')).toHaveCount(0)
   const proposed = PROFILE_VALUES.replace(/^.+/, [
     'Value: Proposed Ground', 'Value: 2-year', 'Value: PR 100YR', 'Value: 500-year', 'Value: 2080 100-year',
   ].map((heading) => `Distance\t${heading}`).join('\t'))
   await page.getByTestId('longitudinal-profile-text-file-drop').locator('input').setInputFiles({
     name: 'Proposed Profile.txt', mimeType: 'text/plain', buffer: Buffer.from(proposed),
   })
-  await profileStep(page, 'Review').click()
-  await applyProfilePreset(page, 'Proposed')
-  await page.getByLabel('Initial station (ft)').fill('1000')
-  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await confirmCrossSectionSources(page)
 
   const canvas = page.getByLabel('Generated SMS hydraulic profile')
   await page.getByRole('tab', { name: 'Axes', exact: true }).click()
+  await page.getByLabel('Initial station (ft)').fill('1000')
   await page.getByLabel('X minimum', { exact: true }).fill('1000')
   await page.getByLabel('X maximum', { exact: true }).fill('1040')
   await page.getByRole('tab', { name: 'Layout', exact: true }).click()
@@ -1123,14 +1133,16 @@ test('longitudinal comparison combines separate SMS files and keeps the edited f
   const single = await placeChartLabelAndArrow(page, canvas, 'SR3 crossing')
 
   await profileStep(page, 'Inputs').click()
-  await page.getByRole('button', { name: 'Add comparison source' }).click()
+  const compareToggle = page.getByText('Compare with Existing Conditions', { exact: true })
+  await compareToggle.click()
   await expect(page.getByLabel('Proposed SMS Profile Values', { exact: true })).toHaveValue(proposed)
-  await expect(page.getByRole('button', { name: 'Review datasets' })).toBeDisabled()
+  const next = page.getByRole('button', { name: 'Next · Open figure', exact: true })
+  await expect(next).toBeDisabled()
   const existing = [
     'Distance\tValue\tDistance\tValue',
-    '0\t56.125\t0\t53',
-    '17.5\t58\t22\t55',
-    '40\t62\t40\t58',
+    '0\t53\t0\t56.125',
+    '22\t55\t17.5\t58',
+    '40\t58\t40\t62',
   ].join('\n')
   const transfer = await page.evaluateHandle((content) => {
     const dataTransfer = new DataTransfer()
@@ -1139,18 +1151,13 @@ test('longitudinal comparison combines separate SMS files and keeps the edited f
   }, existing)
   await page.getByTestId('comparison-profile-text-file-drop').dispatchEvent('drop', { dataTransfer: transfer })
   await expect(page.getByLabel('Existing SMS Profile Values', { exact: true })).toHaveValue(existing)
-  await page.getByRole('button', { name: 'Review datasets' }).click()
-  const ground = page.getByRole('combobox', { name: 'Existing ground', exact: true })
-  const water = page.getByRole('combobox', { name: 'Existing 100-year WSE', exact: true })
-  const confirm = page.getByRole('button', { name: 'Confirm source & open figure' })
-  await expect(page.getByRole('combobox', { name: 'Proposed ground', exact: true })).toHaveValue('0')
-  await expect(page.getByRole('combobox', { name: 'Proposed 100-year WSE', exact: true })).toHaveValue('2')
-  await expect(confirm).toBeDisabled()
-  await ground.selectOption('1')
-  await water.selectOption('1')
-  await expect(confirm).toBeDisabled()
-  await water.selectOption('0')
-  await confirm.click()
+  await expect(page.getByRole('combobox', { name: 'Proposed ground', exact: true })).toHaveCount(0)
+  await expect(profileStep(page, 'Review')).toHaveCount(0)
+  await compareToggle.click()
+  await expect(page.getByTestId('comparison-profile-text-file-drop')).toHaveCount(0)
+  await compareToggle.click()
+  await expect(page.getByLabel('Existing SMS Profile Values', { exact: true })).toHaveValue(existing)
+  await next.click()
 
   await expect.poll(async () => await chartImage(canvas) === single).toBe(false)
   await page.getByRole('tab', { name: 'Lines', exact: true }).click()
@@ -1177,9 +1184,8 @@ test('longitudinal comparison combines separate SMS files and keeps the edited f
   await profileStep(page, 'Export').click()
   await verifyDirectFigureDownloads(page, combined, 'Download PNG')
   await profileStep(page, 'Inputs').click()
-  await page.getByRole('button', { name: 'Remove comparison source' }).click()
-  await profileStep(page, 'Review').click()
-  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await compareToggle.click()
+  await next.click()
   await expect.poll(async () => await chartImage(canvas) === single).toBe(true)
 })
 
@@ -1399,21 +1405,27 @@ test('shapefile callout keyboard editing and map layout survive velocity and sce
   expect(pngDigest(await images[0].async('nodebuffer'))).toBe(chartPngDigest(preview))
 })
 
-test('profile generation waits for review when the detected ground is in another dataset slot', async ({ page }) => {
+test('profile inputs explain a preset mismatch and preserve data while the engineer fixes it in Setup', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
   await openHydraulicProfiles(page)
+  await page.getByRole('button', { name: 'Existing Conditions', exact: true }).click()
+  await addCrossSectionSources(page, TWO_SECTION_PROFILE_SUMMARY, SHUFFLED_GROUND_PROFILE_VALUES)
+  const next = page.getByRole('button', { name: 'Next · Open figure', exact: true })
+  await expect(page.getByText(/4 series for 2 stations.*8 total/)).toBeVisible()
+  await expect(next).toBeDisabled()
   await addCrossSectionSources(page, 'Reach\tStation\tMin\nSite\t100\t25', SHUFFLED_GROUND_PROFILE_VALUES)
 
   const profileCanvas = page.getByLabel('Generated SMS hydraulic profile')
   await expect(profileCanvas).toHaveCount(0)
 
-  await profileStep(page, 'Review').click()
-  await applyProfilePreset(page, 'Existing')
-  await expect(page.getByText(/Dataset 2 is lowest in/)).toBeVisible()
-  await expect(page.getByLabel('Station-order ground')).toHaveValue('')
+  await expect(page.getByText(/Dataset 2 looks like ground/)).toBeVisible()
+  await expect(next).toBeDisabled()
+  await openProfileDatasetOptions(page)
+  const stationGround = page.getByRole('combobox', { name: 'Station-order ground', exact: true })
+  await expect(stationGround).toHaveValue('')
   await page.getByRole('button', { name: 'Use Dataset 2 as station ground' }).click()
-  await expect(page.getByLabel('Station-order ground')).toHaveValue('1')
+  await expect(stationGround).toHaveValue('1')
   await expect(page.getByLabel('Dataset 1 legend name')).toHaveValue('Dataset 1')
   await expect(page.getByLabel('Dataset 1 type')).toHaveValue('wse')
   await expect(page.getByLabel('Dataset 2 legend name')).toHaveValue('Existing Ground')
@@ -1421,27 +1433,23 @@ test('profile generation waits for review when the detected ground is in another
   await expect(page.getByLabel('Dataset 3 legend name')).toHaveValue('100-year')
   await expect(page.getByLabel('Dataset 4 legend name')).toHaveValue('500-year')
   await expect(profileStep(page, 'Figure')).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Confirm source & open figure' })).toBeDisabled()
   await page.getByLabel('Dataset 1 legend name').fill('500-year')
   await page.getByLabel('Dataset 3 legend name').fill('2-year')
   await page.getByLabel('Dataset 4 legend name').fill('100-year')
-  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.getByLabel('SMS Profile Values')).toHaveValue(SHUFFLED_GROUND_PROFILE_VALUES)
+  await next.click()
   await expect(profileCanvas).toHaveClass(/is-visible/)
 })
 
-test('profile review applies explicit SMS names in column order', async ({ page }) => {
+test('profile generation uses explicit SMS names in column order without a review screen', async ({ page }) => {
   await page.goto('.')
   await openHydraulicProfiles(page)
   const names = ['Proposed Ground', '2-year', '100-year', '2080 100-year', '500-year']
   const values = [names.flatMap((name) => ['Distance', `Value (${name})`]).join('\t'), ...PROFILE_VALUES.split('\n').slice(1)].join('\n')
   await addCrossSectionSources(page, PROFILE_SUMMARY, values)
-  await profileStep(page, 'Review').click()
-  await applyProfilePreset(page, 'Proposed')
-  await page.getByLabel('Station-order ground').selectOption('0')
-  await page.getByRole('button', { name: 'Use names from SMS headers' }).click()
-  await expect(page.getByLabel('Dataset 4 legend name')).toHaveValue('2080 100-year')
-  await expect(page.getByLabel('Dataset 5 legend name')).toHaveValue('500-year')
-  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await confirmCrossSectionSources(page)
+  await expect(profileStep(page, 'Review')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Lines', exact: true }).click()
   await expect(page.getByLabel('Series 4 legend name', { exact: true })).toHaveValue('2080 100-year')
 })

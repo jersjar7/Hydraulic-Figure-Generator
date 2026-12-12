@@ -15,6 +15,10 @@ import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
 import type { ChartMarkup } from '../../core/chartMarkup'
 import type { HydraulicProfileProjectState } from './hydraulicProfileProjectFile'
 import { createInitialHydraulicProfileDocument } from './hydraulicProfileDocument'
+import {
+  createHydraulicProfilePresetConfiguration, hydraulicProfileCondition, HYDRAULIC_PROFILE_PRESETS,
+  type HydraulicProfilePresetId,
+} from './hydraulicProfilePresets'
 
 export function useHydraulicProfileDocument() {
   const [snapshot, setSnapshot] = useState(createInitialHydraulicProfileDocument)
@@ -57,12 +61,52 @@ export function useHydraulicProfileDocument() {
     setHydrationRevision((revision) => revision + 1)
   }, [])
 
+  const selectPreset = (view: HydraulicProfileView, id: HydraulicProfilePresetId) => {
+    const preset = HYDRAULIC_PROFILE_PRESETS.find((option) => option.id === id)
+    if (!preset) return
+    const configuration = createHydraulicProfilePresetConfiguration(id)
+    setSnapshot((current) => {
+      const longitudinal = view === 'longitudinal'
+      const label = longitudinal ? current.longitudinalConditionLabel ?? current.conditionLabel : current.conditionLabel
+      const previous = longitudinal ? current.longitudinalDatasetConfiguration : current.datasetConfiguration
+      const previousCondition = current.profileConditions?.[view] ?? hydraulicProfileCondition(label, previous)
+      const conditionLabel = label && previousCondition === preset.condition ? label : preset.conditionLabel
+      const profileConditions = { ...current.profileConditions, [view]: preset.condition }
+      const reviewedSources = { ...current.reviewedSources, [view]: false }
+      if (!longitudinal) {
+        return {
+          ...current, conditionLabel, profileConditions, datasetConfiguration: configuration, reviewedSources,
+          longitudinalDatasetConfiguration: current.longitudinalDatasetConfiguration === undefined
+            ? current.datasetConfiguration : current.longitudinalDatasetConfiguration,
+          ...(current.longitudinalProfileText && current.longitudinalConditionLabel === undefined
+            ? { longitudinalConditionLabel: current.conditionLabel } : {}),
+        }
+      }
+      const comparison = current.longitudinalComparison
+      const swap = comparison?.primaryCondition && comparison.primaryCondition !== preset.condition
+      return {
+        ...current, longitudinalConditionLabel: conditionLabel, profileConditions, longitudinalDatasetConfiguration: configuration, reviewedSources,
+        ...(comparison ? {
+          longitudinalProfileText: swap ? comparison.profileText : current.longitudinalProfileText,
+          longitudinalComparison: {
+            ...comparison, primaryCondition: preset.condition,
+            profileText: swap ? current.longitudinalProfileText : comparison.profileText,
+            primarySelection: swap ? comparison.comparisonSelection : comparison.primarySelection,
+            comparisonSelection: swap ? comparison.primarySelection : comparison.comparisonSelection,
+          },
+        } : {}),
+      }
+    })
+  }
+
   return {
     snapshot,
     hydrationRevision,
     hydrate,
     reset,
-    setConditionLabel: ((value) => setField('conditionLabel', value)) as Dispatch<SetStateAction<string>>,
+    selectPreset,
+    setConditionLabel: (view: HydraulicProfileView, value: string) =>
+      setField(view === 'longitudinal' ? 'longitudinalConditionLabel' : 'conditionLabel', value),
     setSummaryText: ((value) => setField('summaryText', value)) as Dispatch<SetStateAction<string>>,
     setProfileText: ((value) => setField('profileText', value)) as Dispatch<SetStateAction<string>>,
     setLongitudinalProfileText: ((value) => setField('longitudinalProfileText', value)) as Dispatch<SetStateAction<string>>,
@@ -72,7 +116,7 @@ export function useHydraulicProfileDocument() {
     setDatasetConfiguration: ((value) => setField('datasetConfiguration', value)) as Dispatch<SetStateAction<HydraulicProfileDatasetConfiguration | null>>,
     setLongitudinalDatasetConfiguration: (value: HydraulicProfileDatasetConfiguration | null) =>
       setField('longitudinalDatasetConfiguration', value),
-    confirmSourceReview: (view: HydraulicProfileView) =>
+    markFigureReady: (view: HydraulicProfileView) =>
       setField('reviewedSources', (current) => ({ ...current, [view]: true })),
     setSelectedSectionId: ((value) => setField('selectedSectionId', value)) as Dispatch<SetStateAction<string>>,
     setCrossSectionCulverts: ((value) => setField('crossSectionCulverts', value)) as Dispatch<SetStateAction<HydraulicCrossSectionCulvert[]>>,

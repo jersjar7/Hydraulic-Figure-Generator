@@ -9,6 +9,7 @@ import type {
   HydraulicProfileDatasetConfiguration,
   HydraulicProfileDatasetDefinition,
   HydraulicProfileView,
+  LongitudinalProfileCondition,
   LongitudinalProfileSelection,
 } from '../../core/types'
 import { isLongitudinalComparisonSlot } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
@@ -35,6 +36,8 @@ export const HYDRAULIC_PROFILE_PROJECT_VERSION = 9
 
 export type HydraulicProfileProjectState = {
   conditionLabel: string
+  longitudinalConditionLabel?: string
+  profileConditions?: Partial<Record<HydraulicProfileView, LongitudinalProfileCondition>>
   summaryText: string
   profileText: string
   longitudinalProfileText: string
@@ -81,6 +84,7 @@ function isLongitudinalComparison(value: unknown): value is HydraulicLongitudina
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const setup = value as Partial<HydraulicLongitudinalComparison>
   return typeof setup.profileText === 'string'
+    && (setup.enabled === undefined || typeof setup.enabled === 'boolean')
     && (setup.primaryCondition === null || setup.primaryCondition === 'existing' || setup.primaryCondition === 'proposed')
     && isLongitudinalSelection(setup.primarySelection)
     && isLongitudinalSelection(setup.comparisonSelection)
@@ -402,12 +406,18 @@ export function parseHydraulicProfileProject(text: string): HydraulicProfileProj
   }
   if (
     typeof parsed.conditionLabel !== 'string'
+    || (parsed.longitudinalConditionLabel !== undefined && typeof parsed.longitudinalConditionLabel !== 'string')
     || typeof parsed.summaryText !== 'string'
     || typeof parsed.profileText !== 'string'
   ) throw new Error('The saved SMS profile inputs are malformed.')
   if (parsed.longitudinalComparison !== undefined && !isLongitudinalComparison(parsed.longitudinalComparison)) {
     throw new Error('The saved longitudinal comparison source is malformed.')
   }
+  if (parsed.profileConditions !== undefined && (
+    !parsed.profileConditions || typeof parsed.profileConditions !== 'object' || Array.isArray(parsed.profileConditions)
+    || Object.entries(parsed.profileConditions).some(([view, condition]) =>
+      (view !== 'cross-sections' && view !== 'longitudinal') || (condition !== 'existing' && condition !== 'proposed'))
+  )) throw new Error('The saved profile conditions are malformed.')
   if (parsed.version === 1 || parsed.version === 2) {
     const legacy = legacyConfiguration(parsed)
     return {
@@ -444,6 +454,8 @@ export function parseHydraulicProfileProject(text: string): HydraulicProfileProj
       : (() => { throw new Error('The saved longitudinal culverts are malformed.') })()
   return {
     conditionLabel: parsed.conditionLabel,
+    ...(parsed.longitudinalConditionLabel !== undefined ? { longitudinalConditionLabel: parsed.longitudinalConditionLabel } : {}),
+    ...(parsed.profileConditions !== undefined ? { profileConditions: parsed.profileConditions } : {}),
     summaryText: parsed.summaryText,
     profileText: parsed.profileText,
     longitudinalProfileText: typeof parsed.longitudinalProfileText === 'string' ? parsed.longitudinalProfileText : '',
