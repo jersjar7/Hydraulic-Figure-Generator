@@ -336,6 +336,8 @@ export function PlanViewResultWorkspace() {
           onExpand={() => setLeftCollapsed(false)}
           onMobileClose={() => setLeftOpen(false)}
           onResultParameterChange={singleFigure.changeResult}
+          strokeRanges={renderScene ? { candidates: stationing.candidates, entries: stationingSource.state.centerlines,
+            onChange: stationingSource.setStrokeRange, onOpenStationing: () => { if (!inBatch && !reviewed) confirmSource(); openTool('stationing') } } : undefined}
           onAddOverlayCallouts={renderScene ? (overlay) => {
             if (!inBatch && !reviewed) confirmSource()
             const created = buildPlanViewOverlayCallouts(overlay, siteAnnotations, annotations.annotationDefaults, mapBounds, settings)

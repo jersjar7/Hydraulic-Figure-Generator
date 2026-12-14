@@ -1,10 +1,11 @@
 import { useCallback, useReducer } from 'react'
-import type { CenterlineDirection } from '../../core/types'
+import type { CenterlineDirection, CenterlineStrokeRange } from '../../core/types'
 
 export type CenterlineStationingSourceEntry = {
   centerlineId: string
   direction: CenterlineDirection
   startStation: number
+  strokeRange?: CenterlineStrokeRange
 }
 
 export type CenterlineStationingSourceState = {
@@ -22,6 +23,7 @@ type Action =
   | { type: 'active-centerline'; id: string }
   | { type: 'direction'; direction: CenterlineDirection }
   | { type: 'start-station'; station: number }
+  | { type: 'stroke-range'; id: string; range?: CenterlineStrokeRange }
   | { type: 'load'; value: PersistedCenterlineStationingSource }
   | { type: 'reset' }
 
@@ -96,6 +98,12 @@ function reducer(
             : entry,
         ),
       }
+    case 'stroke-range':
+      return {
+        ...state,
+        centerlines: state.centerlines.map((entry) => entry.centerlineId === action.id
+          ? { ...entry, strokeRange: action.range } : entry),
+      }
     case 'load':
       return normalizePersistedSource(action.value)
     case 'reset':
@@ -117,6 +125,8 @@ export function useCenterlineStationingSource() {
     dispatch({ type: 'direction', direction }), [])
   const setStartStation = useCallback((station: number) =>
     dispatch({ type: 'start-station', station }), [])
+  const setStrokeRange = useCallback((id: string, range?: CenterlineStrokeRange) =>
+    dispatch({ type: 'stroke-range', id, range }), [])
   const load = useCallback((value: PersistedCenterlineStationingSource) =>
     dispatch({ type: 'load', value }), [])
   const reset = useCallback(() => dispatch({ type: 'reset' }), [])
@@ -126,6 +136,7 @@ export function useCenterlineStationingSource() {
     setActiveCenterline,
     setDirection,
     setStartStation,
+    setStrokeRange,
     load,
     reset,
   }

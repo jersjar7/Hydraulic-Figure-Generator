@@ -1,4 +1,4 @@
-import type { GeoJsonGeometry, MapOverlay } from '../types'
+import type { CenterlineStationLayer, CenterlineStrokeParts, GeoJsonGeometry, MapCoordinate, MapOverlay } from '../types'
 import type { MapView } from './view'
 
 const EARTH_RADIUS = 6_378_137
@@ -17,6 +17,7 @@ function drawOverlayGeometry(
   view: MapView,
   color: string,
   width: number,
+  nextStrokeParts?: () => CenterlineStrokeParts | undefined,
 ) {
   const drawLine = (coordinates: unknown, close = false) => {
     if (!Array.isArray(coordinates) || coordinates.length === 0) return
@@ -33,16 +34,41 @@ function drawOverlayGeometry(
     context.stroke()
   }
 
+  const drawLinePart = (coordinates: unknown) => {
+    const parts = nextStrokeParts?.()
+    if (!parts || parts.width === width) return drawLine(coordinates)
+    const stroke = (points: MapCoordinate[], lineWidth: number) => {
+      if (points.length < 2) return
+      context.lineWidth = lineWidth
+      context.beginPath()
+      for (const [index, point] of points.entries()) {
+        const [x, y] = view.toLocal(point.x, point.y)
+        if (index === 0) context.moveTo(x, y)
+        else context.lineTo(x, y)
+      }
+      context.stroke()
+    }
+    const thickensLine = parts.width > width
+    if (thickensLine) drawLine(coordinates)
+    context.save()
+    // Stop exactly at each tie-in instead of extending the wider stroke with a round cap.
+    context.lineCap = 'butt'
+    if (!thickensLine) stroke(parts.before, width)
+    stroke(parts.within, parts.width)
+    if (!thickensLine) stroke(parts.after, width)
+    context.restore()
+  }
+
   context.strokeStyle = color
   context.fillStyle = color
   context.lineWidth = width
   context.lineJoin = 'round'
   context.lineCap = 'round'
 
-  if (geometry.type === 'LineString') drawLine(geometry.coordinates)
+  if (geometry.type === 'LineString' && Array.isArray(geometry.coordinates)) drawLinePart(geometry.coordinates)
   else if (geometry.type === 'MultiLineString') {
     for (const line of (geometry.coordinates as unknown[]) ?? []) {
-      drawLine(line)
+      drawLinePart(line)
     }
   } else if (geometry.type === 'Polygon') {
     for (const ring of (geometry.coordinates as unknown[]) ?? []) {
@@ -77,7 +103,7 @@ function drawOverlayGeometry(
     }
   } else if (geometry.type === 'GeometryCollection') {
     for (const child of geometry.geometries ?? []) {
-      drawOverlayGeometry(context, child, view, color, width)
+      drawOverlayGeometry(context, child, view, color, width, nextStrokeParts)
     }
   }
 }
@@ -86,18 +112,23 @@ export function drawOverlays(
   context: CanvasRenderingContext2D,
   overlays: MapOverlay[],
   view: MapView,
+  centerlines: readonly CenterlineStationLayer[] = [],
 ) {
+  const ranges = new Map(centerlines.flatMap(({ centerline, strokeParts }) =>
+    strokeParts ? [[centerline.id, strokeParts] as const] : []))
   context.save()
   for (const overlay of overlays) {
     if (!overlay.visible) continue
-    for (const feature of overlay.geojson.features) {
+    for (const [featureIndex, feature] of overlay.geojson.features.entries()) {
       if (!feature.geometry) continue
+      let partIndex = 0
       drawOverlayGeometry(
         context,
         feature.geometry,
         view,
         overlay.color,
         overlay.width,
+        ranges.size ? () => ranges.get(`${overlay.id}:${featureIndex}:${partIndex++}`) : undefined,
       )
     }
   }

@@ -58,4 +58,34 @@ describe('multi-centerline stationing source', () => {
     assert.match(layer.ticks[0].legacyId!, /^station:/)
     assert.equal(layer.allowLegacyOverrides, true)
   })
+
+  it('splits one reversed alignment at the two tie-ins using model distances', () => {
+    const settings = createDefaultFigureSettings().centerlineStationing
+    const main = {
+      ...centerline('proposed', 0),
+      modelPoints: [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 160, y: 0 }],
+      mapPoints: [{ x: 0, y: 0 }, { x: 90, y: 30 }, { x: 290, y: 70 }],
+      lengthFeet: 160,
+    }
+    const source = {
+      centerline: main,
+      direction: 'b-to-a' as const,
+      startStation: 1000,
+      strokeRange: { startStation: 1030, endStation: 1120, width: 5.5 },
+    }
+    const [proposed, existing] = buildCenterlineStationingLayers({
+      centerlines: [source, { centerline: centerline('existing', 20), direction: 'a-to-b', startStation: 1000 }],
+    }, settings)
+    assert.deepEqual(proposed.strokeParts, {
+      before: [{ x: 0, y: 0 }, { x: 60, y: 20 }],
+      within: [{ x: 60, y: 20 }, { x: 90, y: 30 }, { x: 230, y: 58 }],
+      after: [{ x: 230, y: 58 }, { x: 290, y: 70 }],
+      width: 5.5,
+    })
+    assert.equal(existing.strokeParts, undefined)
+    const [movedOrigin] = buildCenterlineStationingLayers({
+      centerlines: [{ ...source, startStation: 1100 }],
+    }, settings)
+    assert.equal(movedOrigin.strokeParts, undefined)
+  })
 })

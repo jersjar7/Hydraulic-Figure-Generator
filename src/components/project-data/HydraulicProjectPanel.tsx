@@ -36,6 +36,7 @@ type Props = {
   onGenerateAssessmentLines?(): void
   onShowOverlaysChange(visible: boolean): void
   onAddOverlayCallouts?(overlay: MapOverlay): void
+  renderOverlayDetails?(overlay: MapOverlay): ReactNode
   onStationingChanged?(): void
   onReset(): void
 }
@@ -64,6 +65,7 @@ export function HydraulicProjectPanel({
   onGenerateAssessmentLines,
   onShowOverlaysChange,
   onAddOverlayCallouts,
+  renderOverlayDetails,
   onStationingChanged,
   onReset,
 }: Props) {
@@ -124,6 +126,7 @@ export function HydraulicProjectPanel({
       onH5Files={projectInputs.handleH5Files}
       onOverlayFiles={projectInputs.handleOverlayFiles}
       onAddOverlayCallouts={onAddOverlayCallouts}
+      renderOverlayDetails={renderOverlayDetails}
       onRemoveCondition={projectInputs.removeHydraulicCondition}
       onRenameCondition={projectInputs.renameHydraulicCondition}
       onProjectionOverride={projectInputs.overrideHydraulicProjection}

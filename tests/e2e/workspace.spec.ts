@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import JSZip from 'jszip'
+import proj4 from 'proj4'
 import { File as H5File, FS, ready as h5Ready } from 'h5wasm'
 
 const h5Fixture = (name: string) =>
@@ -2291,6 +2292,103 @@ test('Plan-View loads a zipped centerline and renders station ticks', async ({
     }
     return magenta
   })).toBeGreaterThan(20)
+})
+
+test('Plan-View station range changes the middle stroke and survives reopen and export', async ({ page }) => {
+  const projectName = 'Station range stroke'
+  await chooseTestProjectFolders(page, projectName)
+  await page.route(/^https:/, (route) => route.abort())
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('.')
+  await continueWithoutProject(page, 'plan-view-hydraulic-results')
+  await page.getByRole('tab', { name: 'Single Figure', exact: true }).click()
+  await h5Ready
+  // Reproject only this fixture so the station-range exercise uses a real feet-based mesh.
+  const projectedPath = '/StationRange-Geometry.h5'
+  FS.writeFile(projectedPath, await readFile(h5Fixture('Existing-Geometry.h5')))
+  const geometry = new H5File(projectedPath, 'a')
+  const mesh = '2DMeshModule/Existing Synthetic Mesh'
+  const nodes = geometry.get(`${mesh}/Nodes/NodeLocs`)
+  const coords = new Float64Array(nodes.value as Float64Array)
+  const projection = '+proj=utm +zone=10 +datum=WGS84 +units=us-ft +no_defs'
+  for (let index = 0; index < coords.length; index += 3) {
+    const [x, y] = proj4('WGS84', projection, [coords[index], coords[index + 1]])
+    coords[index] = x
+    coords[index + 1] = y
+  }
+  nodes.write_slice([[null, null], [null, null]], coords)
+  const coordinates = geometry.get(`${mesh}/Coordinates`)
+  coordinates.delete_attribute('WKT')
+  coordinates.create_attribute('WKT', projection)
+  geometry.close()
+  const projected = Buffer.from(FS.readFile(projectedPath))
+  FS.unlink(projectedPath)
+  await page.getByTestId('h5-file-drop').locator('input').setInputFiles([
+    { name: 'Existing-Geometry.h5', mimeType: 'application/x-hdf5', buffer: projected },
+    { name: 'Existing-Datasets.h5', mimeType: 'application/x-hdf5', buffer: await readFile(h5Fixture('Existing-Datasets.h5')) },
+  ])
+  const layers = page.getByRole('tab', { name: /^Layers/ })
+  await layers.click()
+  await page.getByTestId('overlay-file-drop').locator('input').setInputFiles(shapefileFixture('Synthetic-Centerline.zip'))
+  await page.getByLabel('Synthetic-Centerline color', { exact: true }).fill('#ff00ff')
+  await page.getByLabel('Synthetic-Centerline line width', { exact: true }).fill('2')
+  if (!await page.getByLabel('Show shapefile overlays', { exact: true }).isChecked()) {
+    await page.getByText('Show shapefile overlays', { exact: true }).click()
+  }
+  await profileStep(page, 'Review').click()
+  await page.getByRole('button', { name: 'Confirm source & open figure' }).click()
+  await page.getByRole('tab', { name: 'View', exact: true }).click()
+  await page.getByRole('slider', { name: 'Aerial opacity', exact: true }).fill('0')
+  await page.getByRole('tab', { name: 'Stationing', exact: true }).click()
+  await page.getByLabel('Starting station', { exact: false }).fill('1000')
+  const canvas = page.getByLabel('Generated plan-view hydraulic result figure')
+  const colorsByColumn = () => canvas.evaluate((element: HTMLCanvasElement) => {
+    const { width, height } = element
+    const copy = document.createElement('canvas')
+    copy.width = width
+    copy.height = height
+    const context = copy.getContext('2d', { willReadFrequently: true })!
+    context.drawImage(element, 0, 0)
+    const pixels = context.getImageData(0, 0, width, height).data
+    const columns = new Array<number>(width).fill(0)
+    for (let offset = 0; offset < pixels.length; offset += 4) {
+      if (pixels[offset] > 240 && pixels[offset + 1] < 18 && pixels[offset + 2] > 240) {
+        columns[(offset / 4) % width] += 1
+      }
+    }
+    return columns
+  })
+  await expect.poll(async () => (await colorsByColumn()).findIndex((count) => count > 0)).toBeGreaterThan(0)
+  const before = await colorsByColumn()
+  const left = before.findIndex((count) => count > 0)
+  const right = before.findLastIndex((count) => count > 0)
+  const sectionTotal = (counts: number[], start: number, end: number) => counts
+    .slice(Math.round(left + (right - left) * start), Math.round(left + (right - left) * end))
+    .reduce((sum, count) => sum + count, 0)
+  await layers.click()
+  const details = page.getByLabel('Station range override for Synthetic-Centerline', { exact: true })
+  await details.click()
+  await page.getByLabel('From station', { exact: true }).fill('10+55')
+  await page.getByLabel('To station', { exact: true }).fill('10+20.5')
+  await page.getByLabel('Range width (px)', { exact: true }).fill('8')
+  await page.getByRole('button', { name: 'Apply range', exact: true }).click()
+  await expect.poll(async () => sectionTotal(await colorsByColumn(), 0.35, 0.55))
+    .toBeGreaterThan(sectionTotal(before, 0.35, 0.55) * 2)
+  const after = await colorsByColumn()
+  expect(sectionTotal(after, 0.07, 0.17)).toBe(sectionTotal(before, 0.07, 0.17))
+  expect(sectionTotal(after, 0.82, 0.92)).toBe(sectionTotal(before, 0.82, 0.92))
+  const preview = await chartImage(canvas)
+  await saveTestProject(page, projectName)
+  await reopenTestProject(page)
+  await expect.poll(async () => chartPngDigest(await chartImage(canvas))).toBe(chartPngDigest(preview))
+  await profileStep(page, 'Export').click()
+  await verifyDirectFigureDownloads(page, preview, 'Download map PNG')
+  await layers.click()
+  await details.click()
+  await expect(page.getByLabel('From station', { exact: true })).toHaveValue('10+20.5')
+  await page.getByRole('button', { name: 'Clear range', exact: true }).click()
+  await expect.poll(async () => sectionTotal(await colorsByColumn(), 0.35, 0.55))
+    .toBe(sectionTotal(before, 0.35, 0.55))
 })
 
 test('Plan-View renders topography, mesh, and combined geometry outputs', async ({

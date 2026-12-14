@@ -7,6 +7,7 @@ import type {
 } from '../../core/types'
 import { planViewResultFigure } from './planViewResultFigure'
 import { PlanViewMapContentSection } from './PlanViewMapContentSection'
+import { PlanViewOverlayStrokeRange, type PlanViewStrokeRangeControls } from './PlanViewOverlayStrokeRange'
 
 const SCENARIO_ROLES: readonly ScenarioRoleOption[] = [
   { role: 'baseline', label: 'Scenario', required: true },
@@ -26,6 +27,7 @@ type Props = Omit<
   resultOptions: PlanViewOutputOption[]
   waitingForDatasets: boolean
   batchMode?: boolean
+  strokeRanges?: PlanViewStrokeRangeControls
   onResultParameterChange(paramName: string): void
   onShowOverlaysChange(visible: boolean): void
 }
@@ -35,6 +37,7 @@ export function PlanViewProjectWorkflowPanel({
   resultOptions,
   waitingForDatasets,
   batchMode,
+  strokeRanges,
   onResultParameterChange,
   onShowOverlaysChange,
   ...panelProps
@@ -46,6 +49,8 @@ export function PlanViewProjectWorkflowPanel({
       scenarioRoles={batchMode ? [] : SCENARIO_ROLES}
       showOverlays={settings.showOverlays}
       onShowOverlaysChange={onShowOverlaysChange}
+      renderOverlayDetails={strokeRanges ? (overlay) =>
+        <PlanViewOverlayStrokeRange overlay={overlay} controls={strokeRanges} /> : undefined}
       modelsFooter={!batchMode && (
         <PlanViewMapContentSection
           resultParameter={settings.resultParameter}

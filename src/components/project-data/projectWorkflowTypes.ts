@@ -57,6 +57,7 @@ export type ProjectDataPanelProps = {
   onH5Files(files: File[]): void
   onOverlayFiles(files: File[]): void
   onAddOverlayCallouts?(overlay: MapOverlay): void
+  renderOverlayDetails?(overlay: MapOverlay): ReactNode
   onRemoveCondition(key: ConditionKey): void
   onRenameCondition(key: ConditionKey, label: string): void
   onProjectionOverride(key: ConditionKey, crs: string): void

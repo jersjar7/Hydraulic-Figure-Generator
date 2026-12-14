@@ -1,4 +1,5 @@
 import { Layers3, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { MapOverlay } from '../../core/types'
 import { overlayCalloutTargets, overlayLabelFields } from '../../core/map/overlayCallouts'
 import { FileDrop } from '../FileDrop'
@@ -9,6 +10,7 @@ type LayersWorkspaceProps = {
   showOverlays: boolean
   onOverlayFiles(files: File[]): void
   onAddOverlayCallouts?(overlay: MapOverlay): void
+  renderOverlayDetails?(overlay: MapOverlay): ReactNode
   onShowOverlaysChange(visible: boolean): void
   onUpdateOverlay(id: string, patch: Partial<MapOverlay>): void
   onRemoveOverlay(id: string): void
@@ -20,6 +22,7 @@ export function LayersWorkspace({
   showOverlays,
   onOverlayFiles,
   onAddOverlayCallouts,
+  renderOverlayDetails,
   onShowOverlaysChange,
   onUpdateOverlay,
   onRemoveOverlay,
@@ -116,6 +119,7 @@ export function LayersWorkspace({
                   aria-label={`Add callouts to ${overlay.name}`} onClick={() => onAddOverlayCallouts(overlay)}>Add callouts</button>
               </div>
             )}
+            {renderOverlayDetails?.(overlay)}
             </div>
           ))}
         </div>

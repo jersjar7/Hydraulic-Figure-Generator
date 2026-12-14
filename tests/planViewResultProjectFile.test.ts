@@ -85,6 +85,7 @@ describe('plan-view result project files', () => {
           centerlineId: 'overlay:centerline:0:0',
           direction: 'b-to-a' as const,
           startStation: 1200,
+          strokeRange: { startStation: 1240.25, endStation: 1420.75, width: 5.5 },
         }, {
           centerlineId: 'overlay:centerline:1:0',
           direction: 'a-to-b' as const,

@@ -1,9 +1,11 @@
 import { generateCenterlineStationTicks } from '../../core/centerlineStationing'
+import { splitCenterlineStroke } from '../../core/stationing/centerlineStrokeRange'
 import type {
   CenterlineCandidate,
   CenterlineDirection,
   CenterlineStationLayer,
   CenterlineStationingSettings,
+  CenterlineStrokeRange,
 } from '../../core/types'
 
 export type CenterlineStationingSource = {
@@ -11,6 +13,7 @@ export type CenterlineStationingSource = {
     centerline: CenterlineCandidate
     direction: CenterlineDirection
     startStation: number
+    strokeRange?: CenterlineStrokeRange
   }>
 }
 
@@ -41,6 +44,9 @@ export function buildCenterlineStationingLayers(
     centerline: item.centerline,
     direction: item.direction,
     ticks: stationTicks(item, settings),
+    strokeParts: item.strokeRange
+      ? splitCenterlineStroke(item.centerline, item.direction, item.startStation, item.strokeRange)
+      : undefined,
     selectedLabelId,
     allowLegacyOverrides: source.centerlines.length === 1,
   }))

@@ -164,7 +164,7 @@ export async function renderPlanViewResultDocument(
     )
   }
   if (settings.showOverlays) {
-    drawOverlays(context, document.layers.overlays, view)
+    drawOverlays(context, document.layers.overlays, view, document.layers.centerlineStationing)
   }
   context.restore()
 

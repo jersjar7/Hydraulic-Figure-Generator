@@ -24,6 +24,7 @@ import {
 } from './planViewFigureSet'
 import { isPlanViewGeometryOutput } from '../../core/hydraulics/planViewGeometryResults'
 import type { PersistedCenterlineStationingSource } from '../stationing/useCenterlineStationingSource'
+import { isCenterlineStrokeRange } from '../../core/stationing/centerlineStrokeRange'
 import { parseStationLabelOverrides } from '../../core/projectFiles/settingsValidation'
 import { assertValidCartographySettings } from '../../core/cartography'
 import { planViewCartographySettings } from './planViewCartography'
@@ -326,10 +327,14 @@ function hydrateStationingSource(
     ) {
       throw new Error('A saved centerline stationing entry is malformed.')
     }
+    if (entry.strokeRange !== undefined && !isCenterlineStrokeRange(entry.strokeRange)) {
+      throw new Error('A saved centerline stroke range is malformed.')
+    }
     return {
       centerlineId: entry.centerlineId,
       direction: entry.direction,
       startStation: entry.startStation,
+      ...(entry.strokeRange !== undefined ? { strokeRange: entry.strokeRange } : {}),
     }
   })
   if (new Set(centerlines.map((entry) => entry.centerlineId)).size !== centerlines.length) {

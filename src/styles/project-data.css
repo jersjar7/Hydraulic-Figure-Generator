@@ -666,3 +666,13 @@ input[type="color"] {
   margin-top: 4px;
 }
 .overlay-callout-controls select { min-width: 0; }
+
+.overlay-stroke-range {
+  padding: 3px 6px 6px;
+  font-size: 11px;
+}
+.overlay-stroke-range summary { color: #35546d; cursor: pointer; }
+.overlay-stroke-form { display: grid; gap: 6px; margin-top: 6px; }
+.overlay-stroke-form .field-help { margin: 0; }
+.overlay-stroke-stations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.overlay-stroke-actions { display: flex; flex-wrap: wrap; gap: 5px; }

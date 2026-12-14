@@ -60,7 +60,7 @@ function isScheduled(station: number, interval: number) {
   return Math.abs(station / interval - Math.round(station / interval)) < 1e-7
 }
 
-function centerlinePointAtOffset(
+export function centerlinePointAtOffset(
   centerline: CenterlineCandidate,
   distances: Float64Array,
   offsetFeet: number,
@@ -96,6 +96,13 @@ function centerlinePointAtOffset(
       y: (end.y - start.y) * directionSign,
     },
   }
+}
+
+export function centerlineOffsetAtStation(
+  centerline: CenterlineCandidate, direction: CenterlineDirection, startStation: number, station: number,
+) {
+  const directedOffset = station - startStation
+  return direction === 'a-to-b' ? directedOffset : centerline.lengthFeet - directedOffset
 }
 
 export function generateCenterlineStationTicks(
@@ -148,11 +155,7 @@ export function generateCenterlineStationTicks(
   return [...stationValues]
     .sort((first, second) => first - second)
     .map((stationFeet) => {
-      const directedOffset = stationFeet - startStation
-      const centerlineOffsetFeet =
-        direction === 'a-to-b'
-          ? directedOffset
-          : centerline.lengthFeet - directedOffset
+      const centerlineOffsetFeet = centerlineOffsetAtStation(centerline, direction, startStation, stationFeet)
       const location = centerlinePointAtOffset(
         centerline,
         distances,

@@ -24,6 +24,19 @@ export type WseAssessmentLineCollection = {
 
 export type CenterlineDirection = 'a-to-b' | 'b-to-a'
 
+export type CenterlineStrokeRange = {
+  startStation: number
+  endStation: number
+  width: number
+}
+
+export type CenterlineStrokeParts = {
+  before: MapCoordinate[]
+  within: MapCoordinate[]
+  after: MapCoordinate[]
+  width: number
+}
+
 export type CenterlineCandidate = {
   id: string
   overlayId: string
@@ -111,6 +124,7 @@ export type CenterlineStationLayer = {
   centerline: CenterlineCandidate
   direction: CenterlineDirection
   ticks: CenterlineStationTick[]
+  strokeParts?: CenterlineStrokeParts
   selectedLabelId?: string | null
   allowLegacyOverrides?: boolean
 }
