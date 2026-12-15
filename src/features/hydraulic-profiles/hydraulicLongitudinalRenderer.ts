@@ -16,6 +16,7 @@ import {
   hydraulicProfileChartLayout,
   hydraulicProfileChartLegend,
   hydraulicProfileChartSeries,
+  longitudinalSubtitleKey,
 } from './hydraulicProfileChartStyle'
 import {
   drawHydraulicProfileFills,
@@ -210,7 +211,7 @@ export function renderHydraulicLongitudinalDocument(
     plot,
     hydraulicProfileChartLayout(settings),
     axes,
-    scene.conditionLabel,
+    settings.figureSubtitles?.[longitudinalSubtitleKey(scene.lines)] ?? scene.conditionLabel,
     text,
   )
   onElements?.({ title, legend })

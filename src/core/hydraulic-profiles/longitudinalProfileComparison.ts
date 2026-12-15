@@ -92,7 +92,7 @@ export function reviewLongitudinalComparison(
   const other = otherLongitudinalCondition(condition)
   const primaryLines = sourceLines(primarySeries, primary, condition, false, definitions?.primary)
   const comparisonLines = sourceLines(comparisonSeries, comparison, other, true, definitions?.comparison)
-  const curveSet = setup.curveSet ?? 'ground-and-100-year'
+  const curveSet = setup.curveSet ?? 'all'
   const ground = comparisonLines.find(({ datasetSlot }) => datasetSlot === COMPARISON_SLOTS.ground)
   const water = comparisonLines.find(({ datasetSlot }) => datasetSlot === COMPARISON_SLOTS.wse)
   const label = LONGITUDINAL_CONDITIONS[other]

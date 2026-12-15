@@ -10,6 +10,7 @@ import type {
   HydraulicLongitudinalCulvert,
   HydraulicProfileDatasetConfiguration,
   HydraulicProfileView,
+  LongitudinalComparisonCurveSet,
 } from '../../core/types'
 import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
 import type { ChartMarkup } from '../../core/chartMarkup'
@@ -112,6 +113,12 @@ export function useHydraulicProfileDocument() {
     setLongitudinalProfileText: ((value) => setField('longitudinalProfileText', value)) as Dispatch<SetStateAction<string>>,
     setLongitudinalComparison: (value: SetStateAction<HydraulicLongitudinalComparison | undefined>) =>
       setField('longitudinalComparison', value),
+    setComparisonCurveSet: (curveSet: LongitudinalComparisonCurveSet) => setSnapshot((current) => {
+      const source = current.longitudinalComparison
+      return source && source.curveSet !== curveSet
+        ? { ...current, longitudinalComparison: { ...source, curveSet } }
+        : current
+    }),
     setView: ((value) => setField('view', value)) as Dispatch<SetStateAction<HydraulicProfileView>>,
     setDatasetConfiguration: ((value) => setField('datasetConfiguration', value)) as Dispatch<SetStateAction<HydraulicProfileDatasetConfiguration | null>>,
     setLongitudinalDatasetConfiguration: (value: HydraulicProfileDatasetConfiguration | null) =>

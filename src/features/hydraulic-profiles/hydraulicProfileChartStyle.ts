@@ -32,6 +32,18 @@ export function hydraulicProfileChartLayout(
   return { title: settings.title, orientation: settings.orientation }
 }
 
+export function longitudinalSubtitleKey(lines: readonly HydraulicProfileLine[]) {
+  return lines.some(({ datasetSlot }) => isLongitudinalComparisonSlot(datasetSlot))
+    ? 'longitudinal-comparison' : 'longitudinal'
+}
+
+export function updateHydraulicProfileSubtitle(settings: HydraulicProfileFigureSettings, figureKey: string, subtitle?: string) {
+  const figureSubtitles = { ...settings.figureSubtitles }
+  if (subtitle === undefined) delete figureSubtitles[figureKey]
+  else figureSubtitles[figureKey] = subtitle
+  return { ...settings, figureSubtitles }
+}
+
 export function hydraulicProfileChartLegend(
   settings: HydraulicProfileFigureSettings,
   figureKey?: string,

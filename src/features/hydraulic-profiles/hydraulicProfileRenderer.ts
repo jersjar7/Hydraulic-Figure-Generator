@@ -313,7 +313,7 @@ export function renderHydraulicProfileDocument(
     plot,
     hydraulicProfileChartLayout(settings),
     axes,
-    `Station ${scene.section.stationLabel}`,
+    settings.figureSubtitles?.[hydraulicProfileSectionAnnotationKey(scene.section)] ?? `Station ${scene.section.stationLabel}`,
     text,
   )
   onElements?.({ title, legend })

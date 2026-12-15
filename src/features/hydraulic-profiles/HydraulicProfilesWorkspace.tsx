@@ -9,6 +9,7 @@ import { HydraulicProfileCanvas } from './HydraulicProfileCanvas'
 import type { HydraulicProfileSettingsSectionKey } from './hydraulicProfileDefinition'
 import { hydraulicProfileFigure } from './hydraulicProfileFigure'
 import { HydraulicProfileInputPanel } from './HydraulicProfileInputPanel'
+import { LongitudinalComparisonCurveSelect } from './LongitudinalComparisonControls'
 import { HydraulicProfileSettingsPanel } from './HydraulicProfileSettingsPanel'
 import { HydraulicProfileStationExport } from './HydraulicProfileStationExport'
 import { HYDRAULIC_PROFILE_WORKSPACE_SETTINGS } from './hydraulicProfileSettingsSections'
@@ -50,7 +51,6 @@ export function HydraulicProfilesWorkspace() {
     setSummaryText,
     setProfileText,
     setLongitudinalProfileText,
-    setLongitudinalComparison,
     setView,
     setDatasetConfiguration,
     setLongitudinalDatasetConfiguration,
@@ -253,7 +253,8 @@ export function HydraulicProfilesWorkspace() {
           onSummaryTextChange={setSummaryText}
           onProfileTextChange={setProfileText}
           onLongitudinalProfileTextChange={setLongitudinalProfileText}
-          onLongitudinalComparisonChange={setLongitudinalComparison}
+          onLongitudinalComparisonChange={hydraulicProfiles.setLongitudinalComparison}
+          onComparisonCurveSetChange={hydraulicProfiles.setComparisonCurveSet}
           onSelectedSectionChange={setSelectedSectionId}
           onDatasetConfigurationChange={changeConfiguration}
           onReset={reset}
@@ -282,6 +283,8 @@ export function HydraulicProfilesWorkspace() {
           crossSectionCulvert={currentCrossSectionCulvert}
           longitudinalCulverts={longitudinalCulverts}
           onSettingsChange={setSettings}
+          comparisonCurves={longitudinal && activeComparison && analysis.comparisonReview && <LongitudinalComparisonCurveSelect
+            setup={activeComparison} review={analysis.comparisonReview} onChange={hydraulicProfiles.setComparisonCurveSet} />}
           onCrossSectionCulvertChange={updateCrossSectionCulvert}
           onLongitudinalCulvertsChange={setLongitudinalCulverts}
           exportActions={<ReportFigureExportActions actions={reportActions} />}

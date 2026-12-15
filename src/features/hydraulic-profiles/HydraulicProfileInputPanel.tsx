@@ -5,7 +5,7 @@ import { LONGITUDINAL_CONDITIONS, otherLongitudinalCondition } from '../../core/
 import type { reviewLongitudinalComparison } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
 import type {
   HydraulicLongitudinalComparison, HydraulicProfileDataset, HydraulicProfileDatasetConfiguration,
-  HydraulicProfileView, LongitudinalProfileCondition, SmsProfileSeries, SmsSummaryRow,
+  HydraulicProfileView, LongitudinalComparisonCurveSet, LongitudinalProfileCondition, SmsProfileSeries, SmsSummaryRow,
 } from '../../core/types'
 import { HydraulicProfileDatasetOptions } from './HydraulicProfileDatasetOptions'
 import {
@@ -13,7 +13,7 @@ import {
   type HydraulicProfilePresetId,
 } from './hydraulicProfilePresets'
 import { HydraulicProfileTextField } from './HydraulicProfileTextField'
-import { LongitudinalComparisonInput, LongitudinalComparisonColumns } from './LongitudinalComparisonControls'
+import { LongitudinalComparisonInput, LongitudinalComparisonColumns, LongitudinalComparisonCurveSelect } from './LongitudinalComparisonControls'
 
 type Props = {
   view: HydraulicProfileView
@@ -39,6 +39,7 @@ type Props = {
   onProfileTextChange(value: string): void
   onLongitudinalProfileTextChange(value: string): void
   onLongitudinalComparisonChange: Dispatch<SetStateAction<HydraulicLongitudinalComparison | undefined>>
+  onComparisonCurveSetChange(curves: LongitudinalComparisonCurveSet): void
   onSelectedSectionChange(id: string): void
   onDatasetConfigurationChange(configuration: HydraulicProfileDatasetConfiguration): void
   onInitialStationChange(station: number | null): void
@@ -111,13 +112,15 @@ function SmsInputs(props: Props) {
     {longitudinal && <Toggle label={`Compare with ${LONGITUDINAL_CONDITIONS[otherLongitudinalCondition(condition)]} Conditions`}
       checked={comparisonEnabled}
       onChange={(enabled) => onLongitudinalComparisonChange((current) => ({
-        profileText: '', ...current, curveSet: current ? current.curveSet : 'all',
+        profileText: '', ...current,
         primaryCondition: current?.primaryCondition ?? condition, enabled,
       }))} />}
     {comparisonEnabled && longitudinalComparison && <>
       <p className="field-help">Use the same observation arc, direction, and distance origin for both files. The figure keeps all curves from your main profile.</p>
       <LongitudinalComparisonInput setup={longitudinalComparison} review={comparisonReview}
         issue={inputIssues.comparison} onChange={onLongitudinalComparisonChange} />
+      {comparisonReview && <LongitudinalComparisonCurveSelect setup={longitudinalComparison}
+        review={comparisonReview} onChange={props.onComparisonCurveSetChange} />}
       {comparisonReview && props.longitudinalSeries.length > 0 && comparisonReview.comparison.available.length > 0 &&
         <LongitudinalComparisonColumns setup={longitudinalComparison} review={comparisonReview}
           onChange={onLongitudinalComparisonChange} />}

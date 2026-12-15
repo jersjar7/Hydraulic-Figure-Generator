@@ -38,6 +38,7 @@ function panelProps(overrides: Partial<ComponentProps<typeof HydraulicProfileInp
     onProfileTextChange: vi.fn(),
     onLongitudinalProfileTextChange: vi.fn(),
     onLongitudinalComparisonChange: vi.fn(),
+    onComparisonCurveSetChange: vi.fn(),
     onSelectedSectionChange: vi.fn(),
     onDatasetConfigurationChange: vi.fn(),
     onInitialStationChange: vi.fn(),

@@ -82,11 +82,13 @@ export type LongitudinalProfileSelection = {
   wse?: number
 }
 
+export type LongitudinalComparisonCurveSet = 'all' | 'ground' | 'ground-and-100-year'
+
 export type HydraulicLongitudinalComparison = {
   profileText: string
   enabled?: boolean
   primaryCondition: LongitudinalProfileCondition | null
-  curveSet?: 'all' | 'ground' | 'ground-and-100-year'
+  curveSet?: LongitudinalComparisonCurveSet
   primarySelection?: LongitudinalProfileSelection
   comparisonSelection?: LongitudinalProfileSelection
 }

@@ -9,6 +9,7 @@ import { ChartNumberInput } from '../../components/settings/ChartNumberInput'
 
 type Props = {
   layout: ChartLayoutSettings
+  subtitle?: { value: string; onChange(value: string): void; onReset?: () => void }
   legend: ChartLegendSettings
   legendTextControls?: ReactNode
   onLayoutChange(value: ChartLayoutSettings): void
@@ -21,6 +22,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 export function ChartLayoutControls({
   layout,
+  subtitle,
   legend,
   legendTextControls,
   onLayoutChange,
@@ -35,6 +37,15 @@ export function ChartLayoutControls({
           onChange={(event) => onLayoutChange({ ...layout, title: event.currentTarget.value })}
         />
       </Field>
+      {subtitle && <>
+        <Field label="Figure subtitle">
+          <input value={subtitle.value} onChange={(event) => subtitle.onChange(event.currentTarget.value)} />
+        </Field>
+        {subtitle.onReset && <button type="button" className="button secondary compact" onClick={subtitle.onReset}>
+          Reset subtitle
+        </button>}
+        <p className="field-help">Clear the field to hide the subtitle.</p>
+      </>}
       <Toggle
         label="Legend"
         checked={legend.visible}

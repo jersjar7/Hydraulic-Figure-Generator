@@ -8,6 +8,7 @@ import {
 } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
 import type {
   HydraulicLongitudinalComparison,
+  LongitudinalComparisonCurveSet,
   LongitudinalProfileCondition,
   LongitudinalProfileSelection,
 } from '../../core/types'
@@ -32,8 +33,7 @@ export function LongitudinalComparisonInput({
     setup.primaryCondition && otherLongitudinalCondition(setup.primaryCondition),
     'Second',
   )
-  return <>
-    <HydraulicProfileTextField
+  return <HydraulicProfileTextField
       label={`${label} SMS Profile Values`} inputKind="longitudinal-profile" value={setup.profileText}
       dropTitle={`Add ${label.toLowerCase()} Profile Values .txt`} dropTestId="comparison-profile-text-file-drop"
       status={setup.profileText.trim() && !issue && <div className="profile-parse-status">
@@ -43,17 +43,32 @@ export function LongitudinalComparisonInput({
       onChange={(profileText) => onChange((current) => current && current.profileText !== profileText
         ? { ...current, profileText, comparisonSelection: undefined } : current)}
     />
-    {setup.profileText.trim() && <label className="field">
+}
+
+export function LongitudinalComparisonCurveSelect({ setup, review, onChange }: {
+  setup: HydraulicLongitudinalComparison
+  review: ComparisonReview
+  onChange(curves: LongitudinalComparisonCurveSet): void
+}) {
+  const label = conditionLabel(setup.primaryCondition && otherLongitudinalCondition(setup.primaryCondition), 'Comparison')
+  const { available, ground, wse } = review.comparison
+  if (!available.length) return null
+  const hasGround = available.some(({ sourceIndex }) => sourceIndex === ground)
+  const hasWse = ground !== wse && available.some(({ sourceIndex }) => sourceIndex === wse)
+  return <>
+    <label className="field">
       <span>{label} curves to add</span>
-      <select value={setup.curveSet ?? 'ground-and-100-year'} onChange={(event) => {
-        const curveSet = event.currentTarget.value as HydraulicLongitudinalComparison['curveSet']
-        onChange((current) => current && { ...current, curveSet })
-      }}>
-        <option value="all">All curves</option>
-        <option value="ground">Ground only</option>
-        <option value="ground-and-100-year">Ground and 100-year WSE</option>
+      <select value={setup.curveSet ?? 'all'} onChange={(event) =>
+        onChange(event.currentTarget.value as LongitudinalComparisonCurveSet)}>
+        <option value="all">All curves ({available.length})</option>
+        <option value="ground" disabled={!hasGround}>Ground only</option>
+        <option value="ground-and-100-year" disabled={!hasGround || !hasWse}>Ground and 100-year WSE</option>
       </select>
-    </label>}
+    </label>
+    {available.every(({ sourceLabel }) => !sourceLabel) &&
+      <p className="field-help">The {label} TXT has unnamed columns. Check the SMS plot legend to confirm each curve.</p>}
+    {(!hasGround || !hasWse) &&
+      <p className="field-help">Use Inputs → Change comparison columns to identify Ground and 100-year WSE.</p>}
   </>
 }
 

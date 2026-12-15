@@ -35,9 +35,11 @@ import {
   hydraulicProfileChartLayout,
   hydraulicProfileChartLegend,
   hydraulicProfileChartSeries,
+  longitudinalSubtitleKey,
   moveHydraulicProfileSeries,
   updateHydraulicProfileLineStyle,
   updateHydraulicProfileLineVisibility,
+  updateHydraulicProfileSubtitle,
 } from './hydraulicProfileChartStyle'
 
 type Props = {
@@ -51,6 +53,7 @@ type Props = {
   longitudinalCulverts: HydraulicLongitudinalCulvert[]
   exportActions: ReactNode
   onSettingsChange(update: (settings: HydraulicProfileFigureSettings) => HydraulicProfileFigureSettings): void
+  comparisonCurves?: ReactNode
   onCrossSectionCulvertChange(culvert: HydraulicCrossSectionCulvert | null): void
   onLongitudinalCulvertsChange(culverts: HydraulicLongitudinalCulvert[]): void
   stationExport: ReactNode
@@ -91,6 +94,7 @@ export function HydraulicProfileSettingsPanel({
   longitudinalCulverts,
   exportActions,
   onSettingsChange,
+  comparisonCurves,
   onCrossSectionCulvertChange,
   onLongitudinalCulvertsChange,
   stationExport,
@@ -109,6 +113,12 @@ export function HydraulicProfileSettingsPanel({
     ? longitudinalScene?.lines ?? []
     : profileSection?.lines ?? []
   const figureKey = view === 'longitudinal' ? view : profileSection ? hydraulicProfileSectionAnnotationKey(profileSection) : undefined
+  const subtitleKey = view === 'longitudinal' ? longitudinalSubtitleKey(profileLines) : figureKey
+  const customSubtitle = subtitleKey ? settings.figureSubtitles?.[subtitleKey] : undefined
+  const automaticSubtitle = view === 'longitudinal' ? longitudinalScene?.conditionLabel
+    : profileSection && `Station ${profileSection.stationLabel}`
+  const changeSubtitle = (key: string, value?: string) =>
+    onSettingsChange((current) => updateHydraulicProfileSubtitle(current, key, value))
   const grounds = view === 'longitudinal'
     ? longitudinalScene?.grounds ?? []
     : profileSection?.grounds ?? []
@@ -130,6 +140,11 @@ export function HydraulicProfileSettingsPanel({
         {section === 'layout' ? <>
           <ChartLayoutControls
             layout={hydraulicProfileChartLayout(settings)}
+            subtitle={subtitleKey && automaticSubtitle != null ? {
+              value: customSubtitle ?? automaticSubtitle,
+              onChange: (value) => changeSubtitle(subtitleKey, value),
+              onReset: customSubtitle !== undefined ? () => changeSubtitle(subtitleKey) : undefined,
+            } : undefined}
             legend={hydraulicProfileChartLegend(settings, figureKey)}
             legendTextControls={<FigureTextFields prefix="Legend" style={text.legend}
               onChange={(style) => changeTextStyle('legend', style)}
@@ -174,6 +189,7 @@ export function HydraulicProfileSettingsPanel({
           {view === 'cross-sections' ? <Toggle label="Thalweg label" checked={settings.showThalweg} onChange={(value) => update('showThalweg', value)} /> : null}
         </> : null}
         {section === 'lines' ? <>
+          {comparisonCurves}
           <ChartSeriesControls
             series={chartSeries}
             onLabelChange={updateLineName}

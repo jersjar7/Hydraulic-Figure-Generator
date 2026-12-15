@@ -97,6 +97,7 @@ describe('hydraulic longitudinal profiles', () => {
       { name: 'PR 500-year WSE', datasetSlot: 2, distances: [0, 34, 85], elevations: [64, 65, 67] },
       { name: 'Existing Ground', datasetSlot: -1, distances: [0, 25, 80], elevations: [60, 61, 62] },
       { name: 'Existing 100-year WSE', datasetSlot: -2, distances: [0, 32, 48, 80], elevations: [63.05, null, null, 66] },
+      { name: 'EX 2080 100-year', datasetSlot: -5, distances: [0, 25, 80], elevations: [62, 63, 64] },
     ])
   })
 
@@ -114,7 +115,7 @@ describe('hydraulic longitudinal profiles', () => {
 
   it('requires verified roles for unnamed curves and flags disjoint ground ranges', () => {
     const opposite = series.map((item) => ({ ...item, distances: [200, 250, 300] }))
-    const setup = { profileText: '', primaryCondition: 'existing' as const }
+    const setup = { profileText: '', primaryCondition: 'existing' as const, curveSet: 'ground-and-100-year' as const }
     assert.match(reviewLongitudinalComparison(series, opposite, setup).issue ?? '', /Choose separate/)
     const selection = { ground: 0, wse: 1 }
     const reviewed = reviewLongitudinalComparison(series, opposite, {

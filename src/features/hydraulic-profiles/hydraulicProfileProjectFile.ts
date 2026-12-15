@@ -282,6 +282,10 @@ function hydrateSettings(
   )) throw new Error('Comparison line order is malformed.')
   if (!validChartLegendPlacements(incoming.legendPlacements)) throw new Error('Profile legend placements are malformed.')
   if (!validTextOverrides(incoming.textStyles, PROFILE_TEXT_LABELS)) throw new Error('Profile text styles are malformed.')
+  if (incoming.figureSubtitles !== undefined && (
+    !incoming.figureSubtitles || typeof incoming.figureSubtitles !== 'object' || Array.isArray(incoming.figureSubtitles)
+    || Object.values(incoming.figureSubtitles).some((subtitle) => typeof subtitle !== 'string')
+  )) throw new Error('Profile subtitles are malformed.')
   if (lineLabels !== undefined && (
     !lineLabels || typeof lineLabels !== 'object' || Array.isArray(lineLabels)
     || Object.entries(lineLabels).some(([view, labels]) =>

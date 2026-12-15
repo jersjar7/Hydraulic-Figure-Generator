@@ -33,6 +33,7 @@ export type HydraulicProfileTextTarget = keyof typeof PROFILE_TEXT_LABELS
 export type HydraulicProfileFigureSettings = {
   orientation: 'landscape' | 'portrait'
   title: string
+  figureSubtitles?: Record<string, string>
   lookingDirection: 'downstream' | 'upstream'
   reverseCrossSectionAxis: boolean
   reverseLongitudinalAxis: boolean
