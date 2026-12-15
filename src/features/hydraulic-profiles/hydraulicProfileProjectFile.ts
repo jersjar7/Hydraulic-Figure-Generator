@@ -85,6 +85,8 @@ function isLongitudinalComparison(value: unknown): value is HydraulicLongitudina
   const setup = value as Partial<HydraulicLongitudinalComparison>
   return typeof setup.profileText === 'string'
     && (setup.enabled === undefined || typeof setup.enabled === 'boolean')
+    && (setup.curveSet === undefined || setup.curveSet === 'all'
+      || setup.curveSet === 'ground' || setup.curveSet === 'ground-and-100-year')
     && (setup.primaryCondition === null || setup.primaryCondition === 'existing' || setup.primaryCondition === 'proposed')
     && isLongitudinalSelection(setup.primarySelection)
     && isLongitudinalSelection(setup.comparisonSelection)

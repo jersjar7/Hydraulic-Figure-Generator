@@ -111,10 +111,11 @@ function SmsInputs(props: Props) {
     {longitudinal && <Toggle label={`Compare with ${LONGITUDINAL_CONDITIONS[otherLongitudinalCondition(condition)]} Conditions`}
       checked={comparisonEnabled}
       onChange={(enabled) => onLongitudinalComparisonChange((current) => ({
-        profileText: '', ...current, primaryCondition: current?.primaryCondition ?? condition, enabled,
+        profileText: '', ...current, curveSet: current ? current.curveSet : 'all',
+        primaryCondition: current?.primaryCondition ?? condition, enabled,
       }))} />}
     {comparisonEnabled && longitudinalComparison && <>
-      <p className="field-help">For a two-series comparison export, put Ground first and 100-year WSE second. Use the same observation arc, direction, and distance origin for both files.</p>
+      <p className="field-help">Use the same observation arc, direction, and distance origin for both files. The figure keeps all curves from your main profile.</p>
       <LongitudinalComparisonInput setup={longitudinalComparison} review={comparisonReview}
         issue={inputIssues.comparison} onChange={onLongitudinalComparisonChange} />
       {comparisonReview && props.longitudinalSeries.length > 0 && comparisonReview.comparison.available.length > 0 &&

@@ -77,8 +77,8 @@ export function useHydraulicProfileAnalysis({
     applySmsProfileHeaderNames(rawLongitudinalConfiguration, parsedLongitudinal.value),
   [rawLongitudinalConfiguration, parsedLongitudinal.value])
   const comparisonReview = useMemo(() => longitudinalComparison
-    ? prepareLongitudinalComparison(parsedLongitudinal.value, parsedComparison.value, longitudinalComparison, rawLongitudinalConfiguration)
-    : null, [longitudinalComparison, parsedLongitudinal.value, parsedComparison.value, rawLongitudinalConfiguration])
+    ? prepareLongitudinalComparison(parsedLongitudinal.value, parsedComparison.value, longitudinalComparison, longitudinalConfiguration)
+    : null, [longitudinalComparison, parsedLongitudinal.value, parsedComparison.value, longitudinalConfiguration])
   const longitudinalCandidate = useMemo(() => {
     const options = {
       conditionLabel: longitudinalConditionLabel,

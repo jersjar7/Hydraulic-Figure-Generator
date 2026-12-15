@@ -86,6 +86,7 @@ export type HydraulicLongitudinalComparison = {
   profileText: string
   enabled?: boolean
   primaryCondition: LongitudinalProfileCondition | null
+  curveSet?: 'all' | 'ground' | 'ground-and-100-year'
   primarySelection?: LongitudinalProfileSelection
   comparisonSelection?: LongitudinalProfileSelection
 }

@@ -1,6 +1,8 @@
 import type {
   HydraulicLongitudinalComparison,
   HydraulicProfileDatasetConfiguration,
+  HydraulicProfileDatasetDefinition,
+  LongitudinalProfileCondition,
   LongitudinalProfileSelection,
   SmsProfileSeries,
 } from '../../core/types'
@@ -31,19 +33,37 @@ export function applySmsProfileHeaderNames(
 
 function selectComparisonSeries(
   series: SmsProfileSeries[],
-  definitions: Pick<HydraulicProfileDatasetConfiguration['definitions'][number], 'kind' | 'name'>[] | undefined,
+  definitions: HydraulicProfileDatasetDefinition[] | undefined,
   selected: LongitudinalProfileSelection | undefined,
 ): LongitudinalProfileSelection {
   const detected = reviewLongitudinalProfileSource(series)
-  const presetColumn = (index: number) => series[index]?.sourceLabel ? undefined : series[index]?.sourceIndex
-  const matchesCount = definitions?.length === series.length
-  return {
-    ground: selected?.ground ?? detected.ground ?? (matchesCount
-      ? presetColumn(definitions.findIndex(({ kind }) => kind === 'ground')) : undefined),
-    wse: selected?.wse ?? detected.wse ?? (matchesCount
-      ? presetColumn(definitions.findIndex(({ kind, name }) => kind === 'wse' && /^100-year(?: WSE)?$/i.test(name.trim())))
-      : undefined),
+  const presetColumn = (slot: number | undefined) => {
+    const column = detected.available.find(({ sourceIndex }) => sourceIndex === slot)
+    return column?.sourceLabel ? undefined : column?.sourceIndex
   }
+  return {
+    ground: selected?.ground ?? detected.ground ?? presetColumn(definitions?.find(({ kind }) => kind === 'ground')?.slot),
+    wse: selected?.wse ?? detected.wse ?? presetColumn(definitions?.find(
+      ({ kind, name }) => kind === 'wse' && /^(?:(?:Existing|Proposed) )?100-year(?: WSE)?$/i.test(name.trim()),
+    )?.slot),
+  }
+}
+
+function comparisonDefinitions(
+  series: SmsProfileSeries[],
+  condition: LongitudinalProfileCondition | null,
+  configuration?: HydraulicProfileDatasetConfiguration | null,
+) {
+  const definitions = configuration?.definitions
+  if (definitions?.length === series.length) return definitions
+  // Setup can contain extra empty dataset rows beyond the columns supplied by SMS.
+  if (definitions && definitions.length > series.length && definitions.slice(series.length).every(
+    ({ name, slot, kind }) => kind === 'other' && name === `Dataset ${slot + 1}`,
+  )) return definitions.slice(0, series.length)
+  const preset = HYDRAULIC_PROFILE_PRESETS.find(
+    (item) => item.condition === condition && item.definitions.length === series.length,
+  )
+  return preset?.definitions.map((definition, slot) => ({ ...definition, slot }))
 }
 
 export function prepareLongitudinalComparison(
@@ -52,12 +72,16 @@ export function prepareLongitudinalComparison(
   setup: HydraulicLongitudinalComparison,
   primaryConfiguration: HydraulicProfileDatasetConfiguration | null,
 ) {
-  const condition = setup.primaryCondition && otherLongitudinalCondition(setup.primaryCondition)
-  const presets = HYDRAULIC_PROFILE_PRESETS.filter((preset) =>
-    preset.condition === condition && preset.definitions.length === secondary.length)
+  const condition = setup.primaryCondition
+  const other = condition && otherLongitudinalCondition(condition)
+  const primaryDefinitions = comparisonDefinitions(primary, condition, primaryConfiguration)
+  const secondaryDefinitions = comparisonDefinitions(secondary, other)?.map((definition) => {
+    const header = secondary.find(({ sourceIndex }) => sourceIndex === definition.slot)?.sourceLabel
+    return header ? { ...definition, name: header } : definition
+  })
   return reviewLongitudinalComparison(primary, secondary, {
     ...setup,
-    primarySelection: selectComparisonSeries(primary, primaryConfiguration?.definitions.toSorted((a, b) => a.slot - b.slot), setup.primarySelection),
-    comparisonSelection: selectComparisonSeries(secondary, presets.length === 1 ? presets[0].definitions : undefined, setup.comparisonSelection),
-  })
+    primarySelection: selectComparisonSeries(primary, primaryDefinitions, setup.primarySelection),
+    comparisonSelection: selectComparisonSeries(secondary, secondaryDefinitions, setup.comparisonSelection),
+  }, { primary: primaryDefinitions, comparison: secondaryDefinitions })
 }

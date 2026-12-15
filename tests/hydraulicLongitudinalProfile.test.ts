@@ -62,7 +62,7 @@ describe('hydraulic longitudinal profiles', () => {
     assert.deepEqual(pixel(6, 35), [54, 145, 209, 255])
   })
 
-  it('selects named 100-year curves from independent sources without resampling or changing station origin', () => {
+  it('keeps the main curves and adds named comparison curves without resampling or changing station origin', () => {
     const existing = parseSmsProfileValues([
       'Distance\tValue: Ground\tDistance\tValue: EX 100YR\tDistance\tValue: EX 2080 100-year',
       '0\t60\t0\t63.05\t0\t62',
@@ -71,10 +71,10 @@ describe('hydraulic longitudinal profiles', () => {
       '80\t62\t80\t66\t80\t64',
     ].join('\n')).value
     const proposed = parseSmsProfileValues([
-      'Distance\tValue: PR 100-year WSE\tDistance\tValue: Ground',
-      '0\t62\t0\t59',
-      '34.125\t63.735\t31\t60',
-      '85\t65\t85\t62',
+      'Distance\tValue: PR 100-year WSE\tDistance\tValue: Ground\tDistance\tValue: PR 500-year WSE',
+      '0\t62\t0\t59\t0\t64',
+      '34.125\t63.735\t31\t60\t34\t65',
+      '85\t65\t85\t62\t85\t67',
     ].join('\n')).value
     const review = reviewLongitudinalComparison(proposed, existing, {
       profileText: '',
@@ -94,9 +94,22 @@ describe('hydraulic longitudinal profiles', () => {
     })), [
       { name: 'Proposed Ground', datasetSlot: 1, distances: [0, 31, 85], elevations: [59, 60, 62] },
       { name: 'Proposed 100-year WSE', datasetSlot: 0, distances: [0, 34.125, 85], elevations: [62, 63.735, 65] },
+      { name: 'PR 500-year WSE', datasetSlot: 2, distances: [0, 34, 85], elevations: [64, 65, 67] },
       { name: 'Existing Ground', datasetSlot: -1, distances: [0, 25, 80], elevations: [60, 61, 62] },
       { name: 'Existing 100-year WSE', datasetSlot: -2, distances: [0, 32, 48, 80], elevations: [63.05, null, null, 66] },
     ])
+  })
+
+  it('adds a ground-only TXT to all main curves without requiring a 100-year curve', () => {
+    const ground = { ...series[0], sourceLabel: 'Existing Ground' }
+    const review = reviewLongitudinalComparison(series, [ground], {
+      profileText: '',
+      primaryCondition: 'proposed',
+      curveSet: 'ground',
+    })
+    assert.equal(review.issue, null)
+    assert.deepEqual(review.lines.map(({ datasetSlot }) => datasetSlot), [0, 1, -1])
+    assert.deepEqual(review.lines[2].elevations, ground.elevations)
   })
 
   it('requires verified roles for unnamed curves and flags disjoint ground ranges', () => {

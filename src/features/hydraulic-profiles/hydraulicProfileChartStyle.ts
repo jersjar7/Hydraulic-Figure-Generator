@@ -6,7 +6,7 @@ import type {
   ChartSeriesControl,
 } from '../../core/contracts/chartStyle'
 import type { HydraulicProfileLine, HydraulicProfileView } from '../../core/types'
-import { isLongitudinalComparisonSlot, type LongitudinalComparisonSlot } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
+import { isLongitudinalComparisonSlot } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
 import { chartLegendPlacement, withChartLegendPlacement } from '../../core/chartStyle'
 import {
   defaultHydraulicProfileLineStyle,
@@ -141,7 +141,7 @@ export function applyHydraulicProfileChartAxes(
 
 function updateComparisonLine(
   settings: HydraulicProfileFigureSettings,
-  slot: LongitudinalComparisonSlot,
+  slot: number,
   change: { style?: ChartLineStyle; visible?: boolean },
 ) {
   return {

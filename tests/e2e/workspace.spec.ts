@@ -1153,10 +1153,10 @@ test('longitudinal comparison combines separate SMS files and keeps the edited f
   const next = page.getByRole('button', { name: 'Next · Open figure', exact: true })
   await expect(next).toBeDisabled()
   const existing = [
-    'Distance\tValue\tDistance\tValue',
-    '0\t53\t0\t56.125',
-    '22\t55\t17.5\t58',
-    '40\t58\t40\t62',
+    'Distance\tValue\tDistance\tValue\tDistance\tValue\tDistance\tValue',
+    '0\t53\t0\t54\t0\t56.125\t0\t57',
+    '22\t55\t22\t57\t17.5\t58\t22\t59',
+    '40\t58\t40\t59\t40\t62\t40\t63',
   ].join('\n')
   const transfer = await page.evaluateHandle((content) => {
     const dataTransfer = new DataTransfer()
@@ -1171,16 +1171,35 @@ test('longitudinal comparison combines separate SMS files and keeps the edited f
   await expect(page.getByTestId('comparison-profile-text-file-drop')).toHaveCount(0)
   await compareToggle.click()
   await expect(page.getByLabel('Existing SMS Profile Values', { exact: true })).toHaveValue(existing)
+  await openProfileDatasetOptions(page)
+  await page.getByRole('button', { name: 'Add dataset', exact: true }).click()
+  await expect(page.getByLabel('Dataset 6 legend name', { exact: true })).toHaveValue('Dataset 6')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  const existingCurves = page.getByRole('combobox', { name: 'Existing curves to add', exact: true })
+  await expect(existingCurves).toHaveValue('all')
+  await existingCurves.selectOption('ground')
+  await next.click()
+
+  const lines = page.getByRole('tab', { name: 'Lines', exact: true })
+  await lines.click()
+  const legendNames = page.getByRole('textbox', { name: /Series \d+ legend name/ })
+  await expect(legendNames).toHaveCount(6)
+  await expect(page.getByRole('button', { name: 'Hide Existing Ground', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hide Proposed 500-year', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hide Existing 100-year WSE', exact: true })).toHaveCount(0)
+  await profileStep(page, 'Inputs').click()
+  await existingCurves.selectOption('all')
   await next.click()
 
   await expect.poll(async () => await chartImage(canvas) === single).toBe(false)
-  await page.getByRole('tab', { name: 'Lines', exact: true }).click()
+  await lines.click()
   for (const seriesLabel of ['Existing Ground', 'Existing 100-year WSE', 'Proposed Ground', 'Proposed 100-year WSE']) {
     await expect(page.getByRole('button', { name: `Hide ${seriesLabel}`, exact: true })).toBeVisible()
   }
-  await expect(page.getByRole('textbox', { name: /Series \d+ legend name/ })).toHaveCount(4)
+  await expect(legendNames).toHaveCount(9)
   await page.getByLabel('Existing 100-year WSE color', { exact: true }).fill('#4f397b')
   await page.getByRole('button', { name: 'Move Existing 100-year WSE up', exact: true }).click()
+  await page.getByLabel('Existing 500-year color', { exact: true }).fill('#59347b')
   await page.getByRole('tab', { name: 'Layout', exact: true }).click()
   await expect(title).toHaveValue('SR3 Fish Passage')
   await expect(page.getByRole('combobox', { name: 'Legend position', exact: true })).toHaveValue('custom')
@@ -1194,10 +1213,13 @@ test('longitudinal comparison combines separate SMS files and keeps the edited f
   await expect.poll(async () => await chartImage(canvas) === combined).toBe(true)
   await page.getByRole('tab', { name: 'Lines', exact: true }).click()
   await expect(page.getByLabel('Existing 100-year WSE color', { exact: true })).toHaveValue('#4f397b')
-  await expect(page.getByRole('textbox', { name: 'Series 3 legend name' })).toHaveValue('Existing 100-year WSE')
+  await expect(page.getByLabel('Existing 500-year color', { exact: true })).toHaveValue('#59347b')
+  await expect(legendNames).toHaveCount(9)
   await profileStep(page, 'Export').click()
   await verifyDirectFigureDownloads(page, combined, 'Download PNG')
-  await profileStep(page, 'Inputs').click()
+  await openProfileDatasetOptions(page)
+  await page.getByRole('combobox', { name: 'Remove dataset', exact: true }).selectOption('5')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
   await compareToggle.click()
   await next.click()
   await expect.poll(async () => await chartImage(canvas) === single).toBe(true)
