@@ -86,7 +86,7 @@ export function renderHydraulicLongitudinalDocument(
       tickText: text.axisTicks,
       yTickMaxWidth,
       reverseX: settings.reverseLongitudinalAxis,
-      drawPlotFills: (x, y) => drawHydraulicProfileFills(context, plot, settings, scene.grounds, scene.surfaces, scene.grounds[0], x, y),
+      drawPlotFills: (x, y) => drawHydraulicProfileFills(context, plot, settings, scene.lines, scene.grounds[0], x, y),
     },
   )
 

@@ -61,6 +61,25 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="field"><span>{label}</span>{children}</label>
 }
 
+function FillSourceField({
+  label, sources, selected, automatic, onChange,
+}: {
+  label: string
+  sources: { id: number; label: string }[]
+  selected: number | null
+  automatic: number | null
+  onChange(value: number | null): void
+}) {
+  const fallbackLabel = sources.find(({ id }) => id === automatic)?.label
+  const value = sources.find(({ id }) => id === selected)?.id ?? ''
+  return <Field label={label}>
+    <select value={value} onChange={(event) => onChange(event.currentTarget.value === '' ? null : Number(event.currentTarget.value))}>
+      <option value="">{fallbackLabel ? `Automatic (${fallbackLabel})` : 'Automatic'}</option>
+      {sources.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
+    </select>
+  </Field>
+}
+
 export function HydraulicProfileSettingsPanel({
   section,
   settings,
@@ -98,6 +117,8 @@ export function HydraulicProfileSettingsPanel({
     : profileSection?.surfaces ?? []
   const primaryGroundSlot = view === 'longitudinal' ? grounds[0]?.datasetSlot ?? null
     : profileSection?.primaryGround?.datasetSlot ?? grounds[0]?.datasetSlot ?? null
+  const chartSeries = hydraulicProfileChartSeries(settings, profileLines, view)
+  const earthFillSlot = chartSeries.find(({ id }) => id === settings.earthFillGroundSlot)?.id ?? primaryGroundSlot
   const thalwegSlot = grounds.find(({ datasetSlot }) => datasetSlot === settings.earthFillGroundSlot)?.datasetSlot ?? primaryGroundSlot
   const text = hydraulicProfileTextStyles(settings, thalwegSlot == null ? undefined : hydraulicProfileLineStyle(settings, thalwegSlot).color)
   const changeTextStyle = (target: HydraulicProfileTextTarget, style: Partial<ChartTextStyle> | null) =>
@@ -136,18 +157,25 @@ export function HydraulicProfileSettingsPanel({
           {settings.showEarthFill && <Field label="Ground fill opacity (%)">
             <ChartNumberInput min={0} max={100} value={settings.groundFillOpacity} onValueChange={(value) => update('groundFillOpacity', value)} />
           </Field>}
-          {settings.showEarthFill && grounds.length > 1 ? <Field label="Earth-fill ground"><select value={settings.earthFillGroundSlot ?? primaryGroundSlot ?? ''} onChange={(event) => update('earthFillGroundSlot', Number(event.currentTarget.value))}>{grounds.map((line) => <option value={line.datasetSlot} key={line.id}>{line.name}</option>)}</select></Field> : null}
+          {settings.showEarthFill && chartSeries.length > 0 &&
+            <FillSourceField label="Earth-fill ground" sources={chartSeries} selected={settings.earthFillGroundSlot}
+              automatic={primaryGroundSlot} onChange={(value) => update('earthFillGroundSlot', value)} />}
           <Toggle label="Inundation shading" checked={settings.showInundation} onChange={(value) => update('showInundation', value)} />
           {settings.showInundation && <Field label="Water fill opacity (%)">
             <ChartNumberInput min={0} max={100} value={settings.waterFillOpacity} onValueChange={(value) => update('waterFillOpacity', value)} />
           </Field>}
-          {settings.showInundation && grounds.length > 1 ? <Field label="Shading ground"><select value={settings.inundationGroundSlot ?? primaryGroundSlot ?? ''} onChange={(event) => update('inundationGroundSlot', Number(event.currentTarget.value))}>{grounds.map((line) => <option value={line.datasetSlot} key={line.id}>{line.name}</option>)}</select></Field> : null}
-          {settings.showInundation && surfaces.length > 1 ? <Field label="Shading WSE"><select value={settings.inundationSurfaceSlot ?? surfaces[0].datasetSlot} onChange={(event) => update('inundationSurfaceSlot', Number(event.currentTarget.value))}>{surfaces.map((line) => <option value={line.datasetSlot} key={line.id}>{line.name}</option>)}</select></Field> : null}
+          {settings.showInundation && chartSeries.length > 0 && <>
+            <FillSourceField label="Shading ground" sources={chartSeries} selected={settings.inundationGroundSlot}
+              automatic={earthFillSlot} onChange={(value) => update('inundationGroundSlot', value)} />
+            <FillSourceField label="Shading WSE" sources={chartSeries} selected={settings.inundationSurfaceSlot}
+              automatic={surfaces[0]?.datasetSlot ?? null} onChange={(value) => update('inundationSurfaceSlot', value)} />
+            <p className="field-help">Water is shaded between these curves where the WSE is higher.</p>
+          </>}
           {view === 'cross-sections' ? <Toggle label="Thalweg label" checked={settings.showThalweg} onChange={(value) => update('showThalweg', value)} /> : null}
         </> : null}
         {section === 'lines' ? <>
           <ChartSeriesControls
-            series={hydraulicProfileChartSeries(settings, profileLines, view)}
+            series={chartSeries}
             onLabelChange={updateLineName}
             onStyleChange={(slot, style) => onSettingsChange((current) => updateHydraulicProfileLineStyle(current, slot, style))}
             onVisibilityChange={(slot, visible) => onSettingsChange((current) => updateHydraulicProfileLineVisibility(current, slot, visible))}

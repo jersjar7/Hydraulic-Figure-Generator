@@ -14,6 +14,7 @@ import type {
   SmsProfileSeries,
 } from '../src/core/types'
 import { renderHydraulicLongitudinalDocument } from '../src/features/hydraulic-profiles/hydraulicLongitudinalRenderer'
+import { drawHydraulicProfileFills } from '../src/features/hydraulic-profiles/hydraulicProfileRenderer'
 import { createDefaultHydraulicProfileSettings } from '../src/features/hydraulic-profiles/hydraulicProfileSettings'
 import { applyHydraulicProfileChartAxes, hydraulicProfileChartAxes } from '../src/features/hydraulic-profiles/hydraulicProfileChartStyle'
 
@@ -33,6 +34,34 @@ const series: SmsProfileSeries[] = [
 ]
 
 describe('hydraulic longitudinal profiles', () => {
+  it('fills beneath the chosen ground curve and preserves gaps in the chosen water curve', () => {
+    const scene = buildHydraulicLongitudinalScene([
+      { ...series[0], distances: [0, 35, 50, 65, 100], elevations: [24, 24, null, 24, 24] },
+      { ...series[1], distances: [0, 40, 60, 100], elevations: [18, 55, 55, 18] },
+      { id: 'water', sourceIndex: 2, distances: [0, 25, 50, 75, 100], elevations: [44, 44, null, 52, 52] },
+    ], {
+      conditionLabel: 'Existing',
+      configuration: { datasetsPerSection: 3, stationReferenceSlot: null, definitions: [
+        { slot: 0, name: 'Preset ground', kind: 'ground' },
+        { slot: 1, name: 'Actual ground', kind: 'wse' },
+        { slot: 2, name: 'Actual WSE', kind: 'other' },
+      ] },
+      summaryRows: [], culverts: [],
+    })!
+    const canvas = createCanvas(100, 100)
+    const context = canvas.getContext('2d')
+    const pixel = (x: number, elevation: number) => [...context.getImageData(x, 100 - elevation, 1, 1).data]
+    const settings = {
+      ...createDefaultHydraulicProfileSettings(),
+      earthFillGroundSlot: 1, inundationGroundSlot: 1, inundationSurfaceSlot: 2, waterFillOpacity: 100,
+    }
+    drawHydraulicProfileFills(context as unknown as CanvasRenderingContext2D, { left: 0, top: 0, width: 100, height: 100 },
+      settings, scene.lines, scene.grounds[0], (station) => station, (elevation) => 100 - elevation)
+    assert.deepEqual(pixel(50, 40), [238, 230, 218, 255])
+    assert.deepEqual(pixel(50, 65), [0, 0, 0, 0])
+    assert.deepEqual(pixel(6, 35), [54, 145, 209, 255])
+  })
+
   it('selects named 100-year curves from independent sources without resampling or changing station origin', () => {
     const existing = parseSmsProfileValues([
       'Distance\tValue: Ground\tDistance\tValue: EX 100YR\tDistance\tValue: EX 2080 100-year',

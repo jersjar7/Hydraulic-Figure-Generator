@@ -144,15 +144,15 @@ export function drawHydraulicProfileFills(
   context: CanvasRenderingContext2D,
   plot: ChartPlotFrame,
   settings: HydraulicProfileFigureSettings,
-  grounds: HydraulicProfileLine[],
-  surfaces: HydraulicProfileLine[],
+  lines: HydraulicProfileLine[],
   primaryGround: HydraulicProfileLine | null | undefined,
   x: (value: number) => number,
   y: (value: number) => number,
 ) {
-  const ground = grounds.find(({ datasetSlot }) => datasetSlot === settings.earthFillGroundSlot) ?? primaryGround
-  const waterGround = grounds.find(({ datasetSlot }) => datasetSlot === settings.inundationGroundSlot) ?? ground
-  const water = surfaces.find(({ datasetSlot }) => datasetSlot === settings.inundationSurfaceSlot) ?? surfaces[0]
+  const ground = lines.find(({ datasetSlot }) => datasetSlot === settings.earthFillGroundSlot) ?? primaryGround
+  const waterGround = lines.find(({ datasetSlot }) => datasetSlot === settings.inundationGroundSlot) ?? ground
+  const water = lines.find(({ datasetSlot }) => datasetSlot === settings.inundationSurfaceSlot)
+    ?? lines.find(({ kind }) => kind === 'wse')
   clipChartToPlot(context, plot)
   if (settings.showEarthFill && ground && settings.groundFillOpacity > 0) {
     drawHydraulicProfileEarthFill(context, ground, x, y, plot.top + plot.height, settings.groundFillOpacity / 100)
@@ -232,7 +232,7 @@ export function renderHydraulicProfileDocument(
       tickText: text.axisTicks,
       yTickMaxWidth,
       drawPlotFills: (x, y) => drawHydraulicProfileFills(
-        context, plot, settings, scene.section.grounds, scene.section.surfaces, scene.section.primaryGround, x, y,
+        context, plot, settings, scene.section.lines, scene.section.primaryGround, x, y,
       ),
     },
   )
