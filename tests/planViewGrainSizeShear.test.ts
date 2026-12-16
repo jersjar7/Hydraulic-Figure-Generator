@@ -2,9 +2,34 @@ import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { File as H5File, FS, ready } from 'h5wasm'
 import { HydraulicEngine } from '../src/core/hydraulicEngine'
-import { GRAIN_SIZE_SHEAR_PARAMETER } from '../src/core/hydraulics/smsGrainSizeShear'
+import { attachGrainSizeShear, GRAIN_SIZE_SHEAR_PARAMETER } from '../src/core/hydraulics/smsGrainSizeShear'
+import type { DatasetRun } from '../src/core/types'
 import { expandPlanViewFigureSet } from '../src/features/plan-view-results/planViewFigureSet'
 import { createDefaultPlanViewResultSettings } from '../src/features/plan-view-results/planViewResultSettings'
+
+it('matches proposed aliases while preserving the full event qualifier and rejecting ambiguity', () => {
+  const file = { get: (path: string) => path.endsWith('/Values') ? { shape: [1, 6] } : { keys: () => ['Values'] }, close() {} }
+  const runs: DatasetRun[] = [
+    'KIE_Proposed_100year',
+    'KIE_Proposed_2080 100-year',
+    'KIE_Proposed_2year',
+    'KIE_Proposed_500year',
+  ].map((name) => ({ name: `${name} (SRH-2D)`, params: {} }))
+  const sources = ['500', '2', '2080 100', '100'].map((event) => `PR ${event}-yr GrainSize Shear (psf)`)
+  assert.deepEqual(attachGrainSizeShear(file, sources, runs), [])
+  assert.deepEqual(runs.map((run) => run.params[GRAIN_SIZE_SHEAR_PARAMETER].standalone?.path),
+    ['100', '2080 100', '2', '500'].map((event) => `Datasets/PR ${event}-yr GrainSize Shear (psf)`))
+
+  const overlapping: DatasetRun[] = ['PR 100-year', 'KIE Proposed 100-year']
+    .map((name) => ({ name, params: {} }))
+  const exact = 'PR 100-yr GrainSize Shear (psf)'
+  const ambiguous = 'Proposed 100-yr GrainSize Shear (psf)'
+  const warnings = attachGrainSizeShear(file, [exact, ambiguous], overlapping)
+  assert.equal(warnings.length, 1)
+  assert.ok(warnings[0].includes(ambiguous))
+  assert.equal(overlapping[0].params[GRAIN_SIZE_SHEAR_PARAMETER].standalone?.path, `Datasets/${exact}`)
+  assert.equal(overlapping[1].params[GRAIN_SIZE_SHEAR_PARAMETER], undefined)
+})
 
 it('matches standalone shear by full event name and maps the saved active elements', async () => {
   await ready

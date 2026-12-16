@@ -11,20 +11,42 @@ function eventName(name: string) {
     .replace(/(\d+)\s*(?:years?|yrs?)\b/g, '$1 yr').trim()
 }
 
+const CONDITION_ALIASES: Record<string, string> = {
+  ex: 'existing', existing: 'existing',
+  pr: 'proposed', proposed: 'proposed',
+  na: 'natural', natural: 'natural',
+}
+
+function eventAlias(event: string) {
+  return event.replace(/^(?:kie )?(ex|existing|pr|proposed|na|natural)(?= )/,
+    (_, condition: string) => CONDITION_ALIASES[condition])
+}
+
 export function attachGrainSizeShear(file: H5File, names: string[], runs: DatasetRun[]) {
   const warnings: string[] = []
-  const candidatesByEvent = new Map<string, string[]>()
+  const namedRuns = runs.map((run) => ({ run, event: eventName(run.name) }))
+  const sourcesByRun = new Map<DatasetRun, string[]>()
+  const warnUnmatched = (names: string[]) => {
+    warnings.push(`Could not uniquely match ${names.join(', ')} to an SMS run. Match the event names in SMS and re-export.`)
+  }
   for (const name of names) {
     if (!SHEAR_SUFFIX.test(name)) continue
     const event = eventName(name.replace(SHEAR_SUFFIX, ''))
-    const sources = candidatesByEvent.get(event) ?? []
+    const exactRuns = namedRuns.filter((candidate) => candidate.event === event)
+    const alias = eventAlias(event)
+    const matches = exactRuns.length ? exactRuns : namedRuns.filter((candidate) => eventAlias(candidate.event) === alias)
+    if (matches.length !== 1) {
+      warnUnmatched([name])
+      continue
+    }
+    const { run } = matches[0]
+    const sources = sourcesByRun.get(run) ?? []
     sources.push(name)
-    candidatesByEvent.set(event, sources)
+    sourcesByRun.set(run, sources)
   }
-  for (const [event, sources] of candidatesByEvent) {
-    const matchingRuns = runs.filter(({ name }) => eventName(name) === event)
-    if (matchingRuns.length !== 1 || sources.length !== 1) {
-      warnings.push(`Could not uniquely match ${sources.join(', ')} to an SMS run. Match the event names in SMS and re-export.`)
+  for (const [run, sources] of sourcesByRun) {
+    if (sources.length !== 1) {
+      warnUnmatched(sources)
       continue
     }
     const [name] = sources
@@ -39,7 +61,7 @@ export function attachGrainSizeShear(file: H5File, names: string[], runs: Datase
       warnings.push(`${name} needs node-based values and a matching active-element mask when one is present.`)
       continue
     }
-    matchingRuns[0].params[GRAIN_SIZE_SHEAR_PARAMETER] = {
+    run.params[GRAIN_SIZE_SHEAR_PARAMETER] = {
       shape,
       vector: false,
       standalone: { path, elementCount: activeShape?.[1] },
