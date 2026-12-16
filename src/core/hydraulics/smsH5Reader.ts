@@ -1,9 +1,11 @@
 import type {
   DatasetCatalog,
+  DatasetParam,
   DatasetRun,
   Geometry,
 } from '../types'
 import type { H5File } from './h5Runtime'
+import { attachGrainSizeShear } from './smsGrainSizeShear'
 
 export function normalizeSmsWkt(value: unknown) {
   if (value == null) return null
@@ -53,6 +55,7 @@ export function readGeometry(file: H5File): Geometry {
   const elementCount = elementDataset.shape?.[0] ?? 0
   const elementWidth = elementDataset.shape?.[1] ?? 0
   const triangleIds: number[] = []
+  const elementTriangleOffsets = new Uint32Array(elementCount + 1)
 
   for (let element = 0; element < elementCount; element += 1) {
     const ids: number[] = []
@@ -62,6 +65,7 @@ export function readGeometry(file: H5File): Geometry {
     }
     if (ids.length >= 3) triangleIds.push(ids[0], ids[1], ids[2])
     if (ids.length === 4) triangleIds.push(ids[0], ids[2], ids[3])
+    elementTriangleOffsets[element + 1] = triangleIds.length
   }
 
   let wkt: string | null = null
@@ -78,6 +82,7 @@ export function readGeometry(file: H5File): Geometry {
     xy,
     z,
     tris: new Uint32Array(triangleIds),
+    elementTriangleOffsets,
     wkt,
   }
 }
@@ -93,8 +98,9 @@ export function isGeometryFile(file: H5File) {
 export function readDatasets(file: H5File): DatasetCatalog {
   const datasetRoot = file.get('Datasets')
   const runs: DatasetRun[] = []
+  const names = datasetRoot.keys?.() ?? []
 
-  for (const name of datasetRoot.keys?.() ?? []) {
+  for (const name of names) {
     if (name === 'Z' || name === 'Guid') continue
     const runGroup = file.get(`Datasets/${name}`)
     if (!runGroup.keys) continue
@@ -110,7 +116,8 @@ export function readDatasets(file: H5File): DatasetCatalog {
     if (Object.keys(params).length > 0) runs.push({ name, params })
   }
 
-  return { runs }
+  const warnings = attachGrainSizeShear(file, names, runs)
+  return warnings.length ? { runs, warnings } : { runs }
 }
 
 export function isDatasetsFile(file: H5File) {
@@ -130,14 +137,23 @@ export function finalTimestep(
   file: H5File,
   runName: string,
   paramName: string,
+  standalonePath?: string,
 ) {
-  const dataset = file.get(`Datasets/${runName}/${paramName}/Values`)
+  const dataset = file.get(`${standalonePath ?? `Datasets/${runName}/${paramName}`}/Values`)
   const [timeSteps, nodeCount] = dataset.shape ?? []
   const allValues = dataset.value as Float32Array
   return allValues.slice(
     (timeSteps - 1) * nodeCount,
     timeSteps * nodeCount,
   ) as Float32Array
+}
+
+export function finalActiveElements(file: H5File, parameter: DatasetParam) {
+  const source = parameter.standalone
+  if (source?.elementCount === undefined) return undefined
+  const data = file.get(`${source.path}/Active`).value as ArrayLike<number>
+  const offset = (parameter.shape[0] - 1) * source.elementCount
+  return Uint8Array.from({ length: source.elementCount }, (_, element) => Number(data[offset + element] !== 0))
 }
 
 export function finalVectorTimestep(

@@ -4,7 +4,7 @@ import type {
   IngestNotice,
   RunSelection,
 } from './types'
-import { conditionNodeCountsMatch } from './hydraulics/conditionCompatibility'
+import { conditionNodeCountsMatch, standaloneResultFitsGeometry, standaloneResultWarnings } from './hydraulics/conditionCompatibility'
 import { projectGeometry } from './hydraulics/geometryProjection'
 import {
   getH5Runtime,
@@ -15,6 +15,7 @@ import { inferScenarioDescriptor } from './hydraulics/scenarioDetection'
 import { buildWseAssessmentLineCollection } from './hydraulics/wseAssessmentBuilder'
 import {
   finalTimestep,
+  finalActiveElements,
   finalVectorTimestep,
   isDatasetsFile,
   isGeometryFile,
@@ -201,6 +202,7 @@ export class HydraulicEngine {
             level: 'success',
             text: `${condition.label} datasets: ${datasets.runs.length} run${datasets.runs.length === 1 ? '' : 's'}`,
           })
+          notices.push(...(datasets.warnings ?? []).map((text) => ({ level: 'warning' as const, text })))
         } else {
           notices.push({
             level: 'warning',
@@ -226,6 +228,7 @@ export class HydraulicEngine {
     }
 
     for (const condition of this.conditions.values()) {
+      notices.push(...standaloneResultWarnings(condition).map((text) => ({ level: 'warning' as const, text })))
       if (
         condition.geometry &&
         condition.datasets &&
@@ -328,7 +331,8 @@ export class HydraulicEngine {
 
   scalarResultOptions(key: ConditionKey, runIndex: number) {
     const selection = this.runOptions(key)[runIndex]
-    return selection ? scalarResultOptions(selection.run) : []
+    return selection ? scalarResultOptions(selection.run).filter(({ paramName }) =>
+      standaloneResultFitsGeometry(selection.condition.geometry, selection.run.params[paramName])) : []
   }
 
   planViewResultOptions(key: ConditionKey, runIndex: number) {
@@ -358,11 +362,14 @@ export class HydraulicEngine {
     if (!selection) {
       throw new Error('Select one complete hydraulic scenario and run.')
     }
-    const scene = buildScalarResultScene(
-      selection,
-      paramName,
-      this.scalarValues(selection, paramName),
-    )
+    const parameter = selection.run.params[paramName]
+    if (!parameter) throw new Error(`The selected run does not include ${paramName}.`)
+    if (!standaloneResultFitsGeometry(selection.condition.geometry, parameter)) {
+      throw new Error('The selected result does not match the mesh node or element count.')
+    }
+    const values = this.scalarValues(selection, paramName)
+    const mask = finalActiveElements(selection.condition.datasetFile as H5File, parameter)
+    const scene = buildScalarResultScene(selection, paramName, values, mask)
     const velocityParam = findResultParam(selection.run, VELOCITY_VECTOR_PATTERN)
     if (velocityParam && selection.run.params[velocityParam]?.vector) {
       try {
@@ -560,7 +567,7 @@ export class HydraulicEngine {
     if (cached instanceof Float32Array) return cached
     const file = selection.condition.datasetFile as H5File | undefined
     if (!file) throw new Error('The selected datasets file is unavailable.')
-    const values = finalTimestep(file, selection.run.name, paramName)
+    const values = finalTimestep(file, selection.run.name, paramName, selection.run.params[paramName]?.standalone?.path)
     this.valueCache.set(cacheKey, values)
     return values
   }

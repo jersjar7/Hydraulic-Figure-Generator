@@ -3,6 +3,7 @@ import type {
   ScalarResultMetadata,
   ScalarResultOption,
 } from '../types'
+import { GRAIN_SIZE_SHEAR_PARAMETER } from './smsGrainSizeShear'
 
 const RESULT_DEFINITIONS = [
   {
@@ -40,6 +41,9 @@ const RESULT_DEFINITIONS = [
 export function scalarResultMetadata(
   paramName: string,
 ): ScalarResultMetadata {
+  if (paramName === GRAIN_SIZE_SHEAR_PARAMETER) {
+    return { paramName, label: 'Grain-size Shear Stress', units: 'lb/ft²', defaultRamp: 'shear' }
+  }
   const definition = RESULT_DEFINITIONS.find(({ match }) =>
     match.test(paramName),
   )

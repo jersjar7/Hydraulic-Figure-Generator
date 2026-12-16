@@ -97,6 +97,7 @@ export async function renderPlanViewResultDocument(
   if (signal?.aborted) throw new DOMException('Rendering was cancelled.', 'AbortError')
 
   const { localX, localY } = localCoordinates(scene.projected, view)
+  const surfaceTriangles = scene.surfaceTriangles ?? scene.projected.tris
   context.save()
   context.translate(view.originX, view.originY)
   context.rotate(view.rotationRadians)
@@ -105,7 +106,7 @@ export async function renderPlanViewResultDocument(
       context,
       localX,
       localY,
-      scene.projected.tris,
+      surfaceTriangles,
       scene.values,
       scale.minimum,
       scale.maximum,
@@ -124,7 +125,7 @@ export async function renderPlanViewResultDocument(
       context,
       localX,
       localY,
-      scene.projected.tris,
+      surfaceTriangles,
       scene.values,
       scalarContourLevels(
         scale.minimum,

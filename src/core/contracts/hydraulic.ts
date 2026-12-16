@@ -14,6 +14,7 @@ export type Bounds = {
 export type DatasetParam = {
   shape: number[]
   vector: boolean
+  standalone?: { path: string; elementCount?: number }
 }
 
 export type DatasetRun = {
@@ -23,6 +24,7 @@ export type DatasetRun = {
 
 export type DatasetCatalog = {
   runs: DatasetRun[]
+  warnings?: string[]
 }
 
 export type Geometry = {
@@ -31,6 +33,7 @@ export type Geometry = {
   xy: Float64Array
   z: Float32Array
   tris: Uint32Array
+  elementTriangleOffsets?: Uint32Array
   wkt: string | null
 }
 

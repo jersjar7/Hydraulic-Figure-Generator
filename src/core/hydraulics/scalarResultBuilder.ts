@@ -1,4 +1,5 @@
 import type {
+  Geometry,
   PlanViewResultScene,
   RunSelection,
 } from '../types'
@@ -18,12 +19,14 @@ function niceStep(value: number) {
     )
 }
 
-export function resultRange(values: Float32Array) {
+export function resultRange(values: Float32Array, activeNodes?: Uint8Array) {
   let validMin = Number.POSITIVE_INFINITY
   let validMax = Number.NEGATIVE_INFINITY
   let validNodes = 0
-  for (const value of values) {
+  for (let node = 0; node < values.length; node += 1) {
+    const value = values[node]
     if (
+      (activeNodes && activeNodes[node] === 0) ||
       !Number.isFinite(value) ||
       value <= VALID_RESULT_MINIMUM
     ) {
@@ -51,10 +54,30 @@ export function resultRange(values: Float32Array) {
   }
 }
 
+function activeSurface(geometry: Geometry, activeElements: Uint8Array) {
+  const { elementTriangleOffsets, tris, N } = geometry
+  if (elementTriangleOffsets?.length !== activeElements.length + 1) {
+    throw new Error('The active-element mask does not match the mesh.')
+  }
+  const triangles = new Uint32Array(tris.length)
+  const activeNodes = new Uint8Array(N)
+  let count = 0
+  for (let element = 0; element < activeElements.length; element += 1) {
+    if (!activeElements[element]) continue
+    for (let index = elementTriangleOffsets[element]; index < elementTriangleOffsets[element + 1]; index += 1) {
+      const node = tris[index]
+      triangles[count++] = node
+      activeNodes[node] = 1
+    }
+  }
+  return { triangles: triangles.subarray(0, count), activeNodes }
+}
+
 export function buildScalarResultScene(
   selection: RunSelection,
   paramName: string,
   values: Float32Array,
+  activeElements?: Uint8Array,
 ): PlanViewResultScene {
   const projected = selection.condition.projected
   const parameter = selection.run.params[paramName]
@@ -75,6 +98,7 @@ export function buildScalarResultScene(
         Number.isFinite(value) && value > 0 ? value : -999,
       )
     : values
+  const surface = activeElements ? activeSurface(projected, activeElements) : undefined
   return {
     condition: selection.condition,
     selection,
@@ -82,6 +106,7 @@ export function buildScalarResultScene(
     projected,
     result: scalarResultMetadata(paramName),
     values: displayValues,
-    ...resultRange(displayValues),
+    ...(surface ? { surfaceTriangles: surface.triangles } : {}),
+    ...resultRange(displayValues, surface?.activeNodes),
   }
 }

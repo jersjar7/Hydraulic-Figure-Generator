@@ -65,6 +65,7 @@ export type PlanViewResultScene = {
   projected: ProjectedGeometry
   result: ScalarResultMetadata
   values: Float32Array
+  surfaceTriangles?: Uint32Array
   validMin: number
   validMax: number
   autoMin: number

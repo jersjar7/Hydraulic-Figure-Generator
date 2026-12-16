@@ -14,6 +14,7 @@ const GUIDES: Record<SmsInputKind, {
       'Locate the matching geometry and datasets H5 files saved with your SMS project. To save a separate copy, use File > Save As and choose the appropriate HDF5 (.h5) format for each file.',
       'Include the English-unit results for the events you want to present. Add the geometry and datasets files together here; the .sms project file is not an input.',
       'Keep a shared scenario name in both filenames, such as Existing-Geometry.h5 and Existing-Datasets.h5. A hydraulic plan map needs one scenario; a comparison needs two.',
+      'For a grain-size shear result saved outside a run folder, include it in the datasets H5 and match the run name, for example EX 100-yr GrainSize shear (psf).',
     ],
     check: 'Geometry and results must describe the same nodes. The app uses the final stored timestep of each selected run.',
   },
