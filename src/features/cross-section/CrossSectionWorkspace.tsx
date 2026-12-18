@@ -1,3 +1,4 @@
+import { ComparisonTimestepControls } from '../../components/project-data/ComparisonTimestepControls'
 import {
   useCallback,
   useMemo,
@@ -40,11 +41,7 @@ import { useCrossSectionWorkspaceLifecycle } from './useCrossSectionWorkspaceLif
 import { createCrossSectionWorkspaceOutputController } from './crossSectionWorkspaceOutputController'
 
 export function CrossSectionWorkspace() {
-  const {
-    projectSession,
-    projectDocument,
-    projectCommands,
-  } = useHydraulicProjectWorkspace()
+  const { projectSession, projectDocument, projectCommands } = useHydraulicProjectWorkspace()
   const {
     engine,
     baselineId,
@@ -61,9 +58,7 @@ export function CrossSectionWorkspace() {
   const [settings, setSettings] = useState(createDefaultCrossSectionSettings)
   const [chartMarkup, setChartMarkup] = useState<ChartMarkup>()
   const [previewZoom, setPreviewZoom] = useState(1)
-  const [mapSettings, setMapSettings] = useState(
-    createDefaultCrossSectionMapSettings,
-  )
+  const [mapSettings, setMapSettings] = useState(createDefaultCrossSectionMapSettings)
   const [assessmentInterval, setAssessmentInterval] = useState(1)
   const [assessmentRunOverride, setAssessmentRunOverride] = useState<number | null>(null)
   const assessmentWorkflow = useAssessmentWorkflow(assessmentInterval)
@@ -272,7 +267,12 @@ export function CrossSectionWorkspace() {
         drawingStartSet={Boolean(drawingStart)} selectedLine={selectedLine} issue={selection.drawingIssue || (!drawing ? lineIssue : '')}
         onStep={openStep} onDraw={selection.startDrawing}
         onAssessment={() => { selection.cancelDrawing(); setActiveSection('assessment'); setRightOpen(true) }}
-        onDownload={plotOpen && chartScene ? output.download : undefined} />}
+        onDownload={plotOpen && chartScene ? output.download : undefined}
+        timestepControl={<ComparisonTimestepControls baseline={engine.runOptions(baselineId)[baselineRun]} comparison={engine.runOptions(comparisonId)[comparisonRun]}
+          value={settings.timesteps} onChange={(timesteps) => {
+            generation.invalidateFigures()
+            setSettings((current) => ({ ...current, timesteps }))
+          }} />} />}
       mapContent={step === 'inputs' ? (
         <HydraulicComparisonInputs variant="cross-section" session={projectSession} projectInputs={lifecycle.projectInputs}
           source={source} busy={busy} uploadIssue={uploadIssue} onFiles={onFiles} onReview={() => openStep('review')}

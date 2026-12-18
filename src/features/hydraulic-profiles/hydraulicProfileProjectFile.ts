@@ -1,3 +1,4 @@
+import { readProfileTimesteps } from './profileTimesteps'
 import { HYDRAULIC_PROFILES_FIGURE_ID } from '../../core/figureIds'
 import type { ChartMarkup } from '../../core/chartMarkup'
 import { parseChartMarkup } from '../../core/projectFiles/chartMarkupValidation'
@@ -317,6 +318,7 @@ function hydrateSettings(
   const settings: HydraulicProfileFigureSettings = {
     ...defaults,
     ...incoming,
+    ...(incoming.profileTimesteps !== undefined && { profileTimesteps: readProfileTimesteps(incoming.profileTimesteps) }),
     // Older projects stored one elevation range for both views. Keep it on the
     // saved view and let the other view start with its own automatic range.
     ...(!Object.hasOwn(incoming, 'longitudinalYMinimum') && !Object.hasOwn(incoming, 'longitudinalYMaximum') &&

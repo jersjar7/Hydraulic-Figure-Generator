@@ -9,5 +9,6 @@ export function planViewSourceKey(scene: PlanViewResultScene): string {
     selection && [condition.datasetFileName, selection.index, selection.run.name],
     result.paramName,
     result.units,
+    ...(selection?.timestep ? [selection.timestep] : []),
   ])
 }

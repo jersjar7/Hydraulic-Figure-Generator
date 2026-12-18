@@ -18,15 +18,16 @@ export function usePlanViewBatchPreview(
   const scenarioId = selection?.scenarioId
   const parameter = selection?.resultParameter
   const runIndex = selection?.kind === 'scalar' ? selection.runIndex : undefined
+  const timestep = selection?.kind === 'scalar' ? selection.timestep : undefined
   const preview = useMemo(() => {
     void sourceRevision
     if (!scenarioId || !parameter) return { scene: null }
     try {
-      return { scene: planViewResultFigure.buildScene({ engine, scenarioId, runIndex, resultParameter: parameter }) }
+      return { scene: planViewResultFigure.buildScene({ engine, scenarioId, runIndex, resultParameter: parameter, timestep }) }
     } catch (error) {
       return { scene: null, error: error instanceof Error ? error.message : String(error) }
     }
-  }, [engine, parameter, runIndex, scenarioId, sourceRevision])
+  }, [engine, parameter, runIndex, scenarioId, sourceRevision, timestep])
   const { updateItemSettings } = figureSet
   const updateSettings = useCallback((update: SetStateAction<PlanViewResultSettings>) => {
     if (!item) return

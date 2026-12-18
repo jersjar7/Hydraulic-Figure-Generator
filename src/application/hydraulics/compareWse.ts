@@ -1,5 +1,5 @@
 import type { HydraulicAnalysisPort } from '../ports/hydraulicAnalysis'
-import type { ConditionKey } from '../../core/types'
+import type { ComparisonTimesteps, ConditionKey } from '../../core/types'
 
 export type CompareWseRequest = {
   baselineId: ConditionKey
@@ -7,6 +7,7 @@ export type CompareWseRequest = {
   comparisonId: ConditionKey
   comparisonRun: number
   dryDepth: number
+  timesteps?: ComparisonTimesteps
 }
 
 export function canCompareWse(
@@ -26,6 +27,7 @@ export function compareWse(
     request.comparisonId,
     request.comparisonRun,
     request.dryDepth,
+    request.timesteps,
   )
   if (scene.validDifferenceNodes === 0) {
     throw new Error(

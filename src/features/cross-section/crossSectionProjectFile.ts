@@ -1,3 +1,4 @@
+import { parseComparisonTimesteps } from '../../core/hydraulics/resultTimesteps'
 import { CROSS_SECTION_FIGURE_ID } from '../../core/figureIds'
 import { validTextOverrides } from '../../core/figureTextStyle'
 import type { CrossSectionLine } from '../../core/types'
@@ -84,6 +85,7 @@ function hydrateSettings(value: unknown): CrossSectionFigureSettings {
   const settings = {
     ...defaults,
     ...incoming,
+    ...(incoming.timesteps !== undefined && { timesteps: parseComparisonTimesteps(incoming.timesteps) }),
     title: incoming.title === '100-Year Water-Surface Elevation Comparison' ? defaults.title : incoming.title ?? defaults.title,
     existingGroundLabel: incoming.existingGroundLabel === 'Existing Ground' ? defaults.existingGroundLabel : incoming.existingGroundLabel ?? defaults.existingGroundLabel,
     proposedGroundLabel: incoming.proposedGroundLabel === 'Proposed Ground' ? defaults.proposedGroundLabel : incoming.proposedGroundLabel ?? defaults.proposedGroundLabel,

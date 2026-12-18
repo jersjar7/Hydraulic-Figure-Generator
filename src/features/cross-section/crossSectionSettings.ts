@@ -1,3 +1,4 @@
+import type { ComparisonTimesteps } from '../../core/types'
 import {
   createDefaultChartAxesSettings,
   createDefaultChartLegendSettings,
@@ -30,6 +31,7 @@ export type CrossSectionSeriesKey =
   | 'proposed-wse'
 
 export type CrossSectionFigureSettings = {
+  timesteps?: ComparisonTimesteps
   orientation: 'landscape' | 'portrait'
   dryDepth: number
   sampleSpacing: number

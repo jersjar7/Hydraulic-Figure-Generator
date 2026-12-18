@@ -1,3 +1,4 @@
+import { isTimestep } from '../../core/hydraulics/resultTimesteps'
 import { PLAN_VIEW_RESULTS_FIGURE_ID } from '../../core/figureIds'
 import { mergeElementStyles } from '../../core/figureElements'
 import { createDefaultAnnotationSettings } from '../../core/defaults'
@@ -156,6 +157,7 @@ function hydrateFigureSet(value: unknown): PlanViewFigureSetDocument {
             scenarioId: rawSelection.scenarioId!,
             runIndex: runIndex!,
             resultParameter: rawSelection.resultParameter!,
+            ...('timestep' in rawSelection && isTimestep(rawSelection.timestep) && { timestep: rawSelection.timestep }),
           }
         })()
     return {
@@ -190,6 +192,7 @@ function isBatchScope(value: unknown): value is NonNullable<PlanViewFigureSetDoc
   return Array.isArray(scope.scenarioIds) && scope.scenarioIds.every(id => typeof id === 'string')
     && validLists(scope.runIndicesByScenario, index => Number.isInteger(index) && index >= 0)
     && validLists(scope.resultParametersByScenario, parameter => typeof parameter === 'string')
+    && (scope.timestepsByScenario === undefined || validLists(scope.timestepsByScenario, isTimestep))
 }
 
 export function hydratePlanViewResultSettings(
@@ -203,6 +206,7 @@ export function hydratePlanViewResultSettings(
   const settings: PlanViewResultSettings = {
     ...defaults,
     ...incoming,
+    ...(incoming.timestep !== undefined && { timestep: isTimestep(incoming.timestep) ? incoming.timestep : undefined }),
     velocityVectors: {
       ...defaults.velocityVectors,
       ...incoming.velocityVectors,

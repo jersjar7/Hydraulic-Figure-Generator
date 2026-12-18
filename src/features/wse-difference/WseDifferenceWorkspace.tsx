@@ -1,3 +1,4 @@
+import { ComparisonTimestepControls } from '../../components/project-data/ComparisonTimestepControls'
 import { useRef, useState } from 'react'
 import { AnnotationCanvasToolbar } from '../annotations/components/AnnotationCanvasToolbar'
 import '../../App.css'
@@ -285,7 +286,10 @@ export function WseDifferenceWorkspace() {
       onCanvasBackgroundClick={figureOpen && scene ? mapInteractions.clearSelection : undefined}
       projectPanel={null}
       workflowContent={<ComparisonGuideNavigation step={guide.step} steps={guide.steps} busy={busy} onStep={openStep}
-        onDownload={exportReady ? output.downloadMap : undefined} />}
+        onDownload={exportReady ? output.downloadMap : undefined}
+        timestepControl={<ComparisonTimestepControls baseline={engine.runOptions(baselineScenarioId)[baselineRun]}
+          comparison={engine.runOptions(comparisonScenarioId)[comparisonRun]} value={settings.timesteps}
+          onChange={(timesteps) => { setScene(null); updateSetting('timesteps', timesteps) }} />} />}
       mapContent={guide.step === 'inputs' ? (
         <HydraulicComparisonInputs session={projectSession} projectInputs={lifecycle.projectInputs} source={source}
           busy={busy} uploadIssue={uploadIssue} onFiles={onFiles} onReview={() => openStep('review')}

@@ -37,6 +37,7 @@ import { PlanViewEditorInspector } from './PlanViewEditorInspector'
 import { PlanViewGuidedNavigation } from './PlanViewGuidedNavigation'
 import { PlanViewSetupGuide } from './PlanViewSetupGuide'
 import { planViewSourceKey } from './planViewSourceKey'
+import { PlanViewTimestepControl } from './PlanViewTimestepControl'
 import { PlanViewBatchThumbnails } from './PlanViewBatchThumbnails'
 import { ReportFigureExportActions } from '../project-workspace/ReportFigureExportActions'
 import { useReportFigureSave } from '../project-workspace/useReportFigureSave'
@@ -45,10 +46,7 @@ type WorkspaceSettingsSectionKey =
   | PlanViewFigureSetSettingsSectionKey
   | PlanViewFigureDocumentSettingsSectionKey
 export function PlanViewResultWorkspace() {
-  const {
-    projectSession, projectDocument, reportAssembly, projectCommands,
-    reportFigureEditTargets,
-  } = useHydraulicProjectWorkspace()
+  const { projectSession, projectDocument, reportAssembly, projectCommands, reportFigureEditTargets } = useHydraulicProjectWorkspace()
   const { engine, scenarios, baselineId, runByScenario } = projectSession
   const { overlays } = projectDocument
   const runIndex = runByScenario[baselineId] ?? 0
@@ -97,7 +95,8 @@ export function PlanViewResultWorkspace() {
   const scenarioLabel = engine.condition(baselineId)?.label ?? 'Scenario'
   const currentScene = scene?.condition.key === baselineId &&
     scene.result.paramName === singleSettings.resultParameter &&
-    (scene.selection === null || scene.selection.index === runIndex) ? scene : null
+    (scene.selection === null || scene.selection.index === runIndex &&
+      (scene.selection.timestep ?? 'final') === (singleSettings.timestep ?? 'final')) ? scene : null
   const sourceKey = currentScene ? planViewSourceKey(currentScene) : undefined
   const reviewed = Boolean(sourceKey && reviewedSource)
   const activeStep = ui.guideStep === 'inputs'
@@ -287,6 +286,7 @@ export function PlanViewResultWorkspace() {
     : <PlanViewGuidedNavigation ui={ui} active={activeStep}
     mode={productionMode} canReview={Boolean(currentScene)} reviewed={reviewed}
     onGenerate={currentScene && !reviewed && activeStep === 'inputs' ? confirmSource : undefined}
+    timestepControl={<PlanViewTimestepControl run={engine.runOptions(baselineId)[runIndex]?.run} settings={singleSettings} setSettings={setSingleSettings} />}
     onModeChange={changeMode} onDownload={figureTools && activeStep !== 'export' ? output.download : undefined} busy={busy} />
   return (
     <FigureWorkspaceScaffold<WorkspaceSettingsSectionKey>

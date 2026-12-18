@@ -3,6 +3,7 @@ import {
   canBuildPlanViewResult,
 } from '../../application/hydraulics/buildPlanViewResult'
 import { PLAN_VIEW_RESULTS_FIGURE_ID } from '../../core/figureIds'
+import { timestepLabel } from '../../core/hydraulics/resultTimesteps'
 import { runDisplayName, type HydraulicEngine } from '../../core/hydraulicEngine'
 import {
   renderPlanViewResultDocument,
@@ -24,6 +25,7 @@ import {
 import { createDefaultPlanViewResultSettings } from './planViewResultSettings'
 
 export type PlanViewResultBuildRequest = {
+  timestep?: string
   engine: HydraulicEngine
   scenarioId: ConditionKey
   runIndex?: number
@@ -165,18 +167,19 @@ export const planViewResultFigure = {
       runIndex,
       resultParameter,
     }),
-  buildScene: ({ engine, scenarioId, runIndex, resultParameter }) =>
+  buildScene: ({ engine, scenarioId, runIndex, resultParameter, timestep }) =>
     buildPlanViewResult(engine, {
       scenarioId,
       runIndex,
       resultParameter,
+      timestep,
     }),
   render: ({ canvas, document, signal }) =>
     renderPlanViewResultDocument(canvas, document, signal),
   exportFileName: (scene) =>
     [scene.condition.label,
       scene.selection ? runDisplayName(scene.selection.run.name) : '',
-      scene.result.label]
+      scene.result.label, scene.selection?.timestep ? timestepLabel(scene.selection.timestep) : '']
       .map((part) => part.replace(/\W+/g, '_').replace(/^_|_$/g, ''))
       .filter(Boolean)
       .join('_') + '.png',

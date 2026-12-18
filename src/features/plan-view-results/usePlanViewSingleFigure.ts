@@ -15,6 +15,7 @@ import type {
 import { withPlanViewCartographySettings } from './planViewCartography'
 import { planViewResultFigure } from './planViewResultFigure'
 import { createDefaultPlanViewResultSettings } from './planViewResultSettings'
+import { FINAL_TIMESTEP, resultTimestepKeys } from '../../core/hydraulics/resultTimesteps'
 import type { usePlanViewFigureSet } from './usePlanViewFigureSet'
 import {
   capturePlanViewParameterStyle,
@@ -73,6 +74,7 @@ export function usePlanViewSingleFigure({
         scenarioId,
         runIndex,
         resultParameter: settings.resultParameter,
+        timestep: settings.timestep,
       })
       setScene(next)
     } catch (error) {
@@ -89,6 +91,7 @@ export function usePlanViewSingleFigure({
     scenarioId,
     setScene,
     settings.resultParameter,
+    settings.timestep,
   ])
 
   useEffect(() => {
@@ -139,14 +142,17 @@ export function usePlanViewSingleFigure({
     if (settings.resultParameter === paramName) return
     const option = resultOptions.find((item) => item.paramName === paramName)
     if (!option) return
-    setSettings((current) => settingsForPlanViewOutput(
-      current,
-      option,
-      parameterStyles,
-    ))
+    const steps = resultTimestepKeys(engine.runOptions(scenarioId)[runIndex]?.run.params[paramName])
+    setSettings((current) => ({
+      ...settingsForPlanViewOutput(current, option, parameterStyles),
+      timestep: current.timestep && !steps.includes(current.timestep) ? FINAL_TIMESTEP : current.timestep,
+    }))
     setScene(null)
   }, [
     parameterStyles,
+    engine,
+    scenarioId,
+    runIndex,
     resultOptions,
     setScene,
     setSettings,

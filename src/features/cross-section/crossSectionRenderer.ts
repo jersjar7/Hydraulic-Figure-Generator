@@ -1,3 +1,4 @@
+import { comparisonTimeLabel } from '../../core/hydraulics/resultTimesteps'
 import type {
   HydraulicCrossSectionScene,
   MapElementBounds,
@@ -311,7 +312,7 @@ export function renderCrossSectionDocument(
     plot,
     crossSectionChartLayout(settings),
     axes,
-    undefined,
+    comparisonTimeLabel(scene.baseline, scene.comparison),
     text,
   )
 

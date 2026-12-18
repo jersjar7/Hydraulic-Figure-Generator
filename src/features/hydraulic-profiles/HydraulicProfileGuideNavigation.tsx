@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { HydraulicProfileView } from '../../core/types'
 
 export type ProfileGuideStep = 'setup' | 'inputs' | 'figure' | 'export'
@@ -14,10 +15,11 @@ type Props = {
   onStep(step: ProfileGuideStep): void
   onView(view: HydraulicProfileView): void
   onDownload?: () => void
+  timestepControl?: ReactNode
 }
 
 export function HydraulicProfileGuideNavigation({
-  view, step, figureReady, onStep, onView, onDownload,
+  view, step, figureReady, onStep, onView, onDownload, timestepControl,
 }: Props) {
   return (
     <div className="plan-view-workflow profile-guide-navigation">
@@ -34,6 +36,7 @@ export function HydraulicProfileGuideNavigation({
           </button>
         ))}
       </nav>
+      {timestepControl}
       {onDownload && (
         <button type="button" className="button secondary compact" onClick={onDownload}>
           <Download size={15} aria-hidden="true" /> Current figure PNG

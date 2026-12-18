@@ -111,6 +111,7 @@ export function withPlanViewSiteLayout(
     ...site,
     ...capturePlanViewParameterStyle(result),
     resultParameter: result.resultParameter,
+    timestep: result.timestep,
     titleTemplate: result.titleTemplate,
     elementStyles: {
       ...site.elementStyles,

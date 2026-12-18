@@ -20,6 +20,7 @@ import {
 import { planViewFigureSetRecipe } from './planViewFigureSetRecipe'
 import { movePlanViewFigureSetItem } from './planViewFigureDocument'
 import { planViewGeometryOutputOptions } from '../../core/hydraulics/planViewGeometryResults'
+import { FINAL_TIMESTEP } from '../../core/hydraulics/resultTimesteps'
 import type { CenterlineStationingSource } from '../stationing/centerlineStationingSource'
 import {
   withPlanViewParameterStyle,
@@ -81,6 +82,16 @@ function scopeFromItems(items: PlanViewFigureSetItem[]): PlanViewFigureSetScope 
     if (!results.includes(resultParameter)) results.push(resultParameter)
     scope.resultParametersByScenario[scenarioId] = results
   }
+  const timesByScenario = new Map<string, Set<string>>()
+  for (const { selection } of items) {
+    if (selection.kind !== 'scalar') continue
+    const times = timesByScenario.get(selection.scenarioId) ?? new Set<string>()
+    times.add(selection.timestep ?? FINAL_TIMESTEP)
+    timesByScenario.set(selection.scenarioId, times)
+  }
+  for (const [scenarioId, times] of timesByScenario) {
+    if ([...times].some((time) => time !== FINAL_TIMESTEP)) (scope.timestepsByScenario ??= {})[scenarioId] = [...times]
+  }
   return scope
 }
 
@@ -117,7 +128,7 @@ export function usePlanViewFigureSet({
       runIndicesByScenario[scenarioId] = runs
       resultParametersByScenario[scenarioId] ??= allResults(engine, scenarioId, runs)
     }
-    return { scenarioIds, runIndicesByScenario, resultParametersByScenario }
+    return { scenarioIds, runIndicesByScenario, resultParametersByScenario, timestepsByScenario: configuredScope?.timestepsByScenario }
   }, [baselineId, configuredScope, engine, scenarios])
   const figureSet = useMemo(() => ({
     ...storedSet,
@@ -362,6 +373,12 @@ export function usePlanViewFigureSet({
     toggleScenario,
     toggleRun,
     toggleResult,
+    setTimesteps: (scenarioId: string, times?: string[]) => updateScope((current) => {
+      const timestepsByScenario = { ...current.timestepsByScenario }
+      if (times) timestepsByScenario[scenarioId] = times
+      else delete timestepsByScenario[scenarioId]
+      return { ...current, timestepsByScenario }
+    }),
     selectAllRuns,
     selectAllResults,
     toggleIncluded: (id: string) => updateItem(id, (item) => ({

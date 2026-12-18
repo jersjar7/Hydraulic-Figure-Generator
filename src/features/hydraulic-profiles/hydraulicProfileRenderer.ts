@@ -1,3 +1,4 @@
+import { appendProfileTime } from './profileTimesteps'
 import type {
   HydraulicProfileLine,
   HydraulicProfileScene,
@@ -313,7 +314,8 @@ export function renderHydraulicProfileDocument(
     plot,
     hydraulicProfileChartLayout(settings),
     axes,
-    settings.figureSubtitles?.[hydraulicProfileSectionAnnotationKey(scene.section)] ?? `Station ${scene.section.stationLabel}`,
+    appendProfileTime(settings.figureSubtitles?.[hydraulicProfileSectionAnnotationKey(scene.section)] ?? `Station ${scene.section.stationLabel}`,
+      settings.profileTimesteps, 'cross-sections'),
     text,
   )
   onElements?.({ title, legend })

@@ -7,6 +7,7 @@ import {
 import type { HydraulicLongitudinalScene } from '../../core/types'
 import { renderHydraulicLongitudinalDocument } from './hydraulicLongitudinalRenderer'
 import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
+import { appendProfileTime } from './profileTimesteps'
 
 export function createHydraulicProfileReportFigure(
   document: HydraulicProfileRenderDocument,
@@ -19,7 +20,7 @@ export function createHydraulicProfileReportFigure(
   return {
     workspaceId: hydraulicProfileFigure.id,
     workspaceLabel: hydraulicProfileFigure.label,
-    title: `${document.settings.title} - Station ${station}`,
+    title: appendProfileTime(`${document.settings.title} - Station ${station}`, document.settings.profileTimesteps, 'cross-sections'),
     caption: `${condition ? `${condition} hydraulic` : 'Hydraulic'} cross section at Station ${station}.`,
     imageDataUrl: canvas.toDataURL('image/png'),
     widthPx: canvas.width,
@@ -40,7 +41,7 @@ export function createHydraulicLongitudinalReportFigure(
   return {
     workspaceId: hydraulicProfileFigure.id,
     workspaceLabel: hydraulicProfileFigure.label,
-    title: settings.title,
+    title: appendProfileTime(settings.title, settings.profileTimesteps, 'longitudinal'),
     caption: condition ? `${condition} longitudinal hydraulic profile.` : 'Longitudinal hydraulic profile.',
     imageDataUrl: canvas.toDataURL('image/png'),
     widthPx: canvas.width,

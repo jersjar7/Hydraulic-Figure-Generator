@@ -1,4 +1,5 @@
 import { LineChart, MousePointer2, Spline } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { ComparisonGuideNavigation } from '../project-workspace/components/HydraulicComparisonSetup'
 import type { CrossSectionLine } from '../../core/types'
 
@@ -19,11 +20,12 @@ type Props = {
   onDraw(): void
   onAssessment(): void
   onDownload?: () => void
+  timestepControl?: ReactNode
 }
 
 export function CrossSectionGuide({
   step, canReview, sourcesReviewed, canOpenChart, mapReady, busy, drawing, drawingStartSet,
-  selectedLine, issue, onStep, onDraw, onAssessment, onDownload,
+  selectedLine, issue, onStep, onDraw, onAssessment, onDownload, timestepControl,
 }: Props) {
   return (
     <div>
@@ -39,6 +41,7 @@ export function CrossSectionGuide({
         busy={busy}
         onStep={onStep}
         onDownload={onDownload}
+        timestepControl={timestepControl}
       />
       {step === 'section' && <div className="cross-section-guide-toolbar">
         <p role={issue ? 'alert' : 'status'}>{issue || (drawing

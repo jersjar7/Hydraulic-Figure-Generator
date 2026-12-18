@@ -6,6 +6,7 @@ import type {
 } from '../types'
 import type { H5File } from './h5Runtime'
 import { attachGrainSizeShear } from './smsGrainSizeShear'
+import { readResultTimes } from './resultTimesteps'
 
 export function normalizeSmsWkt(value: unknown) {
   if (value == null) return null
@@ -110,7 +111,8 @@ export function readDatasets(file: H5File): DatasetCatalog {
       const paramGroup = file.get(`Datasets/${name}/${paramName}`)
       if (!paramGroup.keys?.().includes('Values')) continue
       const shape = file.get(`Datasets/${name}/${paramName}/Values`).shape ?? []
-      params[paramName] = { shape, vector: shape.length === 3 }
+      const times = readResultTimes(file, `Datasets/${name}/${paramName}`, shape[0])
+      params[paramName] = { shape, vector: shape.length === 3, ...(times && { times }) }
     }
 
     if (Object.keys(params).length > 0) runs.push({ name, params })
@@ -138,28 +140,32 @@ export function finalTimestep(
   runName: string,
   paramName: string,
   standalonePath?: string,
+  frame?: number,
 ) {
   const dataset = file.get(`${standalonePath ?? `Datasets/${runName}/${paramName}`}/Values`)
   const [timeSteps, nodeCount] = dataset.shape ?? []
-  const allValues = dataset.value as Float32Array
-  return allValues.slice(
-    (timeSteps - 1) * nodeCount,
-    timeSteps * nodeCount,
-  ) as Float32Array
+  return readFrame(dataset, frame ?? timeSteps - 1, nodeCount)
 }
 
-export function finalActiveElements(file: H5File, parameter: DatasetParam) {
+function readFrame(dataset: import('./h5Runtime').H5Node, frame: number, length: number) {
+  const shape = dataset.shape ?? []
+  const ranges: ([] | [number, number])[] = [[frame, frame + 1], []]
+  if (shape.length === 3) ranges.push([])
+  if (dataset.slice) return dataset.slice(ranges) as Float32Array
+  return (dataset.value as Float32Array).slice(frame * length, (frame + 1) * length)
+}
+
+export function finalActiveElements(file: H5File, parameter: DatasetParam, frame = parameter.shape[0] - 1) {
   const source = parameter.standalone
   if (source?.elementCount === undefined) return undefined
-  const data = file.get(`${source.path}/Active`).value as ArrayLike<number>
-  const offset = (parameter.shape[0] - 1) * source.elementCount
-  return Uint8Array.from({ length: source.elementCount }, (_, element) => Number(data[offset + element] !== 0))
+  return Uint8Array.from(readFrame(file.get(`${source.path}/Active`), frame, source.elementCount), (value) => Number(value !== 0))
 }
 
 export function finalVectorTimestep(
   file: H5File,
   runName: string,
   paramName: string,
+  frame?: number,
 ) {
   const dataset = file.get(`Datasets/${runName}/${paramName}/Values`)
   const [timeSteps, nodeCount, componentCount] = dataset.shape ?? []
@@ -170,13 +176,12 @@ export function finalVectorTimestep(
   ) {
     throw new Error(`${paramName} is not a node-based vector dataset.`)
   }
-  const allValues = dataset.value as ArrayLike<number>
-  const offset = (timeSteps - 1) * nodeCount * componentCount
+  const values = readFrame(dataset, frame ?? timeSteps - 1, nodeCount * componentCount)
   const vx = new Float32Array(nodeCount)
   const vy = new Float32Array(nodeCount)
   for (let index = 0; index < nodeCount; index += 1) {
-    vx[index] = allValues[offset + index * componentCount]
-    vy[index] = allValues[offset + index * componentCount + 1]
+    vx[index] = values[index * componentCount]
+    vy[index] = values[index * componentCount + 1]
   }
   return { vx, vy }
 }

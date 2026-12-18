@@ -5,6 +5,7 @@ export type BuildPlanViewResultRequest = {
   scenarioId: ConditionKey
   runIndex?: number
   resultParameter: string
+  timestep?: string
 }
 
 export function canBuildPlanViewResult(
@@ -24,5 +25,6 @@ export function buildPlanViewResult(
     request.scenarioId,
     request.runIndex,
     request.resultParameter,
+    request.timestep,
   )
 }

@@ -31,6 +31,7 @@ type Props = {
   summaryRows: SmsSummaryRow[]
   selectedSectionId: string
   issue: string | null
+  timestep?: string
   inputIssues: { summary: string | null; values: string | null; comparison: string | null }
   initialStation: number | null
   onPresetChange(presetId: HydraulicProfilePresetId): void
@@ -138,6 +139,7 @@ export function HydraulicProfileInputPanel(props: Props) {
       <h2 id="profile-guide-title">{setup ? `Set up ${profileName}` : 'Add SMS inputs'}</h2>
       <p>{setup ? 'Choose the condition and the preset that matches your SMS plot legend.'
         : 'Drop the SMS text files or paste the values. Use feet for distances and elevations.'}</p>
+      {!setup && props.timestep && <p className="field-help">These inputs supply the final timestep. Use Add timestep files to replace the values at {props.timestep}.</p>}
       {setup ? <DatasetSetup {...props} /> : <SmsInputs {...props} />}
       <footer className="profile-guide-footer">
         {!setup && issue && issue !== inputIssues.values && issue !== inputIssues.comparison &&

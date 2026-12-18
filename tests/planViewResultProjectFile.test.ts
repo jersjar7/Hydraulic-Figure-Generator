@@ -18,6 +18,7 @@ describe('plan-view result project files', () => {
       settings: {
         ...createDefaultPlanViewResultSettings(),
         resultParameter: 'Froude',
+        timestep: 's:900',
         ramp: 'froude' as const,
         showResultFill: false,
         legendMax: 2,

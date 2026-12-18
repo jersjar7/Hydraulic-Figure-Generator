@@ -1,4 +1,5 @@
 import { hydraulicLongitudinalCulvertPoints } from '../../core/hydraulic-profiles/culvertGeometry'
+import { appendProfileTime } from './profileTimesteps'
 import { hydraulicProfileLineSegments } from '../../core/hydraulic-profiles/clipHydraulicProfileLine'
 import type { HydraulicLongitudinalScene } from '../../core/types'
 import { drawChartMarkup, type ChartMarkupLayer } from '../../core/chartMarkup'
@@ -211,7 +212,7 @@ export function renderHydraulicLongitudinalDocument(
     plot,
     hydraulicProfileChartLayout(settings),
     axes,
-    settings.figureSubtitles?.[longitudinalSubtitleKey(scene.lines)] ?? scene.conditionLabel,
+    appendProfileTime(settings.figureSubtitles?.[longitudinalSubtitleKey(scene.lines)] ?? scene.conditionLabel, settings.profileTimesteps, 'longitudinal'),
     text,
   )
   onElements?.({ title, legend })

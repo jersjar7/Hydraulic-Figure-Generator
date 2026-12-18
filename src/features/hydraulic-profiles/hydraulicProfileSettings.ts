@@ -9,6 +9,7 @@ import type {
 } from '../../core/contracts/chartStyle'
 import { defaultChartTextStyles, resolveTextOverrides, type ChartTextStyle } from '../../core/figureTextStyle'
 import { isLongitudinalComparisonSlot } from '../../core/hydraulic-profiles/longitudinalProfileComparison'
+import type { ProfileTimestepsByView } from './profileTimesteps'
 import {
   createDefaultLongitudinalStationingSettings,
   type HydraulicProfileView,
@@ -34,6 +35,7 @@ export type HydraulicProfileFigureSettings = {
   orientation: 'landscape' | 'portrait'
   title: string
   figureSubtitles?: Record<string, string>
+  profileTimesteps?: ProfileTimestepsByView
   lookingDirection: 'downstream' | 'upstream'
   reverseCrossSectionAxis: boolean
   reverseLongitudinalAxis: boolean

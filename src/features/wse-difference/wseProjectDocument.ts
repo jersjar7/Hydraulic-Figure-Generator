@@ -87,6 +87,7 @@ export function hydrateWseProject(
         return {
           ...currentFigure.settings,
           ...settingsWithoutLegacyAliases,
+          timesteps: projectSettings.timesteps,
           assessmentLabelFontFamily: projectSettings.assessmentLabelFontFamily,
           assessmentLabelFontWeight: projectSettings.assessmentLabelFontWeight,
           differenceOutlineColor:

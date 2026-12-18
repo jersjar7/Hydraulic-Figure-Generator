@@ -1,6 +1,7 @@
 import type { DatasetRun } from '../types'
 import type { H5File } from './h5Runtime'
 import { runDisplayName } from './runDisplayName'
+import { readResultTimes } from './resultTimesteps'
 
 export const GRAIN_SIZE_SHEAR_PARAMETER = '__grain_size_shear__'
 
@@ -64,6 +65,7 @@ export function attachGrainSizeShear(file: H5File, names: string[], runs: Datase
     run.params[GRAIN_SIZE_SHEAR_PARAMETER] = {
       shape,
       vector: false,
+      times: readResultTimes(file, path, shape[0]),
       standalone: { path, elementCount: activeShape?.[1] },
     }
   }

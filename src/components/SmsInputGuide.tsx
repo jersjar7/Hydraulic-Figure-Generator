@@ -16,7 +16,7 @@ const GUIDES: Record<SmsInputKind, {
       'Keep a shared scenario name in both filenames, such as Existing-Geometry.h5 and Existing-Datasets.h5. A hydraulic plan map needs one scenario; a comparison needs two.',
       'For a grain-size shear result saved outside a run folder, include it in the datasets H5 and match the run name, for example EX 100-yr GrainSize shear (psf).',
     ],
-    check: 'Geometry and results must describe the same nodes. The app uses the final stored timestep of each selected run.',
+    check: 'Geometry and results must describe the same nodes. The figure uses the final stored timestep by default. Enable other timesteps to select earlier results.',
   },
   'wse-difference': {
     source: '2D mesh + SRH-2D solution datasets for two scenarios',

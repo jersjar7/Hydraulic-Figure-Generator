@@ -16,7 +16,7 @@ export function createPlanViewBatchReportDraft(
     ...base,
     mode: 'figure',
     reviewedSource: base.reviewedSource ?? item.id,
-    settings: structuredClone(item.settings),
+    settings: { ...structuredClone(item.settings), timestep: item.selection.kind === 'scalar' ? item.selection.timestep : undefined },
     annotations: item.annotations ?? [],
     scenarioSelection: {
       ...base.scenarioSelection,

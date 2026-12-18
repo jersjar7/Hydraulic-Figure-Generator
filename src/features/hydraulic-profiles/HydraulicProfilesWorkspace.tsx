@@ -9,6 +9,8 @@ import { HydraulicProfileCanvas } from './HydraulicProfileCanvas'
 import type { HydraulicProfileSettingsSectionKey } from './hydraulicProfileDefinition'
 import { hydraulicProfileFigure } from './hydraulicProfileFigure'
 import { HydraulicProfileInputPanel } from './HydraulicProfileInputPanel'
+import { ProfileTimestepControls } from './ProfileTimestepControls'
+import { activeProfileTime, profileInputsForTime } from './profileTimesteps'
 import { LongitudinalComparisonCurveSelect } from './LongitudinalComparisonControls'
 import { HydraulicProfileSettingsPanel } from './HydraulicProfileSettingsPanel'
 import { HydraulicProfileStationExport } from './HydraulicProfileStationExport'
@@ -48,7 +50,6 @@ export function HydraulicProfilesWorkspace() {
     },
     setConditionLabel,
     selectPreset,
-    setSummaryText,
     setProfileText,
     setLongitudinalProfileText,
     setView,
@@ -92,9 +93,7 @@ export function HydraulicProfilesWorkspace() {
   const analysis = useHydraulicProfileAnalysis({
     longitudinalConditionLabel: longitudinalConditionLabel ?? conditionLabel,
     summaryText,
-    profileText,
-    longitudinalProfileText,
-    longitudinalComparison: activeComparison,
+    ...profileInputsForTime(settings.profileTimesteps, { profileText, longitudinalProfileText, longitudinalComparison: activeComparison }),
     datasetConfiguration,
     longitudinalDatasetConfiguration,
     selectedSectionId,
@@ -230,7 +229,7 @@ export function HydraulicProfilesWorkspace() {
       workflowContent={<HydraulicProfileGuideNavigation
         view={view} step={step} figureReady={figureReady}
         onStep={navigate} onView={changeView} onDownload={step === 'figure' ? output.download : undefined}
-      />}
+        timestepControl={<ProfileTimestepControls key={`${view}:${condition}`} view={view} condition={condition} settings={settings} setSettings={setSettings} comparison={longitudinal && Boolean(activeComparison)} />} />}
       mapContent={figureOpen
         ? <HydraulicProfileCanvas scene={scene} longitudinalScene={longitudinalScene} view={view} scenes={scenes} selectedSectionId={scene?.section.id ?? selectedSectionId} orientation={settings.orientation} settings={settings} chartMarkup={hydraulicProfiles.snapshot.chartMarkup} previewZoom={previewZoom} canvasRef={canvasRef} onStationSelect={setSelectedSectionId} {...markup.canvas} />
         : (
@@ -250,7 +249,7 @@ export function HydraulicProfilesWorkspace() {
           selectedSectionId={selectedSectionId}
           onPresetChange={(id) => selectPreset(view, id)}
           onConditionLabelChange={(label) => setConditionLabel(view, label)}
-          onSummaryTextChange={setSummaryText}
+          onSummaryTextChange={hydraulicProfiles.setSummaryText}
           onProfileTextChange={setProfileText}
           onLongitudinalProfileTextChange={setLongitudinalProfileText}
           onLongitudinalComparisonChange={hydraulicProfiles.setLongitudinalComparison}
@@ -259,6 +258,7 @@ export function HydraulicProfilesWorkspace() {
           onDatasetConfigurationChange={changeConfiguration}
           onReset={reset}
           issue={source.figureIssue}
+          timestep={activeProfileTime(settings.profileTimesteps?.[view])?.label}
           inputIssues={source.inputIssues}
           initialStation={settings.longitudinalStationing.initialStation}
           onInitialStationChange={(initialStation) => setSettings((current) => ({

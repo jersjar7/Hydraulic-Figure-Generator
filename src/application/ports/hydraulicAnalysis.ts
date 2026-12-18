@@ -1,5 +1,6 @@
 import type {
   ConditionKey,
+  ComparisonTimesteps,
   CrossSectionLine,
   HydraulicCrossSectionScene,
   PlanViewResultScene,
@@ -22,6 +23,7 @@ export type HydraulicAnalysisPort = {
     key: ConditionKey,
     runIndex: number | undefined,
     paramName: string,
+    timestep?: string,
   ): PlanViewResultScene
   isReady(
     baselineKey: ConditionKey,
@@ -33,6 +35,7 @@ export type HydraulicAnalysisPort = {
     comparisonKey: ConditionKey,
     comparisonIndex: number,
     dryDepth: number,
+    timesteps?: ComparisonTimesteps,
   ): WseDifferenceScene
   buildWseAssessmentLines(
     scenarioKey: ConditionKey,
@@ -48,5 +51,6 @@ export type HydraulicAnalysisPort = {
     line: CrossSectionLine,
     dryDepth: number,
     sampleSpacing?: number,
+    timesteps?: ComparisonTimesteps,
   ): HydraulicCrossSectionScene
 }

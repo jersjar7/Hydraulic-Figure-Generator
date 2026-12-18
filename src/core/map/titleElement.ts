@@ -1,4 +1,5 @@
 import { runDisplayName } from '../hydraulicEngine'
+import { comparisonTimeLabel } from '../hydraulics/resultTimesteps'
 import { chartTextFont } from '../figureTextStyle'
 import { mapElementTextStyle } from '../figureElements'
 import type {
@@ -14,7 +15,8 @@ import {
 import type { MapFrame } from './view'
 
 export function resolveTitle(scene: WseDifferenceScene, template: string) {
-  return template
+  const time = comparisonTimeLabel(scene.existing, scene.proposed)
+  return (time ? `${template}\n${time}` : template)
     .replaceAll('{type}', 'WSE Difference Map')
     .replaceAll('{existing}', runDisplayName(scene.existing.run.name))
     .replaceAll('{proposed}', runDisplayName(scene.proposed.run.name))

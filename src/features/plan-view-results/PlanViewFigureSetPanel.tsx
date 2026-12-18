@@ -5,6 +5,8 @@ import { runDisplayName } from '../../core/hydraulicEngine'
 import type { ConditionData } from '../../core/types'
 import type { usePlanViewFigureSet } from './usePlanViewFigureSet'
 import { planViewGeometryOutputOptions } from '../../core/hydraulics/planViewGeometryResults'
+import { resultTimestepKeys } from '../../core/hydraulics/resultTimesteps'
+import { PlanViewBatchTimesteps } from './PlanViewBatchTimesteps'
 
 type Props = {
   engine: HydraulicEngine
@@ -35,6 +37,9 @@ export function PlanViewFigureSetPanel({
   ])
   const selectedResults =
     controller.scope.resultParametersByScenario[activeId] ?? []
+  const steps = [...new Set(selectedRuns.flatMap((index) => selectedResults.flatMap((parameter) =>
+    resultTimestepKeys(runs[index]?.run.params[parameter]))))]
+    .sort((left, right) => left[0].localeCompare(right[0]) || Number(left.slice(2)) - Number(right.slice(2)))
 
   return (
     <ControlSection>
@@ -169,6 +174,8 @@ export function PlanViewFigureSetPanel({
               ) : null}
             </div>
           </div>
+          <PlanViewBatchTimesteps steps={steps} selected={controller.scope.timestepsByScenario?.[activeId]}
+            onChange={(times) => controller.setTimesteps(activeId, times)} />
         </>
       ) : null}
 

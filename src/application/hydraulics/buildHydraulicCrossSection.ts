@@ -1,6 +1,7 @@
 import type { HydraulicAnalysisPort } from '../ports/hydraulicAnalysis'
 import type {
   ConditionKey,
+  ComparisonTimesteps,
   CrossSectionLine,
 } from '../../core/types'
 
@@ -12,6 +13,7 @@ export type BuildHydraulicCrossSectionRequest = {
   line: CrossSectionLine
   dryDepth: number
   sampleSpacing: number
+  timesteps?: ComparisonTimesteps
 }
 
 export function buildHydraulicCrossSection(
@@ -26,5 +28,6 @@ export function buildHydraulicCrossSection(
     request.line,
     request.dryDepth,
     request.sampleSpacing,
+    request.timesteps,
   )
 }

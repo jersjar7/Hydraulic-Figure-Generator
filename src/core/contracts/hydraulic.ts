@@ -14,6 +14,7 @@ export type Bounds = {
 export type DatasetParam = {
   shape: number[]
   vector: boolean
+  times?: number[]
   standalone?: { path: string; elementCount?: number }
 }
 
@@ -76,7 +77,10 @@ export type RunSelection = {
   condition: ConditionData
   run: DatasetRun
   index: number
+  timestep?: string
 }
+
+export type ComparisonTimesteps = { baseline: string; comparison: string }
 
 export type IngestNotice = {
   level: 'success' | 'warning' | 'error'

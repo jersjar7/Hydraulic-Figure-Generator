@@ -1,4 +1,5 @@
 import { Download } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { FigureProductionMode } from '../figure-sets/FigureProductionModeSwitcher'
 import type { usePlanViewWorkspaceUi } from './usePlanViewWorkspaceUi'
 
@@ -13,10 +14,11 @@ type Props = {
   onGenerate?: () => void
   onDownload?: () => void
   busy: boolean
+  timestepControl?: ReactNode
 }
 
 export function PlanViewGuidedNavigation({
-  ui, active, canReview, reviewed, mode, onModeChange, onGenerate, onDownload, busy,
+  ui, active, canReview, reviewed, mode, onModeChange, onGenerate, onDownload, busy, timestepControl,
 }: Props) {
   if (mode !== 'figure') {
     return (
@@ -44,6 +46,7 @@ export function PlanViewGuidedNavigation({
         <span aria-hidden="true">4</span> Export
       </button>
     </nav>
+      {timestepControl}
       {onGenerate && (
         <button className="button primary compact" type="button" onClick={onGenerate} disabled={busy}>Generate figure</button>
       )}

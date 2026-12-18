@@ -63,8 +63,18 @@ it('matches standalone shear by full event name and maps the saved active elemen
     ['EX 500-yr', [9, 9, 9, 9, 9, 9], [1, 1]],
   ] as const) {
     const result = root.create_group(`${event} GrainSize shear (psf)`)
-    result.create_dataset({ name: 'Values', data: [...values], shape: [1, 6], dtype: '<f4' })
-    result.create_dataset({ name: 'Active', data: Uint8Array.from(mask), shape: [1, 2] })
+    const transient = event === 'EX 2-yr'
+    result.create_dataset({
+      name: 'Values', data: transient ? [0, 2, 0, 0, 3, 4, ...values] : [...values],
+      shape: [transient ? 2 : 1, 6], dtype: '<f4',
+    })
+    result.create_dataset({
+      name: 'Active', data: Uint8Array.from(transient ? [0, 1, ...mask] : mask), shape: [transient ? 2 : 1, 2],
+    })
+    if (transient) {
+      result.create_attribute('TimeUnits', 'Seconds')
+      result.create_dataset({ name: 'Times', data: [900, 1800], shape: [2], dtype: '<f8' })
+    }
   }
   datasets.close()
 
@@ -88,6 +98,11 @@ it('matches standalone shear by full event name and maps the saved active elemen
     assert.deepEqual([...quad.values], [4, 5, 6, 7, 98, 99])
     assert.deepEqual([...quad.surfaceTriangles!], [0, 1, 2, 0, 2, 3])
     assert.equal(quad.validMax, 7)
+    const earlier = engine.buildPlanViewResult('EX', twoYear, GRAIN_SIZE_SHEAR_PARAMETER, 's:900')
+    assert.deepEqual([...earlier.values], [0, 2, 0, 0, 3, 4])
+    assert.deepEqual([...earlier.surfaceTriangles!], [1, 4, 5])
+    assert.equal(earlier.validMax, 4)
+    assert.deepEqual([...engine.buildPlanViewResult('EX', twoYear, GRAIN_SIZE_SHEAR_PARAMETER).values], [...quad.values])
     const triangle = engine.buildPlanViewResult('EX', current, GRAIN_SIZE_SHEAR_PARAMETER)
     assert.deepEqual([...triangle.surfaceTriangles!], [1, 4, 5])
     assert.equal(triangle.validMin, 2)
@@ -105,6 +120,15 @@ it('matches standalone shear by full event name and maps the saved active elemen
       'Existing - EX 2-year - Grain-size Shear Stress',
       'Existing - EX 100YR - Grain-size Shear Stress',
     ])
+    const timed = expandPlanViewFigureSet(engine, {
+      scenarioIds: ['EX'],
+      runIndicesByScenario: { EX: [twoYear, current] },
+      resultParametersByScenario: { EX: [GRAIN_SIZE_SHEAR_PARAMETER] },
+      timestepsByScenario: { EX: ['s:900'] },
+    }, createDefaultPlanViewResultSettings())
+    assert.equal(timed.length, 1)
+    assert.equal(timed[0].settings.timestep, 's:900')
+    assert.match(timed[0].title, /0:15:00$/)
   } finally {
     engine.reset()
     FS.unlink(geometryPath)

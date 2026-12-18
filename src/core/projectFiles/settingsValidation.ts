@@ -1,3 +1,4 @@
+import { parseComparisonTimesteps } from '../hydraulics/resultTimesteps'
 import type {
   MapElementStyles,
   StationLabelOverrides,
@@ -193,6 +194,11 @@ export function settings(
   path: string,
 ): ParsedProjectSettings {
   return shape(value, path, {
+    timesteps: (value, path) => {
+      const steps = parseComparisonTimesteps(value)
+      if (!steps) throw new Error(`${path} must contain two valid result timesteps.`)
+      return steps
+    },
     orientation: oneOf(['landscape', 'portrait']),
     dryDepth: ranged(0),
     assessmentLineInterval: ranged(Number.EPSILON),

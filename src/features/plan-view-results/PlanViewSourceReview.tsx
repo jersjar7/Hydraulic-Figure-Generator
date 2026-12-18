@@ -1,4 +1,5 @@
 import type { PlanViewResultScene } from '../../core/types'
+import { timestepLabel } from '../../core/hydraulics/resultTimesteps'
 
 export function PlanViewSourceReview({
   scene,
@@ -19,7 +20,7 @@ export function PlanViewSourceReview({
         {scene.selection ? <>
           <dt>Datasets</dt><dd>{scene.condition.datasetFileName ?? 'Loaded datasets'}</dd>
           <dt>Event / run</dt><dd>{scene.selection.run.name}</dd>
-          <dt>Timestep</dt><dd>Final stored timestep</dd>
+          <dt>Timestep</dt><dd>{scene.selection.timestep ? timestepLabel(scene.selection.timestep) : 'Final stored timestep'}</dd>
         </> : null}
         <dt>Map content</dt><dd>{scene.result.label}</dd>
         <dt>Units</dt><dd>English{scene.result.units ? ` · ${scene.result.units}` : ''}</dd>

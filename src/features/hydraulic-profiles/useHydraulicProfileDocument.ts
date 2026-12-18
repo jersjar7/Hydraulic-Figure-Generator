@@ -74,9 +74,14 @@ export function useHydraulicProfileDocument() {
       const conditionLabel = label && previousCondition === preset.condition ? label : preset.conditionLabel
       const profileConditions = { ...current.profileConditions, [view]: preset.condition }
       const reviewedSources = { ...current.reviewedSources, [view]: false }
+      const steps = current.settings.profileTimesteps?.[view]
+      const settings = steps && previousCondition !== preset.condition ? {
+        ...current.settings,
+        profileTimesteps: { ...current.settings.profileTimesteps, [view]: { ...steps, selected: '' } },
+      } : current.settings
       if (!longitudinal) {
         return {
-          ...current, conditionLabel, profileConditions, datasetConfiguration: configuration, reviewedSources,
+          ...current, conditionLabel, profileConditions, datasetConfiguration: configuration, reviewedSources, settings,
           longitudinalDatasetConfiguration: current.longitudinalDatasetConfiguration === undefined
             ? current.datasetConfiguration : current.longitudinalDatasetConfiguration,
           ...(current.longitudinalProfileText && current.longitudinalConditionLabel === undefined
@@ -86,7 +91,7 @@ export function useHydraulicProfileDocument() {
       const comparison = current.longitudinalComparison
       const swap = comparison?.primaryCondition && comparison.primaryCondition !== preset.condition
       return {
-        ...current, longitudinalConditionLabel: conditionLabel, profileConditions, longitudinalDatasetConfiguration: configuration, reviewedSources,
+        ...current, longitudinalConditionLabel: conditionLabel, profileConditions, longitudinalDatasetConfiguration: configuration, reviewedSources, settings,
         ...(comparison ? {
           longitudinalProfileText: swap ? comparison.profileText : current.longitudinalProfileText,
           longitudinalComparison: {

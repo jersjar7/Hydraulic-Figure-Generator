@@ -1,5 +1,6 @@
 import type {
   ConditionData,
+  ComparisonTimesteps,
   ConditionKey,
   IngestNotice,
   RunSelection,
@@ -14,14 +15,14 @@ import {
 import { inferScenarioDescriptor } from './hydraulics/scenarioDetection'
 import { buildWseAssessmentLineCollection } from './hydraulics/wseAssessmentBuilder'
 import {
-  finalTimestep,
   finalActiveElements,
-  finalVectorTimestep,
   isDatasetsFile,
   isGeometryFile,
   readDatasets,
   readGeometry,
 } from './hydraulics/smsH5Reader'
+import { FINAL_TIMESTEP, resultFrameIndex } from './hydraulics/resultTimesteps'
+import { SmsResultValues } from './hydraulics/smsResultValues'
 import { buildHydraulicCrossSectionScene } from './hydraulics/crossSectionBuilder'
 import type { CrossSectionLine } from './types'
 import {
@@ -49,8 +50,6 @@ export {
 } from './hydraulics/wseExtrema'
 export { runDisplayName } from './hydraulics/runDisplayName'
 
-type ValueCacheEntry = Float32Array | { vx: Float32Array; vy: Float32Array }
-
 export type HydraulicSourceKind = 'geometry' | 'datasets'
 export type HydraulicSourceIdentity = Readonly<{
   scenarioKey: ConditionKey
@@ -65,7 +64,7 @@ let hydraulicFileSequence = 0
 export class HydraulicEngine {
   private readonly conditions = new Map<ConditionKey, ConditionData>()
 
-  private readonly valueCache = new Map<string, ValueCacheEntry>()
+  private readonly valueCache = new SmsResultValues()
 
   private readonly sources = new Map<ConditionKey, Partial<Record<HydraulicSourceKind, HydraulicSourceFile>>>()
 
@@ -312,7 +311,7 @@ export class HydraulicEngine {
     return this.conditions.get(key)
   }
 
-  runOptions(key: ConditionKey) {
+  runOptions(key: ConditionKey): RunSelection[] {
     const condition = this.conditions.get(key)
     if (
       !condition?.projected ||
@@ -349,6 +348,7 @@ export class HydraulicEngine {
     key: ConditionKey,
     runIndex: number | undefined,
     paramName: string,
+    timestep?: string,
   ) {
     if (isPlanViewGeometryOutput(paramName)) {
       const condition = this.conditions.get(key)
@@ -358,22 +358,23 @@ export class HydraulicEngine {
     if (runIndex === undefined) {
       throw new Error('Select one complete hydraulic scenario and run.')
     }
-    const selection = this.runOptions(key)[runIndex]
-    if (!selection) {
+    const run = this.runOptions(key)[runIndex]
+    if (!run) {
       throw new Error('Select one complete hydraulic scenario and run.')
     }
+    const selection = { ...run, timestep: timestep === FINAL_TIMESTEP ? undefined : timestep }
     const parameter = selection.run.params[paramName]
     if (!parameter) throw new Error(`The selected run does not include ${paramName}.`)
     if (!standaloneResultFitsGeometry(selection.condition.geometry, parameter)) {
       throw new Error('The selected result does not match the mesh node or element count.')
     }
-    const values = this.scalarValues(selection, paramName)
-    const mask = finalActiveElements(selection.condition.datasetFile as H5File, parameter)
+    const values = this.valueCache.scalar(selection, paramName)
+    const mask = finalActiveElements(selection.condition.datasetFile as H5File, parameter, resultFrameIndex(parameter, timestep))
     const scene = buildScalarResultScene(selection, paramName, values, mask)
     const velocityParam = findResultParam(selection.run, VELOCITY_VECTOR_PATTERN)
-    if (velocityParam && selection.run.params[velocityParam]?.vector) {
+    if (velocityParam && selection.run.params[velocityParam]?.vector && !timestep?.startsWith('i:')) {
       try {
-        const velocity = this.vectorValues(selection, velocityParam)
+        const velocity = this.valueCache.vector(selection, velocityParam)
         if (
           velocity.vx.length === scene.projected.N &&
           velocity.vy.length === scene.projected.N
@@ -392,7 +393,7 @@ export class HydraulicEngine {
           scene.velocityVectors = {
             ...velocity,
             depth: depthParam
-              ? this.scalarValues(selection, depthParam)
+              ? this.valueCache.scalar(selection, depthParam)
               : undefined,
             maxMagnitude,
           }
@@ -444,6 +445,7 @@ export class HydraulicEngine {
     comparisonKey: ConditionKey,
     comparisonIndex: number,
     dryDepth: number,
+    timesteps?: ComparisonTimesteps,
   ) {
     const existing = this.runOptions(baselineKey)[baselineIndex]
     const proposed = this.runOptions(comparisonKey)[comparisonIndex]
@@ -453,6 +455,8 @@ export class HydraulicEngine {
     if (baselineKey === comparisonKey) {
       throw new Error('Baseline and Comparison must use different scenarios.')
     }
+    existing.timestep = timesteps?.baseline
+    proposed.timestep = timesteps?.comparison
 
     const existingWseParam = findResultParam(existing.run, /Water_?Elev|WSE/i)
     const proposedWseParam = findResultParam(proposed.run, /Water_?Elev|WSE/i)
@@ -469,10 +473,10 @@ export class HydraulicEngine {
       )
     }
 
-    const existingWse = this.scalarValues(existing, existingWseParam)
-    const proposedWse = this.scalarValues(proposed, proposedWseParam)
-    const existingDepth = this.scalarValues(existing, existingDepthParam)
-    const proposedDepth = this.scalarValues(proposed, proposedDepthParam)
+    const existingWse = this.valueCache.scalar(existing, existingWseParam)
+    const proposedWse = this.valueCache.scalar(proposed, proposedWseParam)
+    const existingDepth = this.valueCache.scalar(existing, existingDepthParam)
+    const proposedDepth = this.valueCache.scalar(proposed, proposedDepthParam)
     return buildWseDifferenceScene({
       existing,
       proposed,
@@ -505,8 +509,8 @@ export class HydraulicEngine {
     return buildWseAssessmentLineCollection({
       scenarioKey,
       selection,
-      wse: this.scalarValues(selection, wseParam),
-      depth: this.scalarValues(selection, depthParam),
+      wse: this.valueCache.scalar(selection, wseParam),
+      depth: this.valueCache.scalar(selection, depthParam),
       dryDepth,
       interval,
     })
@@ -520,6 +524,7 @@ export class HydraulicEngine {
     line: CrossSectionLine,
     dryDepth: number,
     sampleSpacing = 1,
+    timesteps?: ComparisonTimesteps,
   ) {
     const baseline = this.runOptions(baselineKey)[baselineIndex]
     const comparison = this.runOptions(comparisonKey)[comparisonIndex]
@@ -529,7 +534,7 @@ export class HydraulicEngine {
     if (baselineKey === comparisonKey) {
       throw new Error('Baseline and Comparison must use different scenarios.')
     }
-    const results = (selection: RunSelection) => {
+    const results = (selection: typeof baseline & { timestep?: string }) => {
       const wseParam = findResultParam(selection.run, /Water_?Elev|WSE/i)
       const depthParam = findResultParam(selection.run, /Water_?Depth/i)
       const velocityParam = findResultParam(
@@ -543,43 +548,23 @@ export class HydraulicEngine {
       }
       return {
         ground: selection.condition.projected!.z,
-        wse: this.scalarValues(selection, wseParam),
-        depth: this.scalarValues(selection, depthParam),
-        velocity: velocityParam
-          ? this.vectorValues(selection, velocityParam)
+        wse: this.valueCache.scalar(selection, wseParam),
+        depth: this.valueCache.scalar(selection, depthParam),
+        velocity: velocityParam && (!selection.timestep || selection.timestep === FINAL_TIMESTEP ||
+          selection.run.params[velocityParam].times?.some((time) => `s:${time}` === selection.timestep))
+          ? this.valueCache.vector(selection, velocityParam)
           : undefined,
       }
     }
     return buildHydraulicCrossSectionScene({
-      baseline,
-      comparison,
+      baseline: { ...baseline, timestep: timesteps?.baseline },
+      comparison: { ...comparison, timestep: timesteps?.comparison },
       line,
-      baselineResults: results(baseline),
-      comparisonResults: results(comparison),
+      baselineResults: results({ ...baseline, timestep: timesteps?.baseline }),
+      comparisonResults: results({ ...comparison, timestep: timesteps?.comparison }),
       dryDepth,
       sampleSpacing,
     })
   }
 
-  private scalarValues(selection: RunSelection, paramName: string) {
-    const cacheKey = `${selection.key}:${selection.index}:${paramName}`
-    const cached = this.valueCache.get(cacheKey)
-    if (cached instanceof Float32Array) return cached
-    const file = selection.condition.datasetFile as H5File | undefined
-    if (!file) throw new Error('The selected datasets file is unavailable.')
-    const values = finalTimestep(file, selection.run.name, paramName, selection.run.params[paramName]?.standalone?.path)
-    this.valueCache.set(cacheKey, values)
-    return values
-  }
-
-  private vectorValues(selection: RunSelection, paramName: string) {
-    const cacheKey = `${selection.key}:${selection.index}:${paramName}:vector`
-    const cached = this.valueCache.get(cacheKey)
-    if (cached && !(cached instanceof Float32Array)) return cached
-    const file = selection.condition.datasetFile as H5File | undefined
-    if (!file) throw new Error('The selected datasets file is unavailable.')
-    const values = finalVectorTimestep(file, selection.run.name, paramName)
-    this.valueCache.set(cacheKey, values)
-    return values
-  }
 }

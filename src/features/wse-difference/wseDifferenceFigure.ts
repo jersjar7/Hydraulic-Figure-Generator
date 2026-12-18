@@ -8,12 +8,14 @@ import {
   runDisplayName,
   type HydraulicEngine,
 } from '../../core/hydraulicEngine'
+import { comparisonTimeLabel } from '../../core/hydraulics/resultTimesteps'
 import {
   renderWseDifferenceDocument,
   type WseDifferenceRenderDocument,
 } from '../../core/mapRenderer'
 import type {
   ConditionKey,
+  ComparisonTimesteps,
   FigureSettings,
   WseDifferenceScene,
 } from '../../core/types'
@@ -29,6 +31,7 @@ import {
 export { WSE_DIFFERENCE_FIGURE_ID }
 
 export type WseDifferenceBuildRequest = {
+  timesteps?: ComparisonTimesteps
   engine: HydraulicEngine
   baselineId: ConditionKey
   baselineRun: number
@@ -158,6 +161,7 @@ export const wseDifferenceFigure = {
     comparisonId,
     comparisonRun,
     dryDepth,
+    timesteps,
   }) =>
     compareWse(engine, {
       baselineId,
@@ -165,6 +169,7 @@ export const wseDifferenceFigure = {
       comparisonId,
       comparisonRun,
       dryDepth,
+      timesteps,
     }),
   render: ({ canvas, document, signal }) =>
     renderWseDifferenceDocument(canvas, document, signal),
@@ -173,7 +178,9 @@ export const wseDifferenceFigure = {
       'FRA_WSE_Difference',
       runDisplayName(scene.existing.run.name),
       runDisplayName(scene.proposed.run.name),
+      comparisonTimeLabel(scene.existing, scene.proposed).replace(/[^\w-]+/g, '_'),
     ]
+      .filter(Boolean)
       .map((part) => part.replace(/\s+/g, '_'))
       .join('_') + '.png',
 } satisfies FigureModule<

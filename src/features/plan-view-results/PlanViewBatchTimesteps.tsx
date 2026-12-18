@@ -1,0 +1,23 @@
+import { FINAL_TIMESTEP, timestepLabel } from '../../core/hydraulics/resultTimesteps'
+
+export function PlanViewBatchTimesteps({ steps, selected, onChange }: {
+  steps: string[]
+  selected?: string[]
+  onChange(value: string[] | undefined): void
+}) {
+  if (!selected) return steps.length > 1 ? <button type="button" className="button ghost compact"
+    onClick={() => onChange([FINAL_TIMESTEP])}>Enable other timesteps</button> : null
+  const choices = [...new Set([FINAL_TIMESTEP, ...steps, ...selected])]
+  return <fieldset className="figure-set-control-group">
+    <legend>Time steps</legend>
+    <div className="selection-checklist dense">
+      {choices.map((step) => <label key={step} className="selection-choice">
+        <input type="checkbox" checked={selected.includes(step)} onChange={(event) =>
+          onChange(event.currentTarget.checked ? [...selected, step] : selected.filter((time) => time !== step))} />
+        <span>{timestepLabel(step)}{step !== FINAL_TIMESTEP && !steps.includes(step) ? ' (unavailable)' : ''}</span>
+      </label>)}
+    </div>
+    <p className="field-help">Each saved time generates a map for the selected results that contain it.</p>
+    <button type="button" className="button ghost compact" onClick={() => onChange(undefined)}>Use final timestep</button>
+  </fieldset>
+}

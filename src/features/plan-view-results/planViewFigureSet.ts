@@ -1,4 +1,5 @@
 import type { FigureSetDocument, FigureSetItem } from '../../core/types'
+import { FINAL_TIMESTEP, resultTimestepKeys, timestepLabel } from '../../core/hydraulics/resultTimesteps'
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
 import { runDisplayName } from '../../core/hydraulicEngine'
 import type { MapAnnotation, PlanViewResultSettings } from '../../core/types'
@@ -18,6 +19,7 @@ export type PlanViewFigureSetSelection =
       kind: 'scalar'
       scenarioId: string
       runIndex: number
+      timestep?: string
       resultParameter: string
     }
   | {
@@ -59,6 +61,7 @@ export type PlanViewFigureSetScope = {
   scenarioIds: string[]
   runIndicesByScenario: Record<string, number[]>
   resultParametersByScenario: Record<string, string[]>
+  timestepsByScenario?: Record<string, string[]>
 }
 
 export type PlanViewFigureSetCatalog = Pick<
@@ -72,6 +75,7 @@ function itemId(selection: PlanViewFigureSetSelection) {
     selection.scenarioId,
     selection.kind === 'scalar' ? selection.runIndex : 'geometry',
     selection.resultParameter,
+    ...(selection.kind === 'scalar' && selection.timestep ? [selection.timestep] : []),
   ].map(encodeURIComponent).join(':')
 }
 
@@ -130,27 +134,35 @@ export function expandPlanViewFigureSet(
           (option) => option.paramName === resultParameter,
         )
         if (!result) continue
-        const selection: PlanViewFigureSetSelection = {
-          kind: 'scalar',
-          scenarioId,
-          runIndex,
-          resultParameter,
+        const selectedTimes = scope.timestepsByScenario?.[scenarioId] ?? [FINAL_TIMESTEP]
+        const available = resultTimestepKeys(run.run.params?.[resultParameter])
+        for (const timestep of selectedTimes) {
+          if (timestep !== FINAL_TIMESTEP && (!available.includes(timestep) ||
+            (timestep === available.at(-1) && selectedTimes.includes(FINAL_TIMESTEP)))) continue
+          const selection: PlanViewFigureSetSelection = {
+            kind: 'scalar',
+            scenarioId,
+            runIndex,
+            resultParameter,
+            ...(timestep !== FINAL_TIMESTEP && { timestep }),
+          }
+          const title = [
+            condition?.label ?? scenarioId,
+            runDisplayName(run.run.name),
+            result.label,
+            ...(selection.timestep ? [timestepLabel(selection.timestep)] : []),
+          ].join(' - ')
+          items.push({
+            id: itemId(selection),
+            recipeId: PLAN_VIEW_FIGURE_SET_RECIPE_ID,
+            figureId: 'plan-view-hydraulic-results',
+            title,
+            caption: title,
+            included: true,
+            selection,
+            settings: { ...itemSettings(baseSettings, result, parameterStyles), timestep: selection.timestep },
+          })
         }
-        const title = [
-          condition?.label ?? scenarioId,
-          runDisplayName(run.run.name),
-          result.label,
-        ].join(' - ')
-        items.push({
-          id: itemId(selection),
-          recipeId: PLAN_VIEW_FIGURE_SET_RECIPE_ID,
-          figureId: 'plan-view-hydraulic-results',
-          title,
-          caption: title,
-          included: true,
-          selection,
-          settings: itemSettings(baseSettings, result, parameterStyles),
-        })
       }
     }
   }

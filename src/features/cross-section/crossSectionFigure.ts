@@ -1,9 +1,11 @@
+import type { ComparisonTimesteps } from '../../core/types'
 import { buildHydraulicCrossSection } from '../../application/hydraulics/buildHydraulicCrossSection'
 import { CROSS_SECTION_FIGURE_ID } from '../../core/figureIds'
 import {
   runDisplayName,
   type HydraulicEngine,
 } from '../../core/hydraulicEngine'
+import { comparisonTimeLabel } from '../../core/hydraulics/resultTimesteps'
 import type {
   ConditionKey,
   CrossSectionLine,
@@ -27,6 +29,7 @@ import {
 } from './crossSectionSettings'
 
 export type CrossSectionBuildRequest = {
+  timesteps?: ComparisonTimesteps
   engine: HydraulicEngine
   baselineId: ConditionKey
   baselineRun: number
@@ -129,6 +132,7 @@ export const crossSectionFigure = {
     line,
     dryDepth,
     sampleSpacing,
+    timesteps,
   }) =>
     buildHydraulicCrossSection(engine, {
       baselineKey: baselineId,
@@ -138,6 +142,7 @@ export const crossSectionFigure = {
       line,
       dryDepth,
       sampleSpacing,
+      timesteps,
     }),
   render: ({ canvas, document }) =>
     Promise.resolve(renderCrossSectionDocument(canvas, document)),
@@ -147,7 +152,9 @@ export const crossSectionFigure = {
       scene.line.label,
       runDisplayName(scene.baseline.run.name),
       runDisplayName(scene.comparison.run.name),
+      comparisonTimeLabel(scene.baseline, scene.comparison).replace(/[^\w-]+/g, '_'),
     ]
+      .filter(Boolean)
       .map((part) => part.replace(/\s+/g, '_'))
       .join('_') + '.png',
 } satisfies FigureModule<

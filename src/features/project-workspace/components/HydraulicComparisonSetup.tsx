@@ -15,7 +15,7 @@ type SourceReview = ReturnType<typeof getComparisonSourceReview>
 type Variant = 'wse' | 'cross-section'
 
 export function ComparisonGuideNavigation<Step extends string>({
-  step, steps, busy, onStep, onDownload, label = 'Figure setup steps',
+  step, steps, busy, onStep, onDownload, timestepControl, label = 'Figure setup steps',
 }: {
   step: Step
   steps: readonly { key: Step; label: string; locked?: boolean }[]
@@ -23,6 +23,7 @@ export function ComparisonGuideNavigation<Step extends string>({
   label?: string
   onStep(step: Step): void
   onDownload?: () => void
+  timestepControl?: ReactNode
 }) {
   return (
     <div className="plan-view-workflow">
@@ -35,6 +36,7 @@ export function ComparisonGuideNavigation<Step extends string>({
           </button>
         ))}
       </nav>
+      {timestepControl}
       {onDownload && <button className="button secondary compact" type="button" onClick={onDownload} disabled={busy}>
         <Download size={15} aria-hidden="true" /> Current figure PNG
       </button>}

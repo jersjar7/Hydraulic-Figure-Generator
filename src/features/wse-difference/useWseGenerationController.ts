@@ -64,6 +64,7 @@ export function useWseGenerationController({
     engine,
     setScene,
     settings.dryDepth,
+    settings.timesteps,
   ])
 
   useEffect(() => {
@@ -83,6 +84,7 @@ export function useWseGenerationController({
           comparisonId,
           comparisonRun,
           dryDepth: settings.dryDepth,
+          timesteps: settings.timesteps,
         }))
         setError('')
       } catch (error) {
@@ -103,6 +105,7 @@ export function useWseGenerationController({
     scene,
     setScene,
     settings.dryDepth,
+    settings.timesteps,
   ])
 
   const generateAssessmentLines = () => {

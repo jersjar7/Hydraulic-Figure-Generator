@@ -75,6 +75,7 @@ export function useCrossSectionGeneration({
         comparisonId,
         comparisonRun,
         dryDepth: settings.dryDepth,
+        timesteps: settings.timesteps,
       }))
       setMapError('')
     } catch (error) {
@@ -89,6 +90,7 @@ export function useCrossSectionGeneration({
     engine,
     ready,
     settings.dryDepth,
+    settings.timesteps,
   ])
 
   useEffect(() => {
@@ -101,6 +103,7 @@ export function useCrossSectionGeneration({
     comparisonRun,
     engine,
     settings.dryDepth,
+    settings.timesteps,
   ])
 
   useEffect(() => {
@@ -125,6 +128,7 @@ export function useCrossSectionGeneration({
         line: selectedLine,
         dryDepth: settings.dryDepth,
         sampleSpacing: settings.sampleSpacing,
+        timesteps: settings.timesteps,
       })
       setChartScene(scene)
       setChartError('')
@@ -150,6 +154,7 @@ export function useCrossSectionGeneration({
     selectedLine,
     settings.dryDepth,
     settings.sampleSpacing,
+    settings.timesteps,
   ])
 
   useEffect(() => {
@@ -164,6 +169,7 @@ export function useCrossSectionGeneration({
     selectedLine,
     settings.dryDepth,
     settings.sampleSpacing,
+    settings.timesteps,
   ])
 
   useEffect(() => {

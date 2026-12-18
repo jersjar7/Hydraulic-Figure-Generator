@@ -3,6 +3,7 @@ import type { CenterlineStationingSettings } from './stationing'
 import type { ColorRampKey } from '../colorRamps'
 import type { StrokePattern } from './cartography'
 import type { ChartTextStyle } from '../figureTextStyle'
+import type { ComparisonTimesteps } from './hydraulic'
 
 export type MapViewSettings = {
   orientation: 'landscape' | 'portrait'
@@ -14,6 +15,7 @@ export type MapViewSettings = {
 }
 
 export type FigureSettings = MapViewSettings & {
+  timesteps?: ComparisonTimesteps
   dryDepth: number
   assessmentLineInterval: number
   assessmentLineColor: string

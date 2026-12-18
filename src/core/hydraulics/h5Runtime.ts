@@ -1,5 +1,6 @@
 export type H5Node = {
   shape?: number[]
+  slice?: (ranges: ([] | [number, number])[]) => unknown
   value?: ArrayLike<number> | string
   attrs?: Record<string, { value?: unknown }>
   keys?: () => string[]

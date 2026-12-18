@@ -34,6 +34,7 @@ import { drawTitle } from './titleElement'
 import { drawMapElementSelection } from './mapElementLayout'
 import { FRAMES, makeMapView } from './view'
 import { drawVelocityVectors } from './velocityVectorLayer'
+import { timestepLabel } from '../hydraulics/resultTimesteps'
 
 export type PlanViewResultRenderDocument = FigureRenderDocument<
   PlanViewResultScene,
@@ -55,7 +56,8 @@ export function resolvePlanViewTitle(
   template: string,
 ) {
   const title = template.trim() || '{run} - {parameter} ({units})'
-  return title
+  const time = scene.selection?.timestep
+  return (time ? `${title} · ${timestepLabel(time)}` : title)
     .replaceAll(
       '{run}',
       scene.selection ? runDisplayName(scene.selection.run.name) : '',

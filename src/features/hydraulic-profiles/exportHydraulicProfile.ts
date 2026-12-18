@@ -7,6 +7,13 @@ import { renderHydraulicLongitudinalDocument } from './hydraulicLongitudinalRend
 import { exportFigureDocument } from '../../application/documents/exportFigureDocument'
 import { createDefaultFigureDocumentSettings } from '../../core/types'
 import { browserBinaryFilePort } from '../../infrastructure/browser/browserBinaryFilePort'
+import { activeProfileTime, appendProfileTime } from './profileTimesteps'
+import type { HydraulicProfileView } from '../../core/types'
+
+function profilePngName(name: string, settings: HydraulicProfileFigureSettings, view: HydraulicProfileView) {
+  const time = activeProfileTime(settings.profileTimesteps?.[view])
+  return time ? name.replace(/\.png$/, `_${time.label.replace(/[^\w-]+/g, '_')}.png`) : name
+}
 
 export function downloadHydraulicProfilePng(
   scene: HydraulicProfileScene,
@@ -16,7 +23,7 @@ export function downloadHydraulicProfilePng(
   const canvas = document.createElement('canvas')
   renderHydraulicProfileDocument(canvas, { scene, settings, annotations })
   const link = document.createElement('a')
-  link.download = hydraulicProfileFigure.exportFileName(scene)
+  link.download = profilePngName(hydraulicProfileFigure.exportFileName(scene), settings, 'cross-sections')
   link.href = canvas.toDataURL('image/png')
   link.click()
 }
@@ -29,7 +36,7 @@ export function downloadHydraulicLongitudinalPng(
   const canvas = document.createElement('canvas')
   renderHydraulicLongitudinalDocument(canvas, { scene, settings, annotations })
   const link = document.createElement('a')
-  link.download = 'Hydraulic_Longitudinal_Profile.png'
+  link.download = profilePngName('Hydraulic_Longitudinal_Profile.png', settings, 'longitudinal')
   link.href = canvas.toDataURL('image/png')
   link.click()
 }
@@ -47,7 +54,7 @@ export async function downloadHydraulicStationWord(
     items: scenes.map((scene) => ({
       id: scene.section.id,
       title: `${settings.title} · ${scene.section.station == null ? scene.section.stationLabel : `Station ${scene.section.stationLabel}`}`,
-      caption: scene.conditionLabel,
+      caption: appendProfileTime(scene.conditionLabel, settings.profileTimesteps, 'cross-sections'),
       scene,
     })),
     settings: { ...createDefaultFigureDocumentSettings(), title: settings.title, orientation: settings.orientation },

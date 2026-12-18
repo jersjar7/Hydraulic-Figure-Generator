@@ -1,4 +1,5 @@
 import type { HydraulicEngine } from '../../core/hydraulicEngine'
+import { timestepLabel } from '../../core/hydraulics/resultTimesteps'
 import type {
   CenterlineStationLayer,
   IngestNotice,
@@ -44,7 +45,8 @@ export function createPlanViewWorkspaceOutputController({
     if (!scene || !renderOptions || signal?.aborted) return null
     const condition = scene.condition.label
     const runName = scene.selection?.run.name
-    const title = [runName?.startsWith(`${condition} `) ? undefined : condition, runName, scene.result.label]
+    const time = scene.selection?.timestep ? timestepLabel(scene.selection.timestep) : ''
+    const title = [runName?.startsWith(`${condition} `) ? undefined : condition, runName, scene.result.label, time]
       .filter(Boolean).join(' · ')
     const run = scene.selection ? ` for ${scene.selection.run.name}` : ''
     const workspaceDraft = captureDraft()
@@ -54,7 +56,7 @@ export function createPlanViewWorkspaceOutputController({
       workspaceId: planViewResultFigure.id,
       workspaceLabel: planViewResultFigure.label,
       title,
-      caption: `${scene.result.label}${run}, ${scene.condition.label}.`,
+      caption: `${scene.result.label}${run}, ${scene.condition.label}${time ? ` at ${time}` : ''}.`,
       workspaceDraft,
     })
   }
