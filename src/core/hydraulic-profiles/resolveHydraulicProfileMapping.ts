@@ -17,12 +17,15 @@ export function resolveHydraulicProfileMapping(
 ): HydraulicProfileMappingStatus {
   const recommendedSlot = detectedReference(scores)
   const configuredSlot = configuration.stationReferenceSlot
-  const referenceSlot = configuredSlot ?? recommendedSlot
+  const grounds = configuration.definitions.filter(({ kind }) => kind === 'ground')
+  const rankedGround = scores.find(({ slot }) => grounds.some((ground) => ground.slot === slot))
+  const groundSlot = rankedGround?.slot ?? grounds[0]?.slot
+  const referenceSlot = configuredSlot ?? groundSlot ?? recommendedSlot
   const source = configuredSlot != null
     ? 'configured' as const
-    : referenceSlot != null
+    : referenceSlot != null && referenceSlot === recommendedSlot
       ? 'detected' as const
-      : 'unresolved' as const
+      : groundSlot != null ? 'assigned-ground' as const : 'unresolved' as const
   if (referenceSlot == null) {
     return {
       ready: false,
@@ -32,14 +35,13 @@ export function resolveHydraulicProfileMapping(
       message: 'Choose the ground profile used to order sections and assign station labels.',
     }
   }
-  const definition = configuration.definitions.find(({ slot }) => slot === referenceSlot)
-  if (definition?.kind !== 'ground') {
-    return {
-      ready: false,
-      referenceSlot,
-      recommendedSlot,
-      source,
-      message: `Dataset ${referenceSlot + 1} appears to be the station ground but is currently classified as ${definition?.kind.toUpperCase() ?? 'unknown'}. Review its dataset role before generating.`,
+  let message = null
+  if (configuredSlot == null && recommendedSlot != null) {
+    if (groundSlot == null) {
+      message = `No dataset is marked as ground. The preview uses Dataset ${referenceSlot + 1}, which has the lowest values, to order stations.`
+    } else if (recommendedSlot !== referenceSlot) {
+      const groundName = grounds.find(({ slot }) => slot === groundSlot)?.name
+      message = `Dataset ${recommendedSlot + 1} has the lowest values. The preview uses the assigned ground, Dataset ${referenceSlot + 1} (${groundName}), to order stations.`
     }
   }
   return {
@@ -47,6 +49,6 @@ export function resolveHydraulicProfileMapping(
     referenceSlot,
     recommendedSlot,
     source,
-    message: null,
+    message,
   }
 }

@@ -5,7 +5,7 @@ import type { HydraulicProfileView } from '../../core/types'
 export type ProfileGuideStep = 'setup' | 'inputs' | 'figure' | 'export'
 
 const steps = [
-  ['setup', 'Setup'], ['inputs', 'Inputs'], ['figure', 'Figure'], ['export', 'Export'],
+  ['inputs', 'Inputs'], ['figure', 'Figure'], ['export', 'Export'], ['setup', 'Setup'],
 ] as const
 
 type Props = {
@@ -32,7 +32,7 @@ export function HydraulicProfileGuideNavigation({
           <button type="button" key={key} aria-current={key === step ? 'step' : undefined}
             disabled={(key === 'figure' || key === 'export') && !figureReady}
             onClick={() => onStep(key)}>
-            <span aria-hidden="true">{index + 1}</span> {label}
+            {key !== 'setup' && <span aria-hidden="true">{index + 1}</span>} {label}
           </button>
         ))}
       </nav>

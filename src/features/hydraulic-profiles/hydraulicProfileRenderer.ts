@@ -36,7 +36,7 @@ import {
   hydraulicProfileChartLegend,
   hydraulicProfileChartSeries,
 } from './hydraulicProfileChartStyle'
-import { hydraulicProfileSectionAnnotationKey } from './hydraulicProfileAnnotationKey'
+import { hydraulicProfileSectionAnnotationKey, hydraulicProfileSectionTitle } from './hydraulicProfileAnnotationKey'
 
 export const HYDRAULIC_PROFILE_FRAMES = {
   landscape: { width: 1500, height: 900 },
@@ -314,7 +314,7 @@ export function renderHydraulicProfileDocument(
     plot,
     hydraulicProfileChartLayout(settings),
     axes,
-    appendProfileTime(settings.figureSubtitles?.[hydraulicProfileSectionAnnotationKey(scene.section)] ?? `Station ${scene.section.stationLabel}`,
+    appendProfileTime(settings.figureSubtitles?.[hydraulicProfileSectionAnnotationKey(scene.section)] ?? hydraulicProfileSectionTitle(scene.section),
       settings.profileTimesteps, 'cross-sections'),
     text,
   )

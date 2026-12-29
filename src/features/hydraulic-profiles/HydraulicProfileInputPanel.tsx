@@ -13,6 +13,7 @@ import {
   type HydraulicProfilePresetId,
 } from './hydraulicProfilePresets'
 import { HydraulicProfileTextField } from './HydraulicProfileTextField'
+import { HydraulicProfileImportGuide, ProfileValuesColumnCheck, SummaryTableColumnCheck } from './HydraulicProfileImportGuide'
 import { LongitudinalComparisonInput, LongitudinalComparisonColumns, LongitudinalComparisonCurveSelect } from './LongitudinalComparisonControls'
 
 type Props = {
@@ -45,7 +46,6 @@ type Props = {
   onDatasetConfigurationChange(configuration: HydraulicProfileDatasetConfiguration): void
   onInitialStationChange(station: number | null): void
   onNext(): void
-  onBack(): void
   onReset(): void
 }
 
@@ -83,6 +83,9 @@ function SmsInputs(props: Props) {
   const { view, summaryText, profileText, longitudinalProfileText, dataset, summaryRows, inputIssues,
     condition, longitudinalComparison, comparisonReview, onLongitudinalComparisonChange } = props
   const longitudinal = view === 'longitudinal'
+  const pairCount = longitudinal ? props.longitudinalSeries.length : dataset.seriesCount
+  const sectionCount = !longitudinal && dataset.sections.length > 0 &&
+    (dataset.structureSource === 'configured' || dataset.structureSource === 'detected') ? dataset.sections.length : undefined
   const comparisonEnabled = longitudinal && Boolean(longitudinalComparison && longitudinalComparison.enabled !== false)
   const primaryLabel = comparisonEnabled && longitudinalComparison?.primaryCondition
     ? `${LONGITUDINAL_CONDITIONS[longitudinalComparison.primaryCondition]} SMS Profile Values`
@@ -90,24 +93,31 @@ function SmsInputs(props: Props) {
   return <div className="profile-input-stack">
     <div className="profile-required-inputs">
       <HydraulicProfileTextField
-        label="SMS Summary Table" inputKind="summary" value={summaryText}
-        dropTitle="Add Summary Table .txt" dropTestId="summary-text-file-drop"
-        status={summaryRows.length > 0 ? <div className="profile-parse-status">
-          <Table2 size={16} />{summaryRows.length} Summary Table stations read
-        </div> : longitudinal && <p className="field-help profile-preset-order">Optional for longitudinal profiles</p>}
-        issue={inputIssues.summary} onChange={props.onSummaryTextChange}
-      />
-      <HydraulicProfileTextField
         label={primaryLabel} inputKind={longitudinal ? 'longitudinal-profile' : 'cross-section-profiles'}
         value={longitudinal ? longitudinalProfileText : profileText}
+        guidance={<ProfileValuesColumnCheck view={view} stationCount={summaryRows.length} />}
         dropTitle={longitudinal ? 'Add Longitudinal Profile Values .txt' : 'Add Profile Values .txt'}
         dropTestId={longitudinal ? 'longitudinal-profile-text-file-drop' : 'profile-text-file-drop'}
-        status={!inputIssues.values && <div className="profile-parse-status"><ListPlus size={16} />
-          {longitudinal ? `${props.longitudinalSeries.length} longitudinal series parsed`
-            : `${dataset.seriesCount} series parsed${dataset.sections.length ? ` · ${dataset.sections.length} cross sections detected` : ''}`}
+        status={pairCount > 0 && <div className="profile-parse-status"><ListPlus size={16} />
+          <div className="profile-parse-result">
+            <span>{`${pairCount} Distance / Value ${pairCount === 1 ? 'pair' : 'pairs'} read`}</span>
+            {!longitudinal && <span>{sectionCount === undefined ? 'Ready to preview the curves together.'
+              : `${sectionCount} cross ${sectionCount === 1 ? 'section' : 'sections'} recognized`}</span>}
+          </div>
         </div>}
         issue={inputIssues.values}
         onChange={longitudinal ? props.onLongitudinalProfileTextChange : props.onProfileTextChange}
+      />
+      <HydraulicProfileTextField
+        label="SMS Summary Table" inputKind="summary" value={summaryText}
+        guidance={<SummaryTableColumnCheck view={view} pairCount={pairCount} sectionCount={sectionCount} stationCount={summaryRows.length} />}
+        dropTitle="Add Summary Table .txt" dropTestId="summary-text-file-drop"
+        status={summaryRows.length > 0 ? <div className="profile-parse-status">
+          <Table2 size={16} />{summaryRows.length} Summary Table stations read
+        </div> : <p className="field-help profile-preset-order">{longitudinal
+          ? 'Optional. Adds station markers along the profile.'
+          : 'Optional. Supplies station labels for the cross sections.'}</p>}
+        issue={inputIssues.summary} onChange={props.onSummaryTextChange}
       />
     </div>
     {longitudinal && <Toggle label={`Compare with ${LONGITUDINAL_CONDITIONS[otherLongitudinalCondition(condition)]} Conditions`}
@@ -130,22 +140,22 @@ function SmsInputs(props: Props) {
 }
 
 export function HydraulicProfileInputPanel(props: Props) {
-  const { step, view, onNext, onBack, onReset, issue, inputIssues } = props
+  const { step, view, onNext, onReset, issue, inputIssues } = props
   const setup = step === 'setup'
   const profileName = view === 'longitudinal' ? 'longitudinal profile' : 'cross sections'
   const hasInputs = props.summaryText || props.profileText || props.longitudinalProfileText || props.longitudinalComparison?.profileText
   return (
     <section className="profile-guide-card" aria-labelledby="profile-guide-title">
       <h2 id="profile-guide-title">{setup ? `Set up ${profileName}` : 'Add SMS inputs'}</h2>
-      <p>{setup ? 'Choose the condition and the preset that matches your SMS plot legend.'
-        : 'Drop the SMS text files or paste the values. Use feet for distances and elevations.'}</p>
+      <p>{setup ? 'Use a preset or adjust the dataset order to match your SMS plot.'
+        : 'Drop or paste SMS Profile Values to open a plot. Use feet for distances and elevations.'}</p>
+      <HydraulicProfileImportGuide view={view} />
       {!setup && props.timestep && <p className="field-help">These inputs supply the final timestep. Use Add timestep files to replace the values at {props.timestep}.</p>}
       {setup ? <DatasetSetup {...props} /> : <SmsInputs {...props} />}
       <footer className="profile-guide-footer">
         {!setup && issue && issue !== inputIssues.values && issue !== inputIssues.comparison &&
           <p role="status">{issue}</p>}
         <div className="profile-guide-actions">
-          {!setup && <button type="button" className="button secondary" onClick={onBack}>Back</button>}
           <button type="button" className="button primary" disabled={!setup && Boolean(issue)} onClick={onNext}>
             {setup ? 'Next' : 'Next · Open figure'}
           </button>

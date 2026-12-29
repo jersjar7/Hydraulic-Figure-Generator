@@ -12,6 +12,7 @@ import { resolveHydraulicProfileMapping } from './resolveHydraulicProfileMapping
 
 type BuildOptions = {
   datasetConfiguration?: HydraulicProfileDatasetConfiguration | null
+  stationAssignment?: Parameters<typeof assignHydraulicProfileStations>[2]
 }
 
 export function createHydraulicProfileDatasetConfiguration(
@@ -140,8 +141,10 @@ export function buildHydraulicProfileDataset(
       `Dataset ${bestReferenceScore.slot + 1} is the lowest profile in ${bestReferenceScore.lowestSectionCount} of ${bestReferenceScore.sectionCount} sections, but Dataset ${configuration.stationReferenceSlot + 1} was explicitly selected for station ordering.`,
     )
   }
-  if (mappingStatus.message) warnings.push(mappingStatus.message)
   const groupedSeries = groupHydraulicProfileSeries(series, datasetsPerSection)
+  if (mappingStatus.message && (!options.stationAssignment?.requireCompleteMatch || groupedSeries.length === summaryRows.length)) {
+    warnings.push(mappingStatus.message)
+  }
   const builtSections = groupedSeries.map((group, sourceIndex) =>
     buildHydraulicProfileSection({
       group,
@@ -150,7 +153,7 @@ export function buildHydraulicProfileDataset(
       stationReferenceSlot: mappingStatus.referenceSlot,
     }),
   )
-  const assignment = assignHydraulicProfileStations(builtSections, summaryRows)
+  const assignment = assignHydraulicProfileStations(builtSections, summaryRows, options.stationAssignment)
   warnings.push(...assignment.warnings)
   return {
     sections: assignment.sections,

@@ -41,12 +41,12 @@ export function useHydraulicProfileDocument() {
         edited.longitudinalDatasetConfiguration ??= current.longitudinalDatasetConfiguration === undefined
           ? current.datasetConfiguration
           : null
-        edited.reviewedSources = { ...current.reviewedSources, 'cross-sections': false }
+        if (key === 'profileText') edited.reviewedSources = { ...current.reviewedSources, 'cross-sections': false }
       } else if (key === 'longitudinalProfileText' || key === 'longitudinalDatasetConfiguration' || key === 'longitudinalComparison') {
         if (key === 'longitudinalProfileText' && current.longitudinalComparison?.primarySelection) {
           edited.longitudinalComparison = { ...current.longitudinalComparison, primarySelection: undefined }
         }
-        edited.reviewedSources = { ...current.reviewedSources, longitudinal: false }
+        if (key === 'longitudinalProfileText') edited.reviewedSources = { ...current.reviewedSources, longitudinal: false }
       }
       return edited
     })
@@ -134,6 +134,12 @@ export function useHydraulicProfileDocument() {
     setCrossSectionCulverts: ((value) => setField('crossSectionCulverts', value)) as Dispatch<SetStateAction<HydraulicCrossSectionCulvert[]>>,
     setLongitudinalCulverts: ((value) => setField('longitudinalCulverts', value)) as Dispatch<SetStateAction<HydraulicLongitudinalCulvert[]>>,
     setSettings: ((value) => setField('settings', value)) as Dispatch<SetStateAction<HydraulicProfileFigureSettings>>,
+    setSectionStation: (sectionId: string, station?: number | null) => setField('settings', (current) => {
+      const sectionStationOverrides = { ...current.sectionStationOverrides }
+      if (station === undefined) delete sectionStationOverrides[sectionId]
+      else sectionStationOverrides[sectionId] = station
+      return { ...current, sectionStationOverrides }
+    }),
     setChartMarkup: ((value) => setField('chartMarkup', value)) as Dispatch<SetStateAction<ChartMarkup | undefined>>,
   }
 }

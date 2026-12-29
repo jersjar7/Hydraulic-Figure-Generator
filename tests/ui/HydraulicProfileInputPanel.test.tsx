@@ -43,7 +43,6 @@ function panelProps(overrides: Partial<ComponentProps<typeof HydraulicProfileInp
     onDatasetConfigurationChange: vi.fn(),
     onInitialStationChange: vi.fn(),
     onNext: vi.fn(),
-    onBack: vi.fn(),
     onReset: vi.fn(),
     ...overrides,
   }
@@ -62,9 +61,9 @@ function setupProps() {
 }
 
 describe('HydraulicProfileInputPanel', () => {
-  it('shows both required section inputs and accepts the profile file before the Summary Table', async () => {
+  it('accepts the profile file before the optional Summary Table', async () => {
     const user = userEvent.setup()
-    const props = panelProps({ issue: 'Add a Summary Table.' })
+    const props = panelProps({ issue: 'Add SMS Profile Values.' })
     render(<HydraulicProfileInputPanel {...props} />)
     expect(screen.getByLabelText('SMS Summary Table')).toBeVisible()
     expect(screen.getByLabelText('SMS Profile Values')).toBeVisible()
@@ -86,11 +85,39 @@ describe('HydraulicProfileInputPanel', () => {
     expect(screen.queryByTestId('profile-text-file-drop')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next · Open figure' })).toBeEnabled()
     expect(screen.getByLabelText('SMS Summary Table')).toBeVisible()
-    expect(screen.getByText('Optional for longitudinal profiles')).toBeVisible()
+    expect(screen.getByText('Optional. Adds station markers along the profile.')).toBeVisible()
     expect(screen.queryByTestId('comparison-profile-text-file-drop')).not.toBeInTheDocument()
     const file = new File(['Distance\tValue\n0\t25'], 'Centerline.txt', { type: 'text/plain' })
     await user.upload(screen.getByTestId('longitudinal-profile-text-file-drop').querySelector('input')!, file)
     await waitFor(() => expect(props.onLongitudinalProfileTextChange).toHaveBeenCalledWith('Distance\tValue\n0\t25'))
+  })
+
+  it('switches the figure example and explains what the recognized stations are used for', () => {
+    const stations = Array.from({ length: 6 }, (_, index) => ({ reach: 'Site', station: 100 + index * 10, zMinimum: 25 }))
+    const props = panelProps({ summaryRows: stations })
+    const { rerender } = render(<HydraulicProfileInputPanel {...props} />)
+    expect(screen.getByText('Example cross section at Station 12+00')).toBeVisible()
+    expect(screen.getByRole('img', { name: /crosses from bank to bank/ })).toBeVisible()
+    expect(screen.getByLabelText('SMS Profile Values')).toHaveAccessibleDescription(
+      /all 6 recognized stations.*each of those same stations/,
+    )
+    expect(screen.getByLabelText('SMS Profile Values')).toHaveAccessibleDescription(
+      /Ground on Arc A.*WSE on Arc A.*same observation arc.*Arc B.*two more pairs/,
+    )
+
+    rerender(<HydraulicProfileInputPanel {...props} view="longitudinal" />)
+    expect(screen.getByText('Example longitudinal profile')).toBeVisible()
+    expect(screen.getByRole('img', { name: /follows the channel/ })).toBeVisible()
+    expect(screen.getByLabelText('Longitudinal SMS Profile Values')).toHaveAccessibleDescription(
+      /6 Summary Table stations as reference markers.*one arc along the reach/,
+    )
+    expect(screen.getByLabelText('Longitudinal SMS Profile Values')).toHaveAccessibleDescription(
+      /second WSE dataset along Arc A adds a third pair/,
+    )
+
+    rerender(<HydraulicProfileInputPanel {...props} view="longitudinal" step="setup" />)
+    expect(screen.getByText('Example longitudinal profile')).toBeVisible()
+    expect(screen.getByLabelText('Dataset preset')).toBeVisible()
   })
 
   it('filters presets by condition and keeps custom controls inside Dataset options', async () => {

@@ -58,6 +58,7 @@ async function continueWithoutProject(
 
 async function openHydraulicProfiles(page: Page) {
   await continueWithoutProject(page, 'hydraulic-profiles-sections')
+  await profileStep(page, 'Setup').click()
 }
 
 const profileStep = (page: Page, name: string) =>
@@ -764,7 +765,7 @@ test('SMS profile paste maps, renders, and assembles one fitted station cross se
   await expect(page.getByTestId('generate-hydraulic-profile')).toHaveCount(0)
   await expect(profileStep(page, 'Figure')).toBeDisabled()
   await addCrossSectionSources(page)
-  await expect(page.getByText('5 series parsed · 1 cross sections detected')).toBeVisible()
+  await expect(page.getByText('5 Distance / Value pairs read')).toBeVisible()
   await openProfileDatasetOptions(page)
   await expect(page.getByLabel('Profile station')).toHaveValue(
     'profile-section-1',
@@ -915,7 +916,7 @@ test('SMS Summary and Profile Values text files feed the profile parser', async 
     buffer: Buffer.from(PROFILE_VALUES),
   })
   await expect(page.getByLabel('SMS Profile Values')).toHaveValue(PROFILE_VALUES)
-  await expect(page.getByRole('button', { name: 'Next · Open figure', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Next · Open figure', exact: true })).toBeEnabled()
   await expect(profileStep(page, 'Review')).toHaveCount(0)
   await expect(profileStep(page, 'Export')).toBeDisabled()
   await expect(page.getByLabel('SMS Summary Table')).toBeVisible()
@@ -927,7 +928,7 @@ test('SMS Summary and Profile Values text files feed the profile parser', async 
     buffer: Buffer.from(PROFILE_SUMMARY),
   })
   await expect(page.getByLabel('SMS Summary Table')).toHaveValue(PROFILE_SUMMARY)
-  await expect(page.getByText('5 series parsed · 1 cross sections detected')).toBeVisible()
+  await expect(page.getByText('5 Distance / Value pairs read')).toBeVisible()
   await confirmCrossSectionSources(page)
   await expect(page.getByLabel('Generated SMS hydraulic profile')).toHaveClass(/is-visible/)
 })
@@ -945,6 +946,7 @@ test('longitudinal SMS values render with culvert and grid controls', async ({ p
   await page.getByLabel('Y maximum', { exact: true }).fill('74')
 
   await page.getByRole('tab', { name: 'Longitudinal profile', exact: true }).click()
+  await profileStep(page, 'Setup').click()
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByLabel('SMS Summary Table').fill(PROFILE_SUMMARY.replace('1047.09', '20'))
   await page.getByLabel('Longitudinal SMS Profile Values').fill(PROFILE_VALUES)
@@ -1125,6 +1127,7 @@ test('longitudinal comparison combines separate SMS files and keeps the edited f
   await page.goto('.')
   await openHydraulicProfiles(page)
   await page.getByRole('tab', { name: 'Longitudinal profile', exact: true }).click()
+  await profileStep(page, 'Setup').click()
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await expect(page.getByTestId('comparison-profile-text-file-drop')).toHaveCount(0)
   const proposed = PROFILE_VALUES.replace(/^.+/, [
@@ -1151,7 +1154,7 @@ test('longitudinal comparison combines separate SMS files and keeps the edited f
   await compareToggle.click()
   await expect(page.getByLabel('Proposed SMS Profile Values', { exact: true })).toHaveValue(proposed)
   const next = page.getByRole('button', { name: 'Next · Open figure', exact: true })
-  await expect(next).toBeDisabled()
+  await expect(next).toBeEnabled()
   const existing = [
     'Distance\tValue\tDistance\tValue\tDistance\tValue\tDistance\tValue',
     '0\t53\t0\t54\t0\t56.125\t0\t57',
@@ -1457,41 +1460,96 @@ test('shapefile callout keyboard editing and map layout survive velocity and sce
   expect(pngDigest(await images[0].async('nodebuffer'))).toBe(chartPngDigest(preview))
 })
 
-test('profile inputs explain a preset mismatch and preserve data while the engineer fixes it in Setup', async ({ page }) => {
+test('profile inputs allow a doubtful ground match and the station-order curve can be changed on the canvas', async ({ page }) => {
+  const projectName = 'Cross sections with uncertain ground'
+  await chooseTestProjectFolders(page, projectName)
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.goto('.')
   await openHydraulicProfiles(page)
   await page.getByRole('button', { name: 'Existing Conditions', exact: true }).click()
-  await addCrossSectionSources(page, TWO_SECTION_PROFILE_SUMMARY, SHUFFLED_GROUND_PROFILE_VALUES)
   const next = page.getByRole('button', { name: 'Next · Open figure', exact: true })
-  await expect(page.getByText(/4 series for 2 stations.*8 total/)).toBeVisible()
-  await expect(next).toBeDisabled()
   await addCrossSectionSources(page, 'Reach\tStation\tMin\nSite\t100\t25', SHUFFLED_GROUND_PROFILE_VALUES)
 
   const profileCanvas = page.getByLabel('Generated SMS hydraulic profile')
   await expect(profileCanvas).toHaveCount(0)
 
-  await expect(page.getByText(/Dataset 2 looks like ground/)).toBeVisible()
-  await expect(next).toBeDisabled()
-  await openProfileDatasetOptions(page)
-  const stationGround = page.getByRole('combobox', { name: 'Station-order ground', exact: true })
-  await expect(stationGround).toHaveValue('')
-  await page.getByRole('button', { name: 'Use Dataset 2 as station ground' }).click()
-  await expect(stationGround).toHaveValue('1')
-  await expect(page.getByLabel('Dataset 1 legend name')).toHaveValue('Dataset 1')
-  await expect(page.getByLabel('Dataset 1 type')).toHaveValue('wse')
-  await expect(page.getByLabel('Dataset 2 legend name')).toHaveValue('Existing Ground')
-  await expect(page.getByLabel('Dataset 2 type')).toHaveValue('ground')
-  await expect(page.getByLabel('Dataset 3 legend name')).toHaveValue('100-year')
-  await expect(page.getByLabel('Dataset 4 legend name')).toHaveValue('500-year')
-  await expect(profileStep(page, 'Figure')).toBeDisabled()
-  await page.getByLabel('Dataset 1 legend name').fill('500-year')
-  await page.getByLabel('Dataset 3 legend name').fill('2-year')
-  await page.getByLabel('Dataset 4 legend name').fill('100-year')
-  await page.getByRole('button', { name: 'Next', exact: true }).click()
-  await expect(page.getByLabel('SMS Profile Values')).toHaveValue(SHUFFLED_GROUND_PROFILE_VALUES)
+  await expect(next).toBeEnabled()
   await next.click()
   await expect(profileCanvas).toHaveClass(/is-visible/)
+  const lines = page.getByRole('tab', { name: 'Lines', exact: true })
+  await lines.click()
+  const stationCurve = page.getByRole('combobox', { name: 'Station-order curve', exact: true })
+  await expect(stationCurve.getByRole('option', { name: 'Automatic (Dataset 1)', exact: true })).toHaveCount(1)
+  await stationCurve.selectOption('1')
+  await expect(profileCanvas).toHaveClass(/is-visible/)
+  await expect(page.getByLabel('Series 1 legend name', { exact: true })).toHaveValue('Existing Ground')
+  await expect(page.getByLabel('Series 2 legend name', { exact: true })).toHaveValue('2-year')
+  await saveTestProject(page, projectName)
+  await reopenTestProject(page)
+  await expect(profileCanvas).toHaveClass(/is-visible/)
+  await lines.click()
+  await expect(stationCurve).toHaveValue('1')
+})
+
+test('profile inputs open a partial set on the canvas and keep a station assigned there after reopen', async ({ page }) => {
+  const projectName = 'Four curves and six stations'
+  await chooseTestProjectFolders(page, projectName)
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto('.')
+  await continueWithoutProject(page, 'hydraulic-profiles-sections')
+  await expect(profileStep(page, 'Inputs')).toHaveAttribute('aria-current', 'step')
+  const summary = ['Reach\tStation\tMin', ...[100, 200, 300, 400, 500, 600].map((station) => `Site\t${station}\t25`)].join('\n')
+  await addCrossSectionSources(page, summary, SHUFFLED_GROUND_PROFILE_VALUES)
+  await expect(page.getByText('6 Summary Table stations read')).toBeVisible()
+  await expect(page.getByText('Ready to preview the curves together.')).toBeVisible()
+  await confirmCrossSectionSources(page)
+  const canvas = page.getByLabel('Generated SMS hydraulic profile')
+  await expect(canvas).toBeVisible()
+  await expect(page.getByRole('textbox', { name: /Series \d+ legend name/ })).toHaveCount(4)
+  const station = page.getByRole('combobox', { name: 'Station for this section' })
+  await expect(station).toHaveValue('auto')
+  await expect(station.getByRole('option', { name: 'Automatic (section number)' })).toHaveCount(1)
+  await page.getByText('Dataset roles and grouping', { exact: true }).click()
+  await page.getByRole('combobox', { name: 'Dataset 2 role', exact: true }).selectOption('ground')
+  await placeChartLabelAndArrow(page, canvas, 'Profile curve checked on the canvas')
+  await page.getByRole('tab', { name: 'Lines', exact: true }).click()
+  await station.selectOption('300')
+  await expect(canvas).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Canvas: layers', exact: true })).toHaveText(/Layers\s*2/)
+  await saveTestProject(page, projectName)
+  await reopenTestProject(page)
+  await expect(canvas).toBeVisible()
+  await page.getByRole('tab', { name: 'Lines', exact: true }).click()
+  await expect(station).toHaveValue('300')
+  await expect(page.getByRole('button', { name: 'Canvas: layers', exact: true })).toHaveText(/Layers\s*2/)
+})
+
+test('profile values with repeated curve labels guide the expected Summary Table row count before the table is loaded', async ({ page }) => {
+  await page.goto('.')
+  await continueWithoutProject(page, 'hydraulic-profiles-sections')
+  const profileValues = page.getByLabel('SMS Profile Values', { exact: true })
+  const summaryTable = page.getByLabel('SMS Summary Table', { exact: true })
+  await expect(summaryTable).toHaveAccessibleDescription(/Reach, Station, and Z-min.*one station row per cross-section arc/)
+  await profileValues.fill([
+    'Distance\tValue (Ground)\tDistance\tValue (WSE)\tDistance\tValue (Ground)\tDistance\tValue (WSE)',
+    '0\t26\t0\t29\t0\t36\t0\t39',
+    '10\t25\t10\t29\t10\t35\t10\t39',
+    '20\t26\t20\t29\t20\t36\t20\t39',
+  ].join('\n'))
+  await expect(page.getByText('4 Distance / Value pairs read')).toBeVisible()
+  await expect(page.getByText('2 cross sections recognized')).toBeVisible()
+  await expect(summaryTable).toHaveAccessibleDescription(/label all 2 cross sections.*paste 2 station rows/)
+  await summaryTable.fill(TWO_SECTION_PROFILE_SUMMARY.split('\n').slice(0, 2).join('\n'))
+  await expect(summaryTable).toHaveAccessibleDescription(/paste 2 station rows/)
+  await summaryTable.fill(TWO_SECTION_PROFILE_SUMMARY)
+  await expect(summaryTable).toHaveAccessibleDescription(/station row count matches the 2 cross sections/)
+  await confirmCrossSectionSources(page)
+  await expect(page.getByRole('tab', { name: '1+00' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: '2+00' })).toBeVisible()
+  await profileStep(page, 'Inputs').click()
+  await profileValues.fill((await profileValues.inputValue()).replace(/Value \((?:Ground|WSE)\)/g, 'Value'))
+  await expect(page.getByText('Ready to preview the curves together.')).toBeVisible()
+  await expect(summaryTable).toHaveAccessibleDescription(/If the export covers all 2 listed stations, set Curves per section to 2/)
 })
 
 test('profile generation uses explicit SMS names in column order without a review screen', async ({ page }) => {

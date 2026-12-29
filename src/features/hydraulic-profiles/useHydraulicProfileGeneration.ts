@@ -38,13 +38,7 @@ export function useHydraulicProfileGeneration({
   crossSectionCulverts,
   longitudinalCandidate,
 }: Options) {
-  const crossSectionsReady = dataset.sections.length > 0 && dataset.mappingStatus.ready
-  const baseScenes = useMemo(
-    () => crossSectionsReady
-      ? buildCrossSectionScenes(conditionLabel, dataset)
-      : [],
-    [conditionLabel, crossSectionsReady, dataset],
-  )
+  const baseScenes = useMemo(() => buildCrossSectionScenes(conditionLabel, dataset), [conditionLabel, dataset])
   const scenes = useMemo(() => {
     const culverts = new Map(crossSectionCulverts.map((culvert) => [culvert.sectionId, culvert]))
     return baseScenes.map((scene) => {

@@ -38,6 +38,66 @@
 .profile-guide-card h2 { margin: 0 0 6px; font-size: 17px; }
 .profile-guide-card > p { margin: 0 0 12px; font-size: 12px; line-height: 1.5; }
 .profile-guide-card .segmented { width: min(100%, 340px); margin: 0; }
+.profile-import-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px;
+  margin-bottom: 8px;
+  background: #f3f7fa;
+  border: 1px solid #d3dfe7;
+  border-radius: 6px;
+}
+.profile-import-example {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  margin: 0;
+  background: #fff;
+  border: 1px solid #d6e1e8;
+  border-radius: 5px;
+}
+.profile-import-example figcaption,
+.profile-import-steps h3 { margin: 0; color: #243e54; font-size: 12px; font-weight: 700; }
+.profile-import-example img { display: block; width: 100%; height: auto; }
+.profile-example-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  color: #4a6174;
+  font-size: 10px;
+}
+.profile-example-legend li { display: flex; align-items: center; gap: 4px; }
+.profile-example-legend li span { flex: 0 0 11px; border-top: 2px solid; }
+.profile-example-legend .example-arc { border-color: #bd521e; }
+.profile-example-legend .example-ground { border-color: #73553a; }
+.profile-example-legend .example-water { border-color: #196d9b; }
+.profile-import-steps {
+  align-self: center;
+  color: #35516a;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.profile-import-steps ol { display: grid; gap: 6px; padding-inline-start: 20px; margin: 6px 0 0; }
+.profile-station-guidance {
+  padding: 7px 9px;
+  margin: 0;
+  color: #284f6a;
+  background: #eef6fb;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.profile-station-guidance p { margin: 0; }
+.profile-station-guidance p + p { margin-top: 5px; }
+@media (max-width: 620px) {
+  .profile-import-guide { grid-template-columns: minmax(0, 1fr); }
+}
 .profile-required-inputs, .profile-review-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
@@ -164,6 +224,7 @@
   border-radius: 5px;
   font-size: 10px;
 }
+.profile-parse-result { display: grid; gap: 3px; }
 
 .profile-definition-list {
   display: grid;

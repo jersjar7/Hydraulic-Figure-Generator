@@ -26,7 +26,7 @@ import {
   type HydraulicProfileTextTarget,
 } from './hydraulicProfileSettings'
 import { HydraulicProfileStructuresPanel } from './HydraulicProfileStructuresPanel'
-import { hydraulicProfileSectionAnnotationKey } from './hydraulicProfileAnnotationKey'
+import { hydraulicProfileSectionAnnotationKey, hydraulicProfileSectionTitle } from './hydraulicProfileAnnotationKey'
 import {
   applyHydraulicProfileChartAxes,
   applyHydraulicProfileChartLayout,
@@ -53,6 +53,7 @@ type Props = {
   longitudinalCulverts: HydraulicLongitudinalCulvert[]
   exportActions: ReactNode
   onSettingsChange(update: (settings: HydraulicProfileFigureSettings) => HydraulicProfileFigureSettings): void
+  sourceControls?: ReactNode
   comparisonCurves?: ReactNode
   onCrossSectionCulvertChange(culvert: HydraulicCrossSectionCulvert | null): void
   onLongitudinalCulvertsChange(culverts: HydraulicLongitudinalCulvert[]): void
@@ -94,6 +95,7 @@ export function HydraulicProfileSettingsPanel({
   longitudinalCulverts,
   exportActions,
   onSettingsChange,
+  sourceControls,
   comparisonCurves,
   onCrossSectionCulvertChange,
   onLongitudinalCulvertsChange,
@@ -116,7 +118,7 @@ export function HydraulicProfileSettingsPanel({
   const subtitleKey = view === 'longitudinal' ? longitudinalSubtitleKey(profileLines) : figureKey
   const customSubtitle = subtitleKey ? settings.figureSubtitles?.[subtitleKey] : undefined
   const automaticSubtitle = view === 'longitudinal' ? longitudinalScene?.conditionLabel
-    : profileSection && `Station ${profileSection.stationLabel}`
+    : profileSection && hydraulicProfileSectionTitle(profileSection)
   const changeSubtitle = (key: string, value?: string) =>
     onSettingsChange((current) => updateHydraulicProfileSubtitle(current, key, value))
   const grounds = view === 'longitudinal'
@@ -189,6 +191,7 @@ export function HydraulicProfileSettingsPanel({
           {view === 'cross-sections' ? <Toggle label="Thalweg label" checked={settings.showThalweg} onChange={(value) => update('showThalweg', value)} /> : null}
         </> : null}
         {section === 'lines' ? <>
+          {sourceControls}
           {comparisonCurves}
           <ChartSeriesControls
             series={chartSeries}

@@ -36,7 +36,7 @@ export type HydraulicProfileMappingStatus = {
   ready: boolean
   referenceSlot: number | null
   recommendedSlot: number | null
-  source: 'configured' | 'detected' | 'unresolved'
+  source: 'configured' | 'assigned-ground' | 'detected' | 'unresolved'
   message: string | null
 }
 
@@ -45,6 +45,7 @@ export type HydraulicProfileSection = {
   sourceIndex: number
   station: number | null
   stationLabel: string
+  automaticStation?: number | null
   summaryZMinimum: number | null
   thalweg: number
   sourceSeries: SmsProfileSeries[]
@@ -62,7 +63,7 @@ export type HydraulicProfileDataset = {
   seriesCount: number
   datasetsPerSection: number
   inferredDatasetsPerSection: number | null
-  structureSource: 'configured' | 'summary' | 'unresolved'
+  structureSource: 'configured' | 'summary' | 'detected' | 'preview' | 'unresolved'
   configuration: HydraulicProfileDatasetConfiguration | null
   mappingStatus: HydraulicProfileMappingStatus
 }

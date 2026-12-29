@@ -11,8 +11,10 @@ import { hydraulicProfileFigure } from './hydraulicProfileFigure'
 import { HydraulicProfileInputPanel } from './HydraulicProfileInputPanel'
 import { ProfileTimestepControls } from './ProfileTimestepControls'
 import { activeProfileTime, profileInputsForTime } from './profileTimesteps'
-import { LongitudinalComparisonCurveSelect } from './LongitudinalComparisonControls'
+import { LongitudinalComparisonColumns, LongitudinalComparisonCurveSelect } from './LongitudinalComparisonControls'
 import { HydraulicProfileSettingsPanel } from './HydraulicProfileSettingsPanel'
+import { HydraulicProfileSourceControls } from './HydraulicProfileSourceControls'
+import { hydraulicProfileSectionTitle } from './hydraulicProfileAnnotationKey'
 import { HydraulicProfileStationExport } from './HydraulicProfileStationExport'
 import { HYDRAULIC_PROFILE_WORKSPACE_SETTINGS } from './hydraulicProfileSettingsSections'
 import { hydraulicProfileWorkspaceDraft } from './hydraulicProfileWorkspaceDraft'
@@ -98,17 +100,12 @@ export function HydraulicProfilesWorkspace() {
     longitudinalDatasetConfiguration,
     selectedSectionId,
     longitudinalCulverts,
-    longitudinalInitialStation: settings.longitudinalStationing.initialStation,
+    longitudinalInitialStation: settings.longitudinalStationing.initialStation, sectionStationOverrides: settings.sectionStationOverrides,
   })
-  const {
-    parsedSummary,
-    dataset,
-    selectedSection,
-    longitudinalCandidate,
-  } = analysis
+  const { parsedSummary, dataset, selectedSection, longitudinalCandidate } = analysis
   const source = checkHydraulicProfileInputs(view, analysis)
   const figureReady = Boolean(reviewedSources?.[view] && !source.figureIssue)
-  const desiredStep = requestedStep ?? (figureReady ? 'figure' : 'setup')
+  const desiredStep = requestedStep ?? (figureReady ? 'figure' : 'inputs')
   const step = (desiredStep === 'figure' || desiredStep === 'export') && !figureReady ? 'inputs' : desiredStep
   const figureOpen = step === 'figure' || step === 'export'
   const changeConfiguration = view === 'longitudinal' ? setLongitudinalDatasetConfiguration : setDatasetConfiguration
@@ -186,7 +183,7 @@ export function HydraulicProfilesWorkspace() {
   }
   const navigate = (next: ProfileGuideStep) => {
     if ((next === 'figure' || next === 'export') && !figureReady) return
-    if (next === 'inputs' && !configuration) selectPreset(view, condition)
+    if (next === 'inputs' && step === 'setup' && !configuration) selectPreset(view, condition)
     setRequestedStep(next)
     if (next === 'export') setActiveSection('export')
     if (next === 'figure') setActiveSection('layout')
@@ -196,16 +193,15 @@ export function HydraulicProfilesWorkspace() {
     if (source.figureIssue) return
     markFigureReady(view)
     setRequestedStep('figure')
-    setActiveSection('layout')
+    setActiveSection(!configuration || (selectedSection && selectedSection.station == null) ? 'lines' : 'layout')
   }
-
   return (
     <FigureWorkspaceScaffold<HydraulicProfileSettingsSectionKey>
       savedFigures={{ actions: reportActions, onPasteMarkup: figureOpen ? markup.addAnnotations : undefined }}
       figureLabel={hydraulicProfileFigure.label}
       comparisonDescription={[
         longitudinal && activeComparison ? 'Existing vs Proposed' : activeLabel.trim(),
-        view === 'longitudinal' ? 'Longitudinal profile' : selectedSection ? `Station ${selectedSection.stationLabel}` : 'SMS Summary Table + Profile Values',
+        longitudinal ? 'Longitudinal profile' : selectedSection ? hydraulicProfileSectionTitle(selectedSection) : 'SMS Profile Values',
       ].filter(Boolean).join(' | ')}
       inputsCollapsed={false}
       leftPanelOpen={false}
@@ -265,7 +261,6 @@ export function HydraulicProfilesWorkspace() {
             ...current, longitudinalStationing: { ...current.longitudinalStationing, initialStation },
           }))}
           onNext={step === 'setup' ? () => navigate('inputs') : openFigure}
-          onBack={() => navigate('setup')}
         />
       )}
       settingsContent={activeSection === 'annotations' ? markup.panel : activeSection === 'view' ? (
@@ -283,8 +278,14 @@ export function HydraulicProfilesWorkspace() {
           crossSectionCulvert={currentCrossSectionCulvert}
           longitudinalCulverts={longitudinalCulverts}
           onSettingsChange={setSettings}
-          comparisonCurves={longitudinal && activeComparison && analysis.comparisonReview && <LongitudinalComparisonCurveSelect
-            setup={activeComparison} review={analysis.comparisonReview} onChange={hydraulicProfiles.setComparisonCurveSet} />}
+          sourceControls={<HydraulicProfileSourceControls configuration={longitudinal ? analysis.longitudinalConfiguration : dataset.configuration}
+            dataset={longitudinal ? undefined : dataset} section={selectedSection} summaryRows={parsedSummary.value}
+            stationOverride={selectedSection ? settings.sectionStationOverrides?.[selectedSection.id] : undefined}
+            onConfigurationChange={changeConfiguration} onStationChange={(station) => selectedSection && hydraulicProfiles.setSectionStation(selectedSection.id, station)} />}
+          comparisonCurves={longitudinal && activeComparison && analysis.comparisonReview && <>
+            <LongitudinalComparisonCurveSelect setup={activeComparison} review={analysis.comparisonReview} onChange={hydraulicProfiles.setComparisonCurveSet} />
+            <LongitudinalComparisonColumns setup={activeComparison} review={analysis.comparisonReview} onChange={hydraulicProfiles.setLongitudinalComparison} />
+          </>}
           onCrossSectionCulvertChange={updateCrossSectionCulvert}
           onLongitudinalCulvertsChange={setLongitudinalCulverts}
           exportActions={<ReportFigureExportActions actions={reportActions} />}

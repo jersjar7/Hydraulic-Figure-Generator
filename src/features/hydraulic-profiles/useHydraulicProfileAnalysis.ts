@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
-import { buildHydraulicProfileDataset, createHydraulicProfileDatasetConfiguration } from '../../core/hydraulic-profiles/buildHydraulicProfileDataset'
+import { buildHydraulicProfileDataset } from '../../core/hydraulic-profiles/buildHydraulicProfileDataset'
 import { buildHydraulicLongitudinalScene, buildHydraulicLongitudinalSceneFromLines } from '../../core/hydraulic-profiles/buildHydraulicLongitudinalScene'
-import { applySmsProfileHeaderNames, prepareLongitudinalComparison } from './hydraulicProfileSetupAnalysis'
+import { prepareLongitudinalComparison } from './hydraulicProfileSetupAnalysis'
+import { profilePreviewConfiguration } from './hydraulicProfilePreview'
 import {
   parseSmsProfileValues,
   parseSmsSummaryTable,
@@ -24,6 +25,7 @@ type Options = {
   selectedSectionId: string
   longitudinalCulverts: HydraulicLongitudinalCulvert[]
   longitudinalInitialStation: number | null
+  sectionStationOverrides?: Record<string, number | null>
 }
 
 export function useHydraulicProfileAnalysis({
@@ -37,6 +39,7 @@ export function useHydraulicProfileAnalysis({
   selectedSectionId,
   longitudinalCulverts,
   longitudinalInitialStation,
+  sectionStationOverrides,
 }: Options) {
   const parsedSummary = useMemo(
     () => parseSmsSummaryTable(summaryText),
@@ -53,29 +56,21 @@ export function useHydraulicProfileAnalysis({
   const comparisonText = longitudinalComparison?.profileText
   const parsedComparison = useMemo(() => parseSmsProfileValues(comparisonText ?? ''), [comparisonText])
   const dataset = useMemo(() => {
-    const configuration = applySmsProfileHeaderNames(datasetConfiguration, parsedProfile.value)
-    const build = (configuration: HydraulicProfileDatasetConfiguration | null) =>
-      buildHydraulicProfileDataset(parsedProfile.value, parsedSummary.value, { datasetConfiguration: configuration })
-    const initial = build(configuration)
-    const grounds = configuration?.definitions.filter(({ kind }) => kind === 'ground')
-    if (configuration && initial.mappingStatus.referenceSlot == null && grounds?.length === 1) {
-      return build({ ...configuration, stationReferenceSlot: grounds[0].slot })
-    }
-    return initial
-  }, [datasetConfiguration, parsedProfile.value, parsedSummary.value])
+    const { configuration, structureSource } = profilePreviewConfiguration(parsedProfile.value, datasetConfiguration)
+    const preview = buildHydraulicProfileDataset(parsedProfile.value, parsedSummary.value, {
+      datasetConfiguration: configuration,
+      stationAssignment: { requireCompleteMatch: true, overrides: sectionStationOverrides },
+    })
+    return { ...preview, structureSource }
+  }, [datasetConfiguration, parsedProfile.value, parsedSummary.value, sectionStationOverrides])
   const selectedSection = useMemo(
     () => dataset.sections.find(({ id }) => id === selectedSectionId) ?? null,
     [dataset.sections, selectedSectionId],
   )
-  const rawLongitudinalConfiguration = useMemo(() => {
-    const saved = longitudinalDatasetConfiguration === undefined ? datasetConfiguration : longitudinalDatasetConfiguration
-    return saved ?? (parsedLongitudinal.value.length
-      ? createHydraulicProfileDatasetConfiguration(parsedLongitudinal.value.length)
-      : null)
-  }, [datasetConfiguration, longitudinalDatasetConfiguration, parsedLongitudinal.value.length])
   const longitudinalConfiguration = useMemo(() =>
-    applySmsProfileHeaderNames(rawLongitudinalConfiguration, parsedLongitudinal.value),
-  [rawLongitudinalConfiguration, parsedLongitudinal.value])
+    profilePreviewConfiguration(parsedLongitudinal.value,
+      longitudinalDatasetConfiguration === undefined ? datasetConfiguration : longitudinalDatasetConfiguration, true).configuration,
+  [datasetConfiguration, longitudinalDatasetConfiguration, parsedLongitudinal.value])
   const comparisonReview = useMemo(() => longitudinalComparison
     ? prepareLongitudinalComparison(parsedLongitudinal.value, parsedComparison.value, longitudinalComparison, longitudinalConfiguration)
     : null, [longitudinalComparison, parsedLongitudinal.value, parsedComparison.value, longitudinalConfiguration])
@@ -86,8 +81,13 @@ export function useHydraulicProfileAnalysis({
       culverts: longitudinalCulverts,
       initialStation: longitudinalInitialStation,
     }
-    if (comparisonReview) {
-      return comparisonReview.issue ? null : buildHydraulicLongitudinalSceneFromLines(comparisonReview.lines, {
+    const comparisonLines = comparisonReview?.issue && longitudinalComparison
+      && comparisonReview.primary.available.length && comparisonReview.comparison.available.length
+      ? prepareLongitudinalComparison(parsedLongitudinal.value, parsedComparison.value,
+        { ...longitudinalComparison, curveSet: 'all' }, longitudinalConfiguration).lines
+      : comparisonReview?.lines
+    if (comparisonLines?.length) {
+      return buildHydraulicLongitudinalSceneFromLines(comparisonLines, {
         ...options, conditionLabel: 'Existing vs Proposed',
       })
     }
@@ -97,10 +97,12 @@ export function useHydraulicProfileAnalysis({
   },
     [
       comparisonReview,
+      longitudinalComparison,
       longitudinalConditionLabel,
       longitudinalConfiguration,
       longitudinalCulverts,
       longitudinalInitialStation,
+      parsedComparison.value,
       parsedLongitudinal.value,
       parsedSummary.value,
     ],
@@ -122,10 +124,12 @@ export function useHydraulicProfileAnalysis({
     }
     if (comparisonText?.trim()) current.push(...warnings(parsedComparison.warnings))
     if (comparisonReview?.warning) current.push(...warnings([comparisonReview.warning]))
+    if (comparisonText?.trim() && comparisonReview?.issue) current.push(...warnings([comparisonReview.issue]))
     return current
   }, [
     comparisonText,
     comparisonReview?.warning,
+    comparisonReview?.issue,
     dataset.warnings,
     longitudinalCandidate?.warnings,
     longitudinalProfileText,

@@ -36,6 +36,7 @@ export type HydraulicProfileFigureSettings = {
   title: string
   figureSubtitles?: Record<string, string>
   profileTimesteps?: ProfileTimestepsByView
+  sectionStationOverrides?: Record<string, number | null>
   lookingDirection: 'downstream' | 'upstream'
   reverseCrossSectionAxis: boolean
   reverseLongitudinalAxis: boolean

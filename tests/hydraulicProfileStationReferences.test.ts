@@ -65,14 +65,44 @@ describe('hydraulic profile station-reference analysis', () => {
     })
 
     assert.deepEqual(dataset.mappingStatus, {
-      ready: false,
+      ready: true,
       referenceSlot: 1,
       recommendedSlot: 1,
       source: 'detected',
-      message: 'Dataset 2 appears to be the station ground but is currently classified as WSE. Review its dataset role before generating.',
+      message: 'No dataset is marked as ground. The preview uses Dataset 2, which has the lowest values, to order stations.',
     })
     assert.equal(dataset.sections[0].stationReferenceLine?.datasetSlot, 1)
     assert.equal(dataset.sections[0].primaryGround, null)
+  })
+
+  it('uses the assigned ground provisionally and lets an explicit choice change only station ordering', () => {
+    const configuration = {
+      datasetsPerSection: 3,
+      definitions: [
+        { slot: 0, name: 'Assigned Ground', kind: 'ground' },
+        { slot: 1, name: '100-year WSE', kind: 'wse' },
+        { slot: 2, name: '500-year WSE', kind: 'wse' },
+      ],
+    } as const
+    const crossingProfiles = [
+      ...profileSeries.slice(0, 3),
+      series(3, 34), ...profileSeries.slice(4),
+    ]
+    const build = (stationReferenceSlot: number | null) => buildHydraulicProfileDataset(crossingProfiles, summaryRows, {
+      datasetConfiguration: { ...configuration, definitions: [...configuration.definitions], stationReferenceSlot },
+    })
+    const automatic = build(null)
+    assert.equal(automatic.mappingStatus.ready, true)
+    assert.equal(automatic.mappingStatus.referenceSlot, 0)
+    assert.match(automatic.mappingStatus.message ?? '', /Dataset 2 has the lowest values.*Dataset 1/)
+    assert.equal(automatic.sections[0].sourceIndex, 0)
+
+    const adjusted = build(1)
+    assert.equal(adjusted.mappingStatus.ready, true)
+    assert.equal(adjusted.sections[0].sourceIndex, 1)
+    assert.equal(adjusted.sections[0].station, 100)
+    assert.equal(adjusted.sections[0].primaryGround?.datasetSlot, 0)
+    assert.equal(adjusted.sections[0].surfaces[0].name, '100-year WSE')
   })
 
   it('pairs sections and stations by order while treating Summary Z-min as diagnostic', () => {

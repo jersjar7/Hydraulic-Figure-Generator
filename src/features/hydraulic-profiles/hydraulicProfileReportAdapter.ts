@@ -8,6 +8,7 @@ import type { HydraulicLongitudinalScene } from '../../core/types'
 import { renderHydraulicLongitudinalDocument } from './hydraulicLongitudinalRenderer'
 import type { HydraulicProfileFigureSettings } from './hydraulicProfileSettings'
 import { appendProfileTime } from './profileTimesteps'
+import { hydraulicProfileSectionTitle } from './hydraulicProfileAnnotationKey'
 
 export function createHydraulicProfileReportFigure(
   document: HydraulicProfileRenderDocument,
@@ -15,13 +16,14 @@ export function createHydraulicProfileReportFigure(
 ): NewReportFigure {
   const canvas = window.document.createElement('canvas')
   renderHydraulicProfileDocument(canvas, document)
-  const station = document.scene.section.stationLabel
+  const section = document.scene.section
+  const station = hydraulicProfileSectionTitle(section)
   const condition = document.scene.conditionLabel.trim()
   return {
     workspaceId: hydraulicProfileFigure.id,
     workspaceLabel: hydraulicProfileFigure.label,
-    title: appendProfileTime(`${document.settings.title} - Station ${station}`, document.settings.profileTimesteps, 'cross-sections'),
-    caption: `${condition ? `${condition} hydraulic` : 'Hydraulic'} cross section at Station ${station}.`,
+    title: appendProfileTime(`${document.settings.title} - ${station}`, document.settings.profileTimesteps, 'cross-sections'),
+    caption: `${condition ? `${condition} hydraulic` : 'Hydraulic'} cross section${section.station == null ? ` (${station})` : ` at ${station}`}.`,
     imageDataUrl: canvas.toDataURL('image/png'),
     widthPx: canvas.width,
     heightPx: canvas.height,

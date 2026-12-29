@@ -87,8 +87,8 @@ describe('SMS hydraulic profile parsing', () => {
       ['10+47', '12+72'],
     )
     assert.equal(dataset.mappingStatus.source, 'detected')
-    assert.equal(dataset.mappingStatus.ready, false)
-    assert.match(dataset.mappingStatus.message ?? '', /currently classified as OTHER/)
+    assert.equal(dataset.mappingStatus.ready, true)
+    assert.match(dataset.mappingStatus.message ?? '', /No dataset is marked as ground/)
   })
 
   it('applies engineer-defined names and roles consistently across stations', () => {

@@ -275,6 +275,11 @@ function hydrateSettings(
   const defaults = createDefaultHydraulicProfileSettings()
   const incomingStationing = incoming.longitudinalStationing
   const lineLabels = incoming.lineLabels
+  const stations = incoming.sectionStationOverrides
+  if (stations !== undefined && (!stations || typeof stations !== 'object' || Array.isArray(stations)
+    || Object.entries(stations).some(([id, station]) => !/^profile-section-\d+$/.test(id) || (station !== null && !isFiniteNumber(station))))) {
+    throw new Error('Cross-section station overrides are malformed.')
+  }
   if (!isComparisonLineOverrides(incoming.comparisonLineOverrides)) throw new Error('Comparison line styles are malformed.')
   if (incoming.comparisonLineOrder !== undefined && (
     !Array.isArray(incoming.comparisonLineOrder)

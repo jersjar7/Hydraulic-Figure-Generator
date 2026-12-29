@@ -112,7 +112,8 @@ export function HydraulicProfileDatasetOptions({
             {definitions.map(({ slot, name }) => <option key={slot} value={slot}>{`Dataset ${slot + 1} · ${name}`}</option>)}
           </select>
         </label>
-        {suggestedGround != null && !dataset.mappingStatus.ready && suggestedGround < definitions.length && <div>
+        {configuration.stationReferenceSlot == null && suggestedGround != null && suggestedGround < definitions.length
+          && definitions[suggestedGround].kind !== 'ground' && <div>
           <button type="button" className="button secondary compact"
             onClick={() => onDatasetConfigurationChange(applyHydraulicProfileStationGround(configuration, suggestedGround))}>
             Use Dataset {suggestedGround + 1} as station ground
