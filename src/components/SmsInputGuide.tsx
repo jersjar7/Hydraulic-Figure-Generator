@@ -27,7 +27,7 @@ const GUIDES: Record<SmsInputKind, {
       'Use English-unit runs with water-surface elevation and water depth in feet. Keep a shared scenario name in both filenames, such as Existing-Geometry.h5 and Existing-Datasets.h5.',
       'Repeat for the second scenario. The Review step shows the detected runs so you can match the intended event.',
     ],
-    check: 'Geometry and results for each scenario must describe the same nodes. The comparison uses the final stored timestep in each selected run.',
+    check: 'Geometry and results for each scenario must describe the same nodes. In Review, enable other timesteps to choose an earlier saved time shared by water-surface elevation and depth.',
   },
   'cross-section-comparison': {
     source: '2D mesh + SRH-2D solution datasets for two scenarios',
@@ -38,7 +38,7 @@ const GUIDES: Record<SmsInputKind, {
       'Use English-unit results with water-surface elevation and water depth in feet. Include velocity in feet per second for discharge-weighted averages when available.',
       'Keep a shared scenario name in each file pair, such as Existing-Geometry.h5 and Existing-Datasets.h5. You can add an optional zipped centerline shapefile for stationing assessment lines.',
     ],
-    check: 'Confirm both runs before placing the line. Draw across both meshes or choose a generated WSE assessment line.',
+    check: 'Choose the runs and timesteps in Review. Draw across both meshes or choose a generated WSE assessment line.',
   },
   summary: {
     source: '1D hydraulic cross sections + hydraulic centerline',
@@ -59,7 +59,7 @@ const GUIDES: Record<SmsInputKind, {
       'From the plot display options, choose Export and export Text / Data to the clipboard or a file. Paste the numeric Profile Values below or add the .txt file.',
       'Keep each section\'s datasets together in the same order. If the export only shows Distance and Value headings, keep the SMS plot legend handy. Match each column pair to its dataset name and Ground/WSE role in Review.',
     ],
-    check: 'The paste should contain repeated Distance / Value column pairs, not an image or a table of section-average results. Figure direction can be flipped in Layout.',
+    check: 'Use repeated Distance / Value column pairs. To plot another time, choose Enable other timesteps and add the Profile Values export for that time.',
   },
   'longitudinal-profile': {
     source: 'Generic > Observation coverage · arc along the channel',
@@ -70,7 +70,7 @@ const GUIDES: Record<SmsInputKind, {
       'Use the plot display options to Export Text / Data to the clipboard or a file. Paste those Profile Values below or add the .txt file.',
       'Match the series names and Ground/WSE roles in Review. Enter an initial station in feet if needed. Use Reverse horizontal axis under Figure > Layout to change the display order.',
     ],
-    check: 'Use one continuous alignment and retain the exported Distance / Value pairs. An unnamed curve must be identified from SMS before assigning it a flood-event label.',
+    check: 'Keep the same alignment and Distance / Value columns for each time. Choose Enable other timesteps to add a separate Profile Values export.',
   },
 }
 

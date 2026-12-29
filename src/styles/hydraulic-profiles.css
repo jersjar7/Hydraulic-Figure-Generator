@@ -4,6 +4,7 @@
 }
 
 .profile-guide-navigation > .button { margin-left: auto; }
+.profile-guide-navigation > .timestep-controls + .button { margin-left: 0; }
 .profile-guide-types {
   display: flex;
   flex-wrap: wrap;

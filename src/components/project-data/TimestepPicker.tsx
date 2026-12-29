@@ -22,10 +22,12 @@ export function TimestepPicker({ steps, value, onChange }: {
   onChange(value: string | undefined): void
 }) {
   if (!value && steps.length < 2) return null
-  return value ? <div className="timestep-controls">
-    <TimestepSelect label="Time step" steps={steps} value={value} onChange={onChange} />
-    <button type="button" className="button ghost compact" onClick={() => onChange(undefined)}>Use final timestep</button>
-  </div> : <button type="button" className="button ghost compact" onClick={() => onChange(FINAL_TIMESTEP)}>
-    Enable other timesteps
-  </button>
+  return <div className="timestep-controls">
+    {value ? <>
+      <TimestepSelect label="Time step" steps={steps} value={value} onChange={onChange} />
+      <button type="button" className="button secondary compact" onClick={() => onChange(undefined)}>Use final timestep</button>
+    </> : (
+      <button type="button" className="button secondary compact" onClick={() => onChange(FINAL_TIMESTEP)}>Enable other timesteps</button>
+    )}
+  </div>
 }

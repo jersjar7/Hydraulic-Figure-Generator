@@ -15,6 +15,7 @@ export type DatasetParam = {
   shape: number[]
   vector: boolean
   times?: number[]
+  unscaledTimes?: { unit: string; values: number[] }
   standalone?: { path: string; elementCount?: number }
 }
 

@@ -6,7 +6,7 @@ import type {
 } from '../types'
 import type { H5File } from './h5Runtime'
 import { attachGrainSizeShear } from './smsGrainSizeShear'
-import { readResultTimes } from './resultTimesteps'
+import { readResultTimeMetadata } from './resultTimesteps'
 
 export function normalizeSmsWkt(value: unknown) {
   if (value == null) return null
@@ -111,8 +111,7 @@ export function readDatasets(file: H5File): DatasetCatalog {
       const paramGroup = file.get(`Datasets/${name}/${paramName}`)
       if (!paramGroup.keys?.().includes('Values')) continue
       const shape = file.get(`Datasets/${name}/${paramName}/Values`).shape ?? []
-      const times = readResultTimes(file, `Datasets/${name}/${paramName}`, shape[0])
-      params[paramName] = { shape, vector: shape.length === 3, ...(times && { times }) }
+      params[paramName] = { shape, vector: shape.length === 3, ...readResultTimeMetadata(file, `Datasets/${name}/${paramName}`, shape[0]) }
     }
 
     if (Object.keys(params).length > 0) runs.push({ name, params })

@@ -2,9 +2,11 @@ import { ArrowRightLeft, Download, Upload } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { SmsInputGuide } from '../../../components/SmsInputGuide'
 import { ConditionStatus } from '../../../components/project-data/ModelsWorkspace'
+import { ComparisonTimestepControls } from '../../../components/project-data/ComparisonTimestepControls'
 import { conditionNodeCountsMatch } from '../../../core/hydraulics/conditionCompatibility'
 import { runDisplayName } from '../../../core/hydraulics/runDisplayName'
-import type { ConditionData, RunSelection } from '../../../core/types'
+import type { ComparisonTimesteps, ConditionData, RunSelection } from '../../../core/types'
+import { comparisonTimestepKeys, FINAL_TIMESTEP, timestepLabel } from '../../../core/hydraulics/resultTimesteps'
 import type { HydraulicProjectWorkspaceValue } from '../hydraulicProjectWorkspaceContext'
 import type { createHydraulicProjectInputActions } from '../hydraulicProjectInputActions'
 import { type getComparisonSourceReview, wseRunIssue } from '../comparisonSourceReview'
@@ -114,7 +116,7 @@ export function HydraulicComparisonInputs({
         </div>)}
       </fieldset>}
       {scenarios.length > 0 && <footer className="wse-guide-actions">
-        <p role="status">{source.canReview ? `${source.eligible.length} scenarios ready.` : `${source.eligible.length} of 2 required scenarios ready.`}</p>
+        <p role="status">{source.canReview ? `${source.eligible.length} scenarios ready. Choose runs and timesteps in Review.` : `${source.eligible.length} of 2 required scenarios ready.`}</p>
         <button className="button primary" type="button" disabled={!source.canReview || busy} onClick={onReview}>Review comparison</button>
       </footer>}
       <details className="wse-optional-tools">
@@ -172,7 +174,7 @@ function WseSourceField({
 }
 
 export function HydraulicComparisonReview({
-  variant = 'wse', session, projectInputs, source, busy, onInputs, onConfirm, onCancelEdit,
+  variant = 'wse', session, projectInputs, source, busy, onInputs, onConfirm, onCancelEdit, timesteps, onTimestepsChange,
 }: {
   variant?: Variant
   session: Session
@@ -182,12 +184,17 @@ export function HydraulicComparisonReview({
   onInputs(): void
   onConfirm(): void
   onCancelEdit?: () => void
+  timesteps?: ComparisonTimesteps
+  onTimestepsChange(value?: ComparisonTimesteps): void
 }) {
   const { baseline, comparison, eligible } = source
   const bothSelected = eligible.some(({ key }) => key === session.baselineId)
     && eligible.some(({ key }) => key === session.comparisonId)
   const matchRunNames = baseline && comparison
     && runDisplayName(baseline.run.name).toLowerCase() === runDisplayName(comparison.run.name).toLowerCase()
+  const unavailable = (run?: RunSelection, time?: string) =>
+    time != null && time !== FINAL_TIMESTEP && !comparisonTimestepKeys(run?.run).includes(time)
+  const timeUnavailable = unavailable(baseline, timesteps?.baseline) || unavailable(comparison, timesteps?.comparison)
   return (
     <section className="plan-view-setup wse-guide-card" aria-labelledby="comparison-review-heading">
       <h2 id="comparison-review-heading">{variant === 'wse' ? 'Review the WSE comparison' : 'Review cross-section sources'}</h2>
@@ -200,19 +207,30 @@ export function HydraulicComparisonReview({
         <WseSourceField label="Comparison" value={session.comparisonId} selection={comparison}
           eligible={eligible} session={session} projectInputs={projectInputs} otherScenario={session.baselineId} />
       </div>
+      {source.key && <section className="wse-review-timesteps" aria-label="Comparison timesteps">
+        <strong>Simulation time</strong>
+        <p className="field-help">{!timesteps ? 'Uses the final stored timestep for each run.' :
+          `Baseline · ${timestepLabel(timesteps.baseline)} / Comparison · ${timestepLabel(timesteps.comparison)}`}</p>
+        <ComparisonTimestepControls baseline={baseline} comparison={comparison} value={timesteps}
+          onChange={onTimestepsChange} showDetails />
+        {timeUnavailable && <p role="status" className="field-help">Choose an available time for each run before opening the figure.</p>}
+      </section>}
       <div className="wse-comparison-summary">
         <strong>{comparison?.condition.label ?? 'Comparison'} {variant === 'wse' ? 'minus' : 'vs'} {baseline?.condition.label ?? 'Baseline'}</strong>
-        <span>{variant === 'wse' ? 'Final stored timestep for each run · WSE difference in feet' : 'Final stored timestep for each run · Stationing and elevation in feet'}</span>
+        <span>{variant === 'wse' ? 'WSE difference in feet' : 'Stationing and elevation in feet'}</span>
         {variant === 'wse' && <span>A positive difference means higher WSE in Comparison.</span>}
         <button className="button secondary compact" type="button" disabled={busy || !bothSelected}
-          onClick={() => projectInputs.changeScenarioRole('comparison', session.baselineId)}>
+          onClick={() => {
+            if (timesteps) onTimestepsChange({ baseline: timesteps.comparison, comparison: timesteps.baseline })
+            projectInputs.changeScenarioRole('comparison', session.baselineId)
+          }}>
           <ArrowRightLeft size={14} aria-hidden="true" /> Swap Baseline and Comparison
         </button>
       </div>
       <footer className="wse-guide-actions">
         {!source.key ? <p role="status">Choose two different scenarios and runs containing English-unit water-surface elevation and depth.</p>
           : !matchRunNames && <p role="status">The run names differ. Confirm in SMS that they represent the same event or that the event difference is intentional.</p>}
-        <button className="button primary" type="button" disabled={busy || !source.key} onClick={onConfirm}>
+        <button className="button primary" type="button" disabled={busy || !source.key || timeUnavailable} onClick={onConfirm}>
           {variant === 'wse' ? 'Confirm comparison & open figure' : 'Confirm comparison & select line'}
         </button>
         <button className="button secondary" type="button" onClick={onInputs}>Back to inputs</button>

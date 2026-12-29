@@ -1,10 +1,5 @@
 import { ComparisonTimestepControls } from '../../components/project-data/ComparisonTimestepControls'
-import {
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import '../../App.css'
 import { LayersWorkspace } from '../../components/project-data/LayersWorkspace'
 import { FigureWorkspaceScaffold } from '../../components/editor/FigureWorkspaceScaffold'
@@ -233,6 +228,10 @@ export function CrossSectionWorkspace() {
     onOverlayFiles={lifecycle.projectInputs.handleOverlayFiles}
     onShowOverlaysChange={(showOverlays) => setMapSettings((current) => ({ ...current, showOverlays }))}
     onUpdateOverlay={lifecycle.projectInputs.updateOverlay} onRemoveOverlay={lifecycle.projectInputs.removeOverlay} />
+  const changeTimesteps = (timesteps: typeof settings.timesteps) => {
+    generation.invalidateFigures()
+    setSettings((current) => ({ ...current, timesteps }))
+  }
   return (
     <FigureWorkspaceScaffold<CrossSectionSettingsSectionKey>
       savedFigures={{ actions: reportActions, onPasteMarkup: plotOpen && chartScene ? markup.addAnnotations : undefined,
@@ -268,11 +267,8 @@ export function CrossSectionWorkspace() {
         onStep={openStep} onDraw={selection.startDrawing}
         onAssessment={() => { selection.cancelDrawing(); setActiveSection('assessment'); setRightOpen(true) }}
         onDownload={plotOpen && chartScene ? output.download : undefined}
-        timestepControl={<ComparisonTimestepControls baseline={engine.runOptions(baselineId)[baselineRun]} comparison={engine.runOptions(comparisonId)[comparisonRun]}
-          value={settings.timesteps} onChange={(timesteps) => {
-            generation.invalidateFigures()
-            setSettings((current) => ({ ...current, timesteps }))
-          }} />} />}
+        timestepControl={(mapOpen || plotOpen) && <ComparisonTimestepControls baseline={source.baseline} comparison={source.comparison}
+          value={settings.timesteps} onChange={changeTimesteps} />} />}
       mapContent={step === 'inputs' ? (
         <HydraulicComparisonInputs variant="cross-section" session={projectSession} projectInputs={lifecycle.projectInputs}
           source={source} busy={busy} uploadIssue={uploadIssue} onFiles={onFiles} onReview={() => openStep('review')}
@@ -280,7 +276,7 @@ export function CrossSectionWorkspace() {
           optionalTools={layers} />
       ) : step === 'review' ? (
         <HydraulicComparisonReview variant="cross-section" session={projectSession} projectInputs={lifecycle.projectInputs}
-          source={source} busy={busy} onInputs={() => openStep('inputs')}
+          source={source} busy={busy} timesteps={settings.timesteps} onTimestepsChange={changeTimesteps} onInputs={() => openStep('inputs')}
           onConfirm={() => { if (source.key) { setReviewedComparison(source.key); setRequestedStep('section'); setActiveSection('section') } }} />
       ) : (
         <CrossSectionCanvas

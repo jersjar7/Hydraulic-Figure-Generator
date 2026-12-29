@@ -28,6 +28,19 @@
 .wse-review-source details { margin-top: 8px; font-size: 11px; overflow-wrap: anywhere; }
 .wse-review-source ul { padding-left: 17px; margin: 5px 0 0; }
 
+.wse-review-timesteps {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.wse-review-timesteps .timestep-controls { margin-inline-start: 0; }
+.wse-review-timesteps .comparison-timestep-controls { align-items: start; }
+.comparison-time-source { min-width: 0; max-width: 100%; }
+.comparison-time-source .field-help { max-width: 10rem; margin: 6px 0 0; }
+.comparison-timestep-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 .wse-comparison-summary {
   display: grid;
   justify-items: start;

@@ -21,7 +21,7 @@ import {
   readDatasets,
   readGeometry,
 } from './hydraulics/smsH5Reader'
-import { FINAL_TIMESTEP, resultFrameIndex } from './hydraulics/resultTimesteps'
+import { FINAL_TIMESTEP, resultFrameIndex, sameUnscaledTimeline, validateComparisonTimestep } from './hydraulics/resultTimesteps'
 import { SmsResultValues } from './hydraulics/smsResultValues'
 import { buildHydraulicCrossSectionScene } from './hydraulics/crossSectionBuilder'
 import type { CrossSectionLine } from './types'
@@ -457,6 +457,8 @@ export class HydraulicEngine {
     }
     existing.timestep = timesteps?.baseline
     proposed.timestep = timesteps?.comparison
+    validateComparisonTimestep(existing.run, existing.timestep)
+    validateComparisonTimestep(proposed.run, proposed.timestep)
 
     const existingWseParam = findResultParam(existing.run, /Water_?Elev|WSE/i)
     const proposedWseParam = findResultParam(proposed.run, /Water_?Elev|WSE/i)
@@ -535,6 +537,7 @@ export class HydraulicEngine {
       throw new Error('Baseline and Comparison must use different scenarios.')
     }
     const results = (selection: typeof baseline & { timestep?: string }) => {
+      validateComparisonTimestep(selection.run, selection.timestep)
       const wseParam = findResultParam(selection.run, /Water_?Elev|WSE/i)
       const depthParam = findResultParam(selection.run, /Water_?Depth/i)
       const velocityParam = findResultParam(
@@ -551,7 +554,8 @@ export class HydraulicEngine {
         wse: this.valueCache.scalar(selection, wseParam),
         depth: this.valueCache.scalar(selection, depthParam),
         velocity: velocityParam && (!selection.timestep || selection.timestep === FINAL_TIMESTEP ||
-          selection.run.params[velocityParam].times?.some((time) => `s:${time}` === selection.timestep))
+          selection.run.params[velocityParam].times?.some((time) => `s:${time}` === selection.timestep) ||
+          (selection.timestep.startsWith('i:') && sameUnscaledTimeline(selection.run.params[wseParam], selection.run.params[velocityParam])))
           ? this.valueCache.vector(selection, velocityParam)
           : undefined,
       }

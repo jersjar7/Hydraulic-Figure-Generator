@@ -20,19 +20,29 @@
   display: flex;
   align-items: end;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 4px 8px;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
 }
 
 .timestep-controls .field {
-  min-width: 8rem;
+  width: 8rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
+.timestep-controls select { height: 30px; }
+.timestep-controls:has(.profile-timestep-files[open]),
 .profile-timestep-files[open] {
   flex-basis: 100%;
 }
 
+.profile-timestep-files[open] summary svg { transform: rotate(180deg); }
+
 .profile-timestep-files form {
   max-width: 30rem;
-  padding: 8px 0;
+  padding-top: 8px;
 }

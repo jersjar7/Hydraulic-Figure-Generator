@@ -263,6 +263,10 @@ export function WseDifferenceWorkspace() {
     onRemoveOverlay={lifecycle.projectInputs.removeOverlay}
   />
 
+  const changeTimesteps = (timesteps: typeof settings.timesteps) => {
+    setScene(null)
+    updateSetting('timesteps', timesteps)
+  }
   return (
     <FigureWorkspaceScaffold<SettingsSectionKey>
       savedFigures={{ actions: reportActions, onPasteMarkup: figureOpen && scene ? annotationController.addAnnotations : undefined,
@@ -287,9 +291,8 @@ export function WseDifferenceWorkspace() {
       projectPanel={null}
       workflowContent={<ComparisonGuideNavigation step={guide.step} steps={guide.steps} busy={busy} onStep={openStep}
         onDownload={exportReady ? output.downloadMap : undefined}
-        timestepControl={<ComparisonTimestepControls baseline={engine.runOptions(baselineScenarioId)[baselineRun]}
-          comparison={engine.runOptions(comparisonScenarioId)[comparisonRun]} value={settings.timesteps}
-          onChange={(timesteps) => { setScene(null); updateSetting('timesteps', timesteps) }} />} />}
+        timestepControl={figureOpen && <ComparisonTimestepControls baseline={source.baseline} comparison={source.comparison}
+          value={settings.timesteps} onChange={changeTimesteps} />} />}
       mapContent={guide.step === 'inputs' ? (
         <HydraulicComparisonInputs session={projectSession} projectInputs={lifecycle.projectInputs} source={source}
           busy={busy} uploadIssue={uploadIssue} onFiles={onFiles} onReview={() => openStep('review')}
@@ -299,6 +302,7 @@ export function WseDifferenceWorkspace() {
         />
       ) : guide.step === 'review' ? (
         <HydraulicComparisonReview session={projectSession} projectInputs={lifecycle.projectInputs} source={source} busy={busy}
+          timesteps={settings.timesteps} onTimestepsChange={changeTimesteps}
           onInputs={() => openStep('inputs')}
           onConfirm={() => { guide.confirm(); setActiveSettingsSection('frame') }} />
       ) : (
