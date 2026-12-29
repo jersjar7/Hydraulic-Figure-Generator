@@ -41,7 +41,7 @@ export function HydraulicProfileImportGuide({ view }: { view: HydraulicProfileVi
   )
 }
 
-export function profileStationGuidance(view: HydraulicProfileView, stationCount: number) {
+function profileStationGuidance(view: HydraulicProfileView, stationCount: number) {
   if (!stationCount) return undefined
   if (view === 'longitudinal') {
     return stationCount === 1

@@ -36,6 +36,10 @@ test('project setup floats over a persistent canvas and the dropdown replaces th
   await expect(canvas).toHaveClass(/is-visible/)
   await expect(page.locator('.project-editor-surface')).not.toHaveAttribute('inert')
   await page.getByLabel('Workspace', { exact: true }).selectOption('hydraulic-profiles-sections')
+  const profileSteps = page.getByRole('navigation', { name: 'Figure setup steps' })
+  await expect(page.getByRole('heading', { name: 'Add SMS inputs' })).toBeVisible()
+  await expect(profileSteps.getByRole('button', { name: 'Inputs' })).toHaveAttribute('aria-current', 'step')
+  await profileSteps.getByRole('button', { name: 'Setup' }).click()
   await expect(page.getByRole('heading', { name: 'Set up cross sections' })).toBeVisible()
 })
 
